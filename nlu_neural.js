@@ -295,7 +295,7 @@ function comando(raw, isAdm) {
       "). Intenções válidas: " + INTENCOES.join(", ") + ".";
   }
 
-  const cloudUpload = s.match(/^\\/nuvem\\s+upload\\s+(on|off|ativar|desativar)$/i);
+  const cloudUpload = s.match(/^\/nuvem\s+upload\s+(on|off|ativar|desativar)$/i);
   if (cloudUpload) {
     if (!isAdm) return "🔒 Apenas o administrador pode alterar o envio de registros.";
     const enabled = /^(on|ativar)$/i.test(cloudUpload[1]);
@@ -311,12 +311,12 @@ function comando(raw, isAdm) {
   const arg = (m[1] || "").trim();
   if (!arg || /^status$/i.test(arg)) {
     const u = getCloudUrl();
-    return "☁️ **REGISTRO OPCIONAL DE FALHAS (Cloudflare D1):**\\n" +
-      (u ? "• URL: 🟢 Configurada (`" + u + "`)\\n" : "• URL: ⚪ Não configurada neste aparelho.\\n") +
-      "• Envio automático de trechos de falhas: " + (cloudUploadEnabled() ? "**ATIVADO**" : "**DESATIVADO (padrão)**") + "\\n" +
-      "\\nConfigurar URL (ADM): `/nuvem https://bach-nuvem.seunome.workers.dev`" +
-      "\\nAtivar envio (ADM): `/nuvem upload on` • Desativar: `/nuvem upload off`" +
-      "\\nEsses registros não treinam o Transformer.";
+    return "☁️ **REGISTRO OPCIONAL DE FALHAS (Cloudflare D1):**\n" +
+      (u ? "• URL: 🟢 Configurada (`" + u + "`)\n" : "• URL: ⚪ Não configurada neste aparelho.\n") +
+      "• Envio automático de trechos de falhas: " + (cloudUploadEnabled() ? "**ATIVADO**" : "**DESATIVADO (padrão)**") + "\n" +
+      "\nConfigurar URL (ADM): `/nuvem https://bach-nuvem.seunome.workers.dev`" +
+      "\nAtivar envio (ADM): `/nuvem upload on` • Desativar: `/nuvem upload off`" +
+      "\nEsses registros não treinam o Transformer.";
   }
 
   if (!isAdm) return "🔒 Apenas o administrador pode configurar a URL da nuvem.";
@@ -329,7 +329,7 @@ function comando(raw, isAdm) {
   if (!segura) return "Envie uma URL **HTTPS** válida e pública (ex.: `/nuvem https://bach-nuvem.seunome.workers.dev`).";
 
   setCloudUrl(segura);
-  return "✅ Nuvem conectada (`" + getCloudUrl() + "`)! Para funcionar no celular de todos os visitantes, cole essa mesma URL em `DEFAULT_CLOUD_URL` dentro de `nlu_neural.js`.";
+  return "✅ URL de registro configurada (`" + getCloudUrl() + "`). Nenhuma mensagem será enviada até você ativar explicitamente `/nuvem upload on` no modo ADM.";
 }
 
 export const NLUNeural = {
