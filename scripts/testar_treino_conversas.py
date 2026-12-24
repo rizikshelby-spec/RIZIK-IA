@@ -611,13 +611,20 @@ class ConversationalTrainingTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             root=Path(td)
             checkpoint=root/"bach_core.pt"; tokenizer=root/"tokenizer.json"
-            sources=root/"fontes.json"; preflight=root/"preflight-strict-pretraining.json"
+            sources=root/"fontes.json"; readiness=root/"preflight-source-readiness.json"
+            preflight=root/"preflight-strict-pretraining.json"; budget=root/"preflight-token-budget.json"
             checkpoint.write_bytes(b"checkpoint bytes"); tokenizer.write_bytes(b"tokenizer bytes")
             sources.write_text(json.dumps({"sources":[]}),encoding="utf-8")
             sources_hash=hashlib.sha256(sources.read_bytes()).hexdigest()
             checkpoint_hash=hashlib.sha256(checkpoint.read_bytes()).hexdigest()
             tokenizer_hash=hashlib.sha256(tokenizer.read_bytes()).hexdigest()
+            readiness.write_text(json.dumps({"status":"passed","source_manifest_sha256":sources_hash}),encoding="utf-8")
+            readiness_hash=hashlib.sha256(readiness.read_bytes()).hexdigest()
+            budget_report={"source_manifest_sha256":sources_hash,"splits":{"train":{"tokens_including_eos":3000}}}
+            budget.write_text(json.dumps(budget_report),encoding="utf-8")
+            budget_hash=hashlib.sha256(budget.read_bytes()).hexdigest()
             report={"status":"passed","source_manifest_sha256":sources_hash,
+              "token_budget_sha256":budget_hash,"train_tokens_actual":3000,
               "training_started":False,"sft_started":False,"checkpoint_modified":False,
               "summary":{"train_tokens":3000,"parameter_count":100,"tokens_per_parameter":30.0}}
             preflight.write_text(json.dumps(report),encoding="utf-8")
@@ -625,6 +632,8 @@ class ConversationalTrainingTests(unittest.TestCase):
             manifest={"strict_preflight_status":"passed","strict_preflight_sha256":preflight_hash,
               "strict_preflight_source_manifest_sha256":sources_hash,"split_manifest_sha256":sources_hash,
               "checkpoint_sha256":checkpoint_hash,"tokenizer_sha256":tokenizer_hash,
+              "source_readiness_status":"passed","source_readiness_sha256":readiness_hash,
+              "strict_preflight_token_budget_sha256":budget_hash,
               "minimum_train_scale_gate_passed":True,"train_tokens_per_parameter":30.0,
               "train_tokens":3000,"parameters":100}
             (root/"manifest.json").write_text(json.dumps(manifest),encoding="utf-8")
