@@ -199,7 +199,7 @@ class HumanCohortAuditTests(unittest.TestCase):
 
     def test_lexical_overlap_queue_does_not_block_audit(self):
         first = make_conversation("conversation-001", "cohort-train-001", "prompt-author-001", "assistant-author-001")
-        second = make_conversation("conversation-002", "cohort-train-002", "prompt-author-002", "assistant-author-002")
+        second = make_conversation("conversation-002", "cohort-train-002", "prompt-author-004", "assistant-author-002")
         first["messages"][0]["content"] = "Explique como funciona a fotossintese nas plantas usando exemplos claros e etapas simples."
         second["messages"][0]["content"] = "Descreva os fundamentos da programacao funcional com exemplos completamente distintos."
         records = [make_consent(first), make_consent(second)]
