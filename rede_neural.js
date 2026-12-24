@@ -1,6 +1,6 @@
 /* BACH AI 5.5 — REDE NEURAL PRÓPRIA BLINDADA (MLP 384->64->12 + Backpropagation + L2 + N-gramas)
  * 100% desenvolvida no projeto, sem modelos externos.
- * Classifica intenções em frases livres, gírias e erros de digitação, executa treino online
+ * Classifica intenções em frases livres, gírias e erros de digitação; correções passam por revisão
  * e migra exemplos aprendidos de versões anteriores automaticamente.
  */
 
@@ -346,7 +346,7 @@ function comando(raw) {
     return "🧠 Use `=>` e a categoria no final. Ex.: `/neural ensinar Oi, tudo bem? => saudacao`. A frase vai para revisão; os pesos só mudam após `/neural aprovar ID`.\n\nCategorias: " + INTENCOES.map(x => "`" + x + "`").join(", ");
   }
 
-  return "Use `/neural status`, `/neural testar frase`, `/neural treinar` ou `/neural ensinar Roii tudo bem? => saudacao`.";
+  return "Use `/neural status`, `/neural testar frase`, `/neural revisar`, `/neural treinar` ou `/neural ensinar Oi, tudo bem? => saudacao` (fila de revisão).";
 }
 
 function getStats() {
