@@ -1,4 +1,4 @@
-import { BACHRuntime, applyRepetitionPenalty, resolveBaseUrl, encodePromptSegments } from "../bach_runtime.js";
+import { BACHRuntime, applyRepetitionPenalty, resolveBaseUrl, encodePromptSegments, truncatePromptIds } from "../bach_runtime.js";
 
 const results=[];
 async function check(name,fn){try{await fn();results.push({name,ok:true});}catch(e){results.push({name,ok:false,error:String(e)});}}
@@ -17,6 +17,14 @@ await check("mantém as fronteiras BPE definidas pelo SFT",async()=>{
   let rejected=false;
   try{encodePromptSegments("texto diferente",segments,tokenizer);}catch{rejected=true;}
   if(!rejected)throw new Error("o runtime aceitou segmentos divergentes do prompt");
+});
+await check("corte head-tail respeita exatamente o orçamento de um token",async()=>{
+  const result=truncatePromptIds([10,20,30],1);
+  if(JSON.stringify(result)!=="[10]")throw new Error("orçamento 1 devolveu "+JSON.stringify(result));
+});
+await check("corte head-tail respeita exatamente o orçamento de dois tokens",async()=>{
+  const result=truncatePromptIds([10,20,30,40],2);
+  if(JSON.stringify(result)!=="[10,40]")throw new Error("orçamento 2 devolveu "+JSON.stringify(result));
 });
 await check("insere EOS somente após respostas anteriores da BACH",async()=>{
   const segments=["Usuário:\n","Oi\n","BACH:\n",{text:"Olá\n",appendEos:true},"Usuário:\n","E agora?\n","BACH:\n"];
