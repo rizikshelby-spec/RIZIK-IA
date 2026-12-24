@@ -90,7 +90,7 @@ class TestCatalogoFontes(unittest.TestCase):
         self.assertFalse(source["checkpoint_distribution_permission"])
         self.assertTrue(source["purchase_requires_owner_approval"])
         self.assertIn("português", source["reported_scope"].casefold())
-        self.assertIn("pt-BR", source["acceptance_rule"])
+        self.assertIn("PT-BR", source["acceptance_rule"])
         self.assertIn("SHA-256", source["acceptance_rule"])
 
 
