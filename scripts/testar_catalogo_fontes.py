@@ -217,7 +217,7 @@ class TestCatalogoFontes(unittest.TestCase):
         self.assertFalse(source["legal_reviewed"])
         self.assertFalse(source["checkpoint_distribution_permission"])
         self.assertIn("sentences_CC0", source["license_claim"])
-        self.assertIn("PT-BR", source["acceptance_rule"])
+        self.assertIn("pt-BR", source["acceptance_rule"])
         self.assertIn("user/assistant", source["acceptance_rule"])
         self.assertIn("SHA-256", source["acceptance_rule"])
         self.assertIn("sentences_detailed", source["acceptance_rule"])
