@@ -3,7 +3,7 @@ from pathlib import Path
 import torch
 from motor_generativo import CharTokenizer, BACHGPT
 from tokenizador_bpe import ByteBPETokenizer
-from treinar_conversas import split_conversations, encode_conversation, load_conversations, load_base_model, build_training_provenance, generate_validation_previews, masked_token_weights, effective_example_target_count, masked_loss_components
+from treinar_conversas import split_conversations, encode_conversation, load_conversations, load_base_model, build_training_provenance, generate_validation_previews, masked_token_weights, effective_example_target_count, masked_loss_components, validate_base_pretraining_approval, audit_sft_readiness
 
 def families(i):
     return {
@@ -533,6 +533,102 @@ class ConversationalTrainingTests(unittest.TestCase):
             sources.write_text(json.dumps({"schema_version":1,"sources":[]}),encoding="utf-8")
             with self.assertRaisesRegex(ValueError,"não cadastrado"):
                 build_training_provenance(data)
+
+    def test_base_pretraining_approval_requires_matching_hashes_and_passed_preflight(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)
+            checkpoint=root/"bach_core.pt"
+            tokenizer=root/"tokenizer.json"
+            sources=root/"fontes.json"
+            preflight=root/"preflight-strict-pretraining.json"
+            checkpoint.write_bytes(b"checkpoint bytes")
+            tokenizer.write_bytes(b"tokenizer bytes")
+            sources.write_text(json.dumps({"sources":[]}),encoding="utf-8")
+            sources_hash=__import__("hashlib").sha256(sources.read_bytes()).hexdigest()
+            checkpoint_hash=__import__("hashlib").sha256(checkpoint.read_bytes()).hexdigest()
+            tokenizer_hash=__import__("hashlib").sha256(tokenizer.read_bytes()).hexdigest()
+            report={
+                "status":"passed",
+                "source_manifest_sha256":sources_hash,
+                "training_started":False,
+                "sft_started":False,
+                "checkpoint_modified":False,
+                "summary":{"train_tokens":3000,"parameter_count":100,"tokens_per_parameter":30.0}
+            }
+            preflight.write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+            preflight_hash=__import__("hashlib").sha256(preflight.read_bytes()).hexdigest()
+            manifest={
+                "strict_preflight_status":"passed",
+                "strict_preflight_sha256":preflight_hash,
+                "strict_preflight_source_manifest_sha256":sources_hash,
+                "split_manifest_sha256":sources_hash,
+                "checkpoint_sha256":checkpoint_hash,
+                "tokenizer_sha256":tokenizer_hash,
+                "minimum_train_scale_gate_passed":True,
+                "train_tokens_per_parameter":30.0,
+                "train_tokens":3000,
+                "parameters":100,
+            }
+            (root/"manifest.json").write_text(json.dumps(manifest),encoding="utf-8")
+            result=validate_base_pretraining_approval(root)
+            self.assertEqual(result["status"],"passed")
+            self.assertEqual(result["strict_preflight_sha256"],preflight_hash)
+            checkpoint.write_bytes(b"tampered checkpoint")
+            with self.assertRaisesRegex(ValueError,"checkpoint_sha256"):
+                validate_base_pretraining_approval(root)
+
+    def test_sft_readiness_blocks_below_500_conversations_and_500k_tokens(self):
+        with tempfile.TemporaryDirectory() as td:
+            frozen=Path(td)/"casos.jsonl"
+            frozen.write_text(
+                "".join(json.dumps({"id":f"C{i:02d}","prompt":f"Prompt congelado {i}"})+"\n" for i in range(31)),
+                encoding="utf-8"
+            )
+            def row(index,source,category):
+                return {
+                    "user":f"Pergunta humana {index}",
+                    "messages":[{"role":"user","content":f"Pergunta humana {index}"}],
+                    "source_id":source,
+                    "category":category,
+                    "families":{
+                        "origin":f"origin-{index}",
+                        "authorship":f"author-{index}",
+                        "task":f"task-{index}",
+                        "structure":f"structure-{index}",
+                    },
+                }
+            train=[row(i,"OASST1" if i%2==0 else "OASST2",["ciencias","matematica","programacao","escrita","geral"][i%5]) for i in range(266)]
+            validation=[row(300+i,"OASST1","geral") for i in range(33)]
+            test=[row(400+i,"OASST2","geral") for i in range(34)]
+            windows=[([1,2],[2,3],[1.0,1.0]) for _ in range(100)]
+            report=audit_sft_readiness(train,validation,test,windows,frozen)
+            self.assertEqual(report["status"],"blocked")
+            self.assertEqual(report["train_conversations"],266)
+            self.assertEqual(report["train_assistant_tokens"],200)
+            self.assertEqual(report["frozen_case_count"],31)
+            self.assertEqual(report["frozen_prompt_collisions"],0)
+            self.assertTrue(any("mínimo 500" in item for item in report["blockers"]))
+            self.assertTrue(any("mínimo 500000" in item for item in report["blockers"]))
+            self.assertFalse(report["training_started"])
+            self.assertFalse(report["optimizer_created"])
+
+    def test_sft_readiness_blocks_exact_collision_with_frozen_prompt(self):
+        with tempfile.TemporaryDirectory() as td:
+            frozen=Path(td)/"casos.jsonl"
+            frozen.write_text(
+                "".join(json.dumps({"id":f"C{i:02d}","prompt":"Pergunta congelada" if i==0 else f"Prompt congelado {i}"})+"\n" for i in range(31)),
+                encoding="utf-8"
+            )
+            row={
+                "user":"Pergunta congelada",
+                "messages":[{"role":"user","content":"Pergunta congelada"}],
+                "source_id":"OASST1",
+                "category":"geral",
+                "families":{"origin":"o","authorship":"a","task":"t","structure":"s"},
+            }
+            report=audit_sft_readiness([row],[dict(row,source_id="OASST2",families={"origin":"v","authorship":"v","task":"v","structure":"v"})],[dict(row,source_id="OASST2",families={"origin":"x","authorship":"x","task":"x","structure":"x"})],[],frozen)
+            self.assertEqual(report["frozen_prompt_collisions"],1)
+            self.assertTrue(any("Colisões exatas" in item for item in report["blockers"]))
 
     def test_base_model_rejects_missing_artifacts(self):
         with tempfile.TemporaryDirectory() as td:
