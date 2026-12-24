@@ -116,6 +116,18 @@ def validate(
     checkpoint_sha = str(neural.get("checkpoint_sha256", "")).strip().lower()
     if not re.fullmatch(r"[0-9a-f]{64}", checkpoint_sha):
         raise ValueError("A evidência neural precisa identificar o SHA-256 exato do checkpoint.")
+    for field in ("tokenizer_sha256", "onnx_sha256", "manifest_sha256"):
+        value = str(neural.get(field, "")).strip().lower()
+        if not re.fullmatch(r"[0-9a-f]{64}", value):
+            raise ValueError(f"A evidência neural precisa identificar o SHA-256 exato de {field}.")
+    if neural.get("model_role") != "approved_conversational_checkpoint":
+        raise ValueError("O checkpoint neural ainda não é um modelo conversacional aprovado.")
+    for field in ("published", "quality_gate_passed", "human_review_approved"):
+        if neural.get(field) is not True:
+            raise ValueError(f"{field} precisa ser true para liberar a avaliação congelada.")
+    eos_rate = neural.get("eos_rate")
+    if isinstance(eos_rate, bool) or not isinstance(eos_rate, (int, float)) or eos_rate < 0.50:
+        raise ValueError("A taxa de EOS da avaliação neural precisa ser de pelo menos 50%.")
     neural_tasks = neural.get("tasks")
     if not isinstance(neural_tasks, list) or len(neural_tasks) < 20:
         raise ValueError("A avaliação neural independente precisa conter ao menos 20 tarefas novas.")
