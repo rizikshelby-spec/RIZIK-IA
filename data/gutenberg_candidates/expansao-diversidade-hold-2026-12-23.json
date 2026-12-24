@@ -334,7 +334,7 @@
     "Ampliar diálogos humanos via coleta original com consentimento de todos, quatro funções de revisão e separação por autor humano; não aceitar conversas sintéticas/AI traduzidas.",
     "SFT permanece bloqueado até 500 conversas internas, 500.000 tokens-alvo assistant, 25/25 holdouts, 5 categorias, 2 fontes, zero colisões com os 31 casos e preflight aprovado."
   ],
-  "note": "O Project Gutenberg informa domínio público nos EUA, o que não substitui análise jurídica no Brasil. Todas as permissões continuam false até revisão humana e aprovação vinculada ao SHA exato. O artefato com os 14 textos já preparados está no pacote de revisão; os cinco achados adicionais ainda não foram baixados nem tiveram SHA calculado. Bibliographic triage was refined on 2026-12-24 from the exact Gutenberg pages/text front matter. PG #30341 identifies the Pará 1889 printing; PG #29161 has a 1896 Buenos Aires title page and 1895 preface; PG #63606 is a corrected second edition with a new preface. These details increase review scope, not authorization. All five remain un-downloaded or otherwise not yet hash-pinned for this queue.",
+  "note": "O Project Gutenberg informa domínio público nos EUA, o que não substitui análise jurídica no Brasil. Todas as permissões continuam false até revisão humana e aprovação vinculada ao SHA exato. O artefato com os 14 textos já preparados está no pacote de revisão; os cinco achados adicionais ainda não foram baixados nem tiveram SHA calculado. Bibliographic triage was refined on 2026-12-24 from the exact Gutenberg pages/text front matter. PG #30341 identifies the Pará 1889 printing; PG #29161 has a 1896 Buenos Aires title page and 1895 preface; PG #63606 is a corrected second edition with a new preface. These details increase review scope, not authorization. All five remain un-downloaded or otherwise not yet hash-pinned for this queue. On 2026-12-24, all five candidates passed the official quarantine cleaner after removing exactly one verified final Gutenberg end-credit line per source; clean_text_sha256 is now the review binding. This does not grant training/commercial rights. All remain quarantined.",
   "existing_candidate_batch": {
     "artifact": "bach-gutenberg-ptbr-review-candidates.zip",
     "verified_records": 14,
@@ -372,7 +372,20 @@
     "training_started": false,
     "checkpoint_modified": false,
     "comparison_method": "normalized Unicode word tokens; unique 7-token shingles; Jaccard and containment of smaller set",
-    "result": "No pair reached the configured duplicate-signal threshold; same-author pair results are recorded in the audit report."
+    "result": "No pair reached the configured duplicate-signal threshold; same-author pair results are recorded in the audit report.",
+    "clean_text": {
+      "status": "clean_hashes_pinned_pending_human_review",
+      "workflow_run_id": 51682750393,
+      "artifact_id": 17807840828,
+      "cleaner": "scripts/importar_gutenberg_ptbr_review.py::clean_payload",
+      "review_hash_binding": "clean_text_sha256",
+      "records_count": 5,
+      "review_ready_count": 5,
+      "blocked_count": 0,
+      "all_permissions_false": true,
+      "source_texts_committed": false,
+      "source_texts_uploaded": false
+    }
   },
   "additional_discoveries_quarantined": [
     {
@@ -407,7 +420,23 @@
       "commercial_use_allowed": false,
       "checkpoint_distribution_permission": false,
       "independent_reviews_complete": false,
-      "split": null
+      "split": null,
+      "clean_text_sha256": "5d4b803dd9572225cc39d762d47023c47bc19e900acd6d6307ff054b011bfdfc",
+      "clean_text_characters": 131590,
+      "clean_letter_characters": 102971,
+      "figure_markers_removed": 0,
+      "gutenberg_end_credit_lines_removed": 1,
+      "cleaner": "scripts/importar_gutenberg_ptbr_review.py::clean_payload",
+      "cleaner_run_id": 51682750393,
+      "cleaner_artifact_id": 17807840828,
+      "review_hash_binding": "clean_text_sha256",
+      "review_ready": true,
+      "cleaning_status": "passed_official_cleaner",
+      "rights_status": "candidate_only_pending_three_independent_reviews_and_brazil_rights_review",
+      "notes": [
+        "Texto limpo pelo preparador oficial; a revisão humana deve examinar os bytes do texto limpo identificados por clean_text_sha256. source_sha256 e body_sha256 servem apenas à proveniência.",
+        "A linha final padronizada 'End of Project Gutenberg's [title], by [author]' foi removida uma única vez do corpo para estes cinco IDs; quaisquer outras ocorrências do wrapper continuam bloqueadas."
+      ]
     },
     {
       "source_id": "PG-28691",
@@ -441,7 +470,23 @@
       "commercial_use_allowed": false,
       "checkpoint_distribution_permission": false,
       "independent_reviews_complete": false,
-      "split": null
+      "split": null,
+      "clean_text_sha256": "b920a7fb4881e60b0c084b3f6add53f73961a164926a37618d94ed35f626877e",
+      "clean_text_characters": 107608,
+      "clean_letter_characters": 84424,
+      "figure_markers_removed": 0,
+      "gutenberg_end_credit_lines_removed": 1,
+      "cleaner": "scripts/importar_gutenberg_ptbr_review.py::clean_payload",
+      "cleaner_run_id": 51682750393,
+      "cleaner_artifact_id": 17807840828,
+      "review_hash_binding": "clean_text_sha256",
+      "review_ready": true,
+      "cleaning_status": "passed_official_cleaner",
+      "rights_status": "candidate_only_pending_three_independent_reviews_and_brazil_rights_review",
+      "notes": [
+        "Texto limpo pelo preparador oficial; a revisão humana deve examinar os bytes do texto limpo identificados por clean_text_sha256. source_sha256 e body_sha256 servem apenas à proveniência.",
+        "A linha final padronizada 'End of Project Gutenberg's [title], by [author]' foi removida uma única vez do corpo para estes cinco IDs; quaisquer outras ocorrências do wrapper continuam bloqueadas."
+      ]
     },
     {
       "source_id": "PG-29161",
@@ -475,7 +520,23 @@
       "commercial_use_allowed": false,
       "checkpoint_distribution_permission": false,
       "independent_reviews_complete": false,
-      "split": null
+      "split": null,
+      "clean_text_sha256": "51d6f8fea06fa38b52ab3ada842447a37827ec730da340c2adfbebe27839a9f9",
+      "clean_text_characters": 88632,
+      "clean_letter_characters": 69449,
+      "figure_markers_removed": 0,
+      "gutenberg_end_credit_lines_removed": 1,
+      "cleaner": "scripts/importar_gutenberg_ptbr_review.py::clean_payload",
+      "cleaner_run_id": 51682750393,
+      "cleaner_artifact_id": 17807840828,
+      "review_hash_binding": "clean_text_sha256",
+      "review_ready": true,
+      "cleaning_status": "passed_official_cleaner",
+      "rights_status": "candidate_only_pending_three_independent_reviews_and_brazil_rights_review",
+      "notes": [
+        "Texto limpo pelo preparador oficial; a revisão humana deve examinar os bytes do texto limpo identificados por clean_text_sha256. source_sha256 e body_sha256 servem apenas à proveniência.",
+        "A linha final padronizada 'End of Project Gutenberg's [title], by [author]' foi removida uma única vez do corpo para estes cinco IDs; quaisquer outras ocorrências do wrapper continuam bloqueadas."
+      ]
     },
     {
       "source_id": "PG-63606",
@@ -508,7 +569,23 @@
       "commercial_use_allowed": false,
       "checkpoint_distribution_permission": false,
       "independent_reviews_complete": false,
-      "split": null
+      "split": null,
+      "clean_text_sha256": "b2691713a4ac5534b02a6326c80cc63e05844c1957022725c7dddf0879dc2d26",
+      "clean_text_characters": 123389,
+      "clean_letter_characters": 98119,
+      "figure_markers_removed": 19,
+      "gutenberg_end_credit_lines_removed": 1,
+      "cleaner": "scripts/importar_gutenberg_ptbr_review.py::clean_payload",
+      "cleaner_run_id": 51682750393,
+      "cleaner_artifact_id": 17807840828,
+      "review_hash_binding": "clean_text_sha256",
+      "review_ready": true,
+      "cleaning_status": "passed_official_cleaner",
+      "rights_status": "candidate_only_pending_three_independent_reviews_and_brazil_rights_review",
+      "notes": [
+        "Texto limpo pelo preparador oficial; a revisão humana deve examinar os bytes do texto limpo identificados por clean_text_sha256. source_sha256 e body_sha256 servem apenas à proveniência.",
+        "A linha final padronizada 'End of Project Gutenberg's [title], by [author]' foi removida uma única vez do corpo para estes cinco IDs; quaisquer outras ocorrências do wrapper continuam bloqueadas."
+      ]
     },
     {
       "source_id": "PG-34750",
@@ -542,7 +619,23 @@
       "commercial_use_allowed": false,
       "checkpoint_distribution_permission": false,
       "independent_reviews_complete": false,
-      "split": null
+      "split": null,
+      "clean_text_sha256": "e7738cf9db5fc058d93bf93ad43d8a284948b50359890aaf0d32be8dcd0f734d",
+      "clean_text_characters": 93197,
+      "clean_letter_characters": 71270,
+      "figure_markers_removed": 0,
+      "gutenberg_end_credit_lines_removed": 1,
+      "cleaner": "scripts/importar_gutenberg_ptbr_review.py::clean_payload",
+      "cleaner_run_id": 51682750393,
+      "cleaner_artifact_id": 17807840828,
+      "review_hash_binding": "clean_text_sha256",
+      "review_ready": true,
+      "cleaning_status": "passed_official_cleaner",
+      "rights_status": "candidate_only_pending_three_independent_reviews_and_brazil_rights_review",
+      "notes": [
+        "Texto limpo pelo preparador oficial; a revisão humana deve examinar os bytes do texto limpo identificados por clean_text_sha256. source_sha256 e body_sha256 servem apenas à proveniência.",
+        "A linha final padronizada 'End of Project Gutenberg's [title], by [author]' foi removida uma única vez do corpo para estes cinco IDs; quaisquer outras ocorrências do wrapper continuam bloqueadas."
+      ]
     }
   ]
 }
