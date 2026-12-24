@@ -72,6 +72,15 @@ class SFTReadinessRegressionTests(unittest.TestCase):
         selected = select_validation_preview_rows(rows, 5)
         self.assertEqual([index for index, _ in selected], [0, 2])
 
+    def test_validation_preview_selection_handles_zero_and_malformed_rows(self):
+        rows = [
+            None,
+            {"messages": [None, {"role": "user", "content": "Pergunta válida"}]},
+        ]
+        self.assertEqual(select_validation_preview_rows(rows, 0), [])
+        selected = select_validation_preview_rows(rows, 1)
+        self.assertEqual([index for index, _ in selected], [1])
+
     def test_historical_scale_is_blocked_before_optimizer(self):
         train = [make_row(i, "train") for i in range(263)]
         validation = [make_row(i, "validation") for i in range(26)]
