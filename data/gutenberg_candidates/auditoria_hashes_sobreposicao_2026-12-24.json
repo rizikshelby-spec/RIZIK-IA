@@ -156,5 +156,13 @@
     "training_started": false,
     "sft_started": false,
     "checkpoint_modified": false
+  },
+  "hash_pin_revalidation": {
+    "status": "success",
+    "workflow_run_id": 51681287088,
+    "workflow_url": "https://github.com/rizikshelby-spec/RIZIK-IA/actions/runs/51681287088",
+    "artifact_id": 17807540919,
+    "raw_and_body_hashes_rechecked": true,
+    "result": "All five current Gutenberg downloads matched both the original raw SHA-256 and extracted-body SHA-256 recorded in the candidate manifest."
   }
 }
