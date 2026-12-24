@@ -2511,7 +2511,6 @@ async function rotear(texto, profundidadeRoteamento = 0) {
   if (!experimentalChatEnabled() && /^(?:oi+|ola|oie+|e ai|eae|opa|bom dia|boa tarde|boa noite)(?:\s+(?:bach|chat))?$/.test(tn)) {
     const respostaSaudacao = Conversa.responder(texto, {session: RizikBrain.getSessionState?.()})
       || "Oi! Estou aqui 😊 Como posso te ajudar?";
-    NLUNeural.registrarSucessoAposFalha?.(texto, "conversa_geral");
     falar(respostaSaudacao, "bot", "💬 conversa");
     return;
   }
