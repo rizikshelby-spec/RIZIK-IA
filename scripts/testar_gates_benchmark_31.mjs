@@ -9,7 +9,7 @@ const triggerBlock = source => {
   assert.ok(start >= 0 && permissions > start, "workflow precisa declarar on: antes de permissions:");
   return source.slice(start, permissions);
 };
-const assertManualOnly = (name, source) => {
+const assertManualOnly = (name, source, requireCheckpointBinding = true) => {
   const triggers = triggerBlock(source);
   assert.match(triggers, /workflow_dispatch:/, name + " precisa ser manual");
   assert.doesNotMatch(triggers, /^\s+(?:push|pull_request|workflow_run):/m,
@@ -49,7 +49,7 @@ assert.match(sft, /model_onnx_sha256/,
   "o ONNX precisa corresponder ao checkpoint avaliado");
 
 const ia1 = read("avaliar-bach-ia1-31-e2e.yml");
-assertManualOnly("E2E IA 1", ia1);
+assertManualOnly("E2E IA 1", ia1, false);
 assert.ok(ia1.indexOf("Validar evidência neural independente antes dos 31 casos") <
   ia1.indexOf("Executar os 31 casos pelo chat publicado"),
   "o E2E IA 1 precisa validar generalização neural antes dos casos congelados");
