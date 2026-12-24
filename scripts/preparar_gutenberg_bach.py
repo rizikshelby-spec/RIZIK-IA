@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Prepare the exact owner-approved Brazilian public-domain Gutenberg batch for BACH.
+"""Prepare an owner-authorized Gutenberg candidate pending independent review.
 
 The source commit, original manifest and item-level rights registry are pinned.
 Every cleaned work is hash-checked before it enters a new, immutable output folder.
-No OASST/dialogue data is included in this pretraining corpus.
+Preparation does not grant training authorization: three independent reviews and
+BACH's strict preflight must pass before any tokenizer or training step begins.
+No OASST/dialogue data is included in this corpus.
 """
 from __future__ import annotations
 
@@ -26,8 +28,9 @@ EXPECTED_HELDOUT = {"55797", "67935"}
 MAX_DOWNLOAD_BYTES = 8 * 1024 * 1024
 MAX_DOWNLOAD_ATTEMPTS = 5
 TRANSIENT_HTTP_STATUS = {408, 425, 429, 500, 502, 503, 504}
-USER_AGENT = "BACHGPT-approved-public-domain-corpus/1.0"
+USER_AGENT = "BACHGPT-public-domain-corpus-candidate/1.0"
 BACH_LICENSE_MARKER = "Public-Domain-Reviewed-Brazil"
+PREPARATION_STATUS = "CANDIDATE_PREPARED_PENDING_INDEPENDENT_REVIEWS"
 
 
 def sha256_bytes(payload: bytes) -> str:
@@ -241,6 +244,11 @@ def build_source_record(work: dict, registry_record: dict[str, str], approval_ev
         "license_evidence_url": registry_record["license_evidence_url"],
         "attribution_obligations": registry_record["attribution_obligations"],
         "review_status": "owner_confirmed_item_level_rights_review",
+        "independent_reviews_status": "pending",
+        "independent_reviews_complete": False,
+        "training_authorized": False,
+        "sft_authorized": False,
+        "strict_preflight_required": True,
         "content_review": _review_record(
             registry_record,
             "content",
@@ -343,8 +351,12 @@ def prepare_corpus(
             "source_manifest_sha256": sha256_bytes(manifest_path.read_bytes()),
             "rights_registry_sha256": sha256_bytes(registry_path.read_bytes()),
             "authorization_evidence": approval_evidence,
-            "rights_scope": "Brazilian public-domain source texts; training, commercial use and checkpoint distribution are approved in the item-level registry.",
-            "review_limitation": "Owner-confirmed item-level registry review; no external legal opinion or independent multi-reviewer process is claimed.",
+            "rights_scope": "Brazilian public-domain candidate texts with owner authorization recorded; independent content, rights and commercial/checkpoint reviews are still pending.",
+            "review_limitation": "This is a preparation candidate, not an authorization to train or publish. No independent multi-reviewer approval is claimed; the exact-text review hashes are intentionally blank until each reviewer completes their own review.",
+            "independent_reviews_complete": False,
+            "training_authorized": False,
+            "sft_authorized": False,
+            "strict_preflight_required": True,
             "sources": sources,
             "documents": documents,
         }
@@ -353,7 +365,12 @@ def prepare_corpus(
             encoding="utf-8",
         )
         report = {
-            "status": "AUTHORIZED_CORPUS_PREPARED",
+            "status": PREPARATION_STATUS,
+            "preparation_complete": True,
+            "independent_reviews_complete": False,
+            "training_authorized": False,
+            "sft_authorized": False,
+            "strict_preflight_required": True,
             "authorization_evidence": approval_evidence,
             "source_commit": source_commit,
             "work_count": len(documents),
