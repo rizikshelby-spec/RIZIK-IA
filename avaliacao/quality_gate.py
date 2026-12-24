@@ -22,8 +22,8 @@ def normalize(value: Any) -> str:
 def normalize_lines(value: Any) -> str:
     text = unicodedata.normalize("NFKD", str(value or "").casefold())
     text = "".join(ch for ch in text if not unicodedata.combining(ch))
-    text = text.replace("\\r\\n", "\\n").replace("\\r", "\\n")
-    return re.sub(r"[ \\t]+", " ", text)
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
+    return re.sub(r"[ \t]+", " ", text)
 
 
 def load_criteria(path: str | Path = DEFAULT_CRITERIA) -> dict[str, Any]:
