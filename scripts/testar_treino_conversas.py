@@ -419,7 +419,6 @@ class ConversationalTrainingTests(unittest.TestCase):
             data.write_text(raw_data,encoding="utf-8")
             sources.write_text(raw_sources,encoding="utf-8")
             result=build_training_provenance(data)
-            import hashlib
             self.assertEqual(result["dataset_sha256"],hashlib.sha256(data.read_bytes()).hexdigest())
             self.assertEqual(result["source_manifest_sha256"],hashlib.sha256(sources.read_bytes()).hexdigest())
             self.assertEqual(result["training_source_ids"],["S1"])
