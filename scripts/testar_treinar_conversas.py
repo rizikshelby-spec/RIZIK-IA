@@ -3,10 +3,14 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from unittest.mock import patch, Mock
+import torch
+
 from treinar_conversas import (
     SFT_MIN_TRAIN_ASSISTANT_TOKENS,
     audit_sft_readiness,
     encode_conversation,
+    evaluate_masked_loss,
 )
 
 
@@ -48,6 +52,21 @@ class FakeTokenizer:
 
 
 class SFTReadinessRegressionTests(unittest.TestCase):
+    def test_validation_uses_same_eos_weight_as_training(self):
+        model = Mock()
+        model.training = True
+        loss = torch.tensor(4.0)
+        count = torch.tensor(2.0)
+        with patch("treinar_conversas.batch_examples", return_value=("x", "y", "mask")), \
+             patch("treinar_conversas.masked_loss_components", return_value=(loss, count)) as objective:
+            result = evaluate_masked_loss(
+                model, [object()], 1, "cpu", eos_token_id=2047, eos_loss_weight=4.5
+            )
+
+        self.assertEqual(result, 2.0)
+        objective.assert_called_once_with(model, "x", "y", "mask", 2047, 4.5)
+        model.train.assert_called_once_with(True)
+
     def test_historical_scale_is_blocked_before_optimizer(self):
         train = [make_row(i, "train") for i in range(263)]
         validation = [make_row(i, "validation") for i in range(26)]
