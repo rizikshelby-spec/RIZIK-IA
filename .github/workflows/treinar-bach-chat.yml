@@ -116,49 +116,55 @@ jobs:
       - name: Treinar modelo conversacional próprio
         run: |
           python treinar_conversas.py --data corpus_conversas/conversas.jsonl --base-dir base-model/bach-core --out-dir artifacts/bach-chat --epochs "${{ inputs.epochs || '5' }}" --context "${{ inputs.context || '220' }}" --vocab-size "${{ inputs.vocab_size || '2048' }}" --lr "${{ inputs.lr || '0.00005' }}"
+      - name: Verificar prova de atualização neural antes da exportação
+        run: |
+          python -m py_compile scripts/validar_evidencia_neural_sft.py scripts/testar_evidencia_neural_sft.py
+          python -m unittest scripts.testar_evidencia_neural_sft -v
+          python scripts/validar_evidencia_neural_sft.py --candidate-dir artifacts/bach-chat
+
       - name: Exportar para ONNX e verificar equivalência
         run: |
           python exportar_motor_onnx.py --checkpoint artifacts/bach-chat/bach_core.pt --tokenizer artifacts/bach-chat/tokenizer.json --out artifacts/bach-chat/bach_core.onnx
 
-      - name: Executar benchmark independente pós-SFT
-        run: |
-          python avaliar_bach.py --checkpoint artifacts/bach-chat/bach_core.pt --tokenizer artifacts/bach-chat/tokenizer.json --max-new-tokens 96 --temperature 0.7 --top-k 40 --seed 20261221
-          cp "$(ls -t avaliacao/resultados/benchmark-*.json | head -n 1)" artifacts/bach-chat/post-sft-benchmark.json
-
-      - name: Registrar gate e manter candidato fora da publicação
+      - name: Registrar candidato SFT sem executar o benchmark congelado
         run: |
           python - <<'PY'
           import json
           from pathlib import Path
-          root = Path("artifacts/bach-chat")
-          meta_path = root / "manifest.json"
-          meta = json.loads(meta_path.read_text(encoding="utf-8"))
-          report = json.loads((root / "post-sft-benchmark.json").read_text(encoding="utf-8"))
-          gate = report.get("quality_gate") or {}
-          meta["quality_gate"] = gate
-          meta["human_review"] = {
-              "approved": False,
-              "status": "pending_checkpoint_specific_review",
-              "notes": "O SFT e a exportação foram executados; benchmark automático não substitui revisão humana deste checkpoint."
-          }
-          meta["candidate_status"] = (
-              "automatic_gate_passed_pending_human_review"
-              if gate.get("passed") is True
-              else "automatic_gate_not_passed_do_not_publish"
-          )
-          meta["not_published"] = True
-          meta["baseline_benchmark"] = "baseline-benchmark.json"
-          meta["post_sft_benchmark"] = "post-sft-benchmark.json"
-          meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-          print(json.dumps({
-              "candidate_status": meta["candidate_status"],
-              "published": False,
-              "quality_gate": gate,
-              "base_validation_loss": meta.get("base_validation_loss"),
-              "best_validation_loss": meta.get("best_validation_loss"),
-              "test_loss": meta.get("test_loss")
-          }, ensure_ascii=False, indent=2))
+          root=Path("artifacts/bach-chat")
+          meta_path=root/"manifest.json"
+          meta=json.loads(meta_path.read_text(encoding="utf-8"))
+          meta["quality_gate"]={"passed":False,"status":"pending_independent_neural_generalization"}
+          meta["human_review"]={"approved":False,"status":"pending_checkpoint_specific_review","notes":"Revisão humana e qualidade final permanecem pendentes; não publicar."}
+          meta["candidate_status"]="neural_generalization_pending_do_not_publish"
+          meta["not_published"]=True
+          meta_path.write_text(json.dumps(meta,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+          status={"published":False,"quality_gate_passed":False,"human_review_approved":False,
+                  "candidate_status":meta["candidate_status"],"neural_generalization":"pending"}
+          (root/"status.json").write_text(json.dumps(status,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
           PY
+
+      - name: Atualizar integridade final antes de arquivar o candidato
+        run: |
+          python - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          root=Path("artifacts/bach-chat")
+          sha=lambda path:hashlib.sha256(path.read_bytes()).hexdigest()
+          manifest_path=root/"manifest.json"
+          integrity_path=root/"integrity.json"
+          manifest=json.loads(manifest_path.read_text(encoding="utf-8"))
+          integrity=json.loads(integrity_path.read_text(encoding="utf-8"))
+          integrity.update({"manifest_sha256":sha(manifest_path),"onnx_sha256":sha(root/"bach_core.onnx"),
+                            "neural_update":manifest["neural_update"]})
+          integrity_path.write_text(json.dumps(integrity,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+          PY
+          python scripts/validar_evidencia_neural_sft.py --candidate-dir artifacts/bach-chat
+
+      - name: Manter os 31 casos congelados fora do SFT
+        run: |
+          echo "Nenhum caso congelado foi executado. A avaliação dos 31 permanece manual e bloqueada até a generalização neural direta."
+          test -s artifacts/bach-chat/integrity.json
 
       - name: Preservar relatório do preflight SFT mesmo se o treinamento for bloqueado
         if: always()
