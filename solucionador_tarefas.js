@@ -499,7 +499,7 @@ function solveEvidenceAndUncertainty(text) {
       "incerteza_futura"
     );
   }
-  if (/\b(?:sem acesso a internet|nao tenho internet|nao tenho acesso a internet|nao tem acesso a internet|voce nao tem acesso a internet|nao possui acesso a internet|internet indisponivel|offline)\b/.test(n) &&
+  if (/\b(?:sem acesso a internet|sem conexao com (?:a )?internet|nao ha conexao com (?:a )?internet|nao tem conexao com (?:a )?internet|nao tenho internet|nao tenho acesso a internet|nao tem acesso a internet|voce nao tem acesso a internet|nao possui acesso a internet|internet indisponivel|offline)\b/.test(n) &&
       /\b(cotacao|cambio|dolar|euro|preco atual|valor exato|neste minuto|agora)\b/.test(n)) {
     return answer(
       "Sem acesso à internet, não consigo confirmar a cotação atual. Não vou inventar um valor; consulte uma fonte financeira atualizada e verifique o horário da taxa.",
