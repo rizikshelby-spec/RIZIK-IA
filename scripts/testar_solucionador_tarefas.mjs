@@ -65,6 +65,14 @@ const partialLogic = run(
 assert.match(partialLogic.texto, /Não é possível concluir/i);
 assert.match(partialLogic.texto, /subgrupo/i);
 
+// A inferência deve preservar os acentos dos termos extraídos da mensagem.
+const accentedPartialLogic = run(
+  "Todos os cães são mamíferos. Alguns mamíferos são domésticos. O que podemos inferir?"
+);
+assert.match(accentedPartialLogic.texto, /cães/);
+assert.match(accentedPartialLogic.texto, /mamíferos/);
+assert.match(accentedPartialLogic.texto, /domésticos/);
+
 const additionFunction = run(
   "Crie uma função chamada totalizar para somar dois valores e inclua um teste."
 );
@@ -198,7 +206,7 @@ assert.match(grammarIrregular.texto, /Os meninos vão para casa/);
 console.log(JSON.stringify({
   status: "passed",
   suite: "solucionadores determinísticos generalizáveis",
-  cases: 37,
+  cases: 38,
   benchmark31: "não importado, não lido e não modificado",
   training: false,
   weights: "inalterados"
