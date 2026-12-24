@@ -1,4 +1,4 @@
-name: Preparar corpus autorizado PT-BR (Gutenberg + legislação oficial)
+name: Preparar candidato de corpus PT-BR (Gutenberg + legislação oficial)
 
 on:
   push:
@@ -110,7 +110,7 @@ jobs:
             --data /tmp/bach-legislacao-oficial-ptbr \
             --manifest /tmp/bach-legislacao-oficial-ptbr/fontes.json
 
-      - name: Combine approved corpora while preserving every whole-document split
+      - name: Combine owner-reviewed candidate corpora while preserving whole-document splits
         if: steps.gutenberg_gate.outputs.approved == 'true'
         run: |
           set -euo pipefail
@@ -144,6 +144,15 @@ jobs:
           manifest=json.loads((root/"fontes.json").read_text(encoding="utf-8"))
           report=json.loads((root/"preparation-report.json").read_text(encoding="utf-8"))
           budget=json.loads((root/"token-budget.json").read_text(encoding="utf-8"))
+          assert report["status"]=="combined_candidate_pending_strict_preflight"
+          assert report["training_authorized_by_preparer"] is False
+          assert report["sft_authorized_by_preparer"] is False
+          assert report["strict_preflight_required"] is True
+          assert manifest["training_authorized_by_preparer"] is False
+          assert manifest["sft_authorized_by_preparer"] is False
+          assert manifest["strict_preflight_required"] is True
+          assert manifest["independent_review_verification"]=="not_performed_by_combiner"
+          assert "all_source_permissions_checked" not in manifest
           assert report["source_counts"]["gutenberg"]==12
           assert report["source_counts"]["legislacao"]==11
           assert report["document_counts"]=={"test":2,"train":19,"validation":2}
