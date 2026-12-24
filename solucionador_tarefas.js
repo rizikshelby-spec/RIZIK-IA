@@ -70,7 +70,7 @@ function solveGroupedQuantity(text) {
   );
   const each = raw.match(eachPattern) || raw.match(
     /\b(\d+)\s+([\p{L}]+)\s+(?:em\s+)?cada\s+(?:caixa|pacote|cesto|saco|cartela|grupo)s?\b/iu
-  );
+  ) || raw.match(/\b(?:com|de)\s+(\d+)\s+([\p{L}]+)\s+cada\b/iu);
   if (!each) return null;
 
   const perGroup = Number(each[1]);
@@ -542,9 +542,10 @@ function solveContextMemory(text, context = {}) {
     .map(item => String(item.text || item.content || ""));
   const source = messages.join("\n");
   const project = source.match(/\bprojeto\s+(?:se chama|chamado|nome e)\s+([A-Z0-9][\w-]{1,40})/i);
-  const language = source.match(/\b(?:responder|respostas?)\s+em\s+(portugues(?: brasileiro)?|ingles|espanhol)\b/i);
+  const languagePattern = /\b(?:(?:responder|respostas?)\s+em|respostas?\s+devem\s+ser\s+em|deve\s+responder\s+em)\s+(portugues(?: brasileiro)?|ingles|espanhol)\b/i;
+  const language = source.match(languagePattern);
   const currentProject = raw.match(/\bprojeto\s+(?:se chama|chamado|nome e)\s+([A-Z0-9][\w-]{1,40})/i);
-  const currentLanguage = raw.match(/\b(?:responder|respostas?)\s+em\s+(portugues(?: brasileiro)?|ingles|espanhol)\b/i);
+  const currentLanguage = raw.match(languagePattern);
   const projectName = currentProject?.[1] || project?.[1];
   const responseLanguage = currentLanguage?.[1] || language?.[1];
   if (!projectName && !responseLanguage) return null;
