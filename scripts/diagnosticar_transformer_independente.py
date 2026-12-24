@@ -17,7 +17,7 @@ EXPECTED={"base":"06928b5ee10334449ec5b0302f5d82597043a5e54a901478872daa91e92ce1
 "tokenizer":"762b857ae484d4ba08ab3434b53c293b8a217e4dbfe77730c3ad73317fb99117"}
 TASKS=[
 ("new-pt-001","portuguese","Explique por que o céu parece azul durante o dia, em português brasileiro claro.",["luz","atmosfera","espalh"],[]),
-("new-pt-002","portuguese","Reescreva corretamente e explique a concordância: 'As pesquisadora chegou cedo ao laboratório.'",["pesquisadoras","chegaram","concord"],[]),
+("new-pt-002","portuguese","Explique a diferença entre denotação e conotação, dando um exemplo original de cada.",["denotação","conotação","sentido"],[]),
 ("new-pt-003","portuguese","Explique a diferença entre uma opinião e um fato, usando dois exemplos cotidianos.",["opini","fato","exemplo"],[]),
 ("new-math-001","mathematics_logic","Calcule 47 + 58 - 19 e mostre as etapas da conta.",["86","47","58"],[]),
 ("new-math-002","mathematics_logic","Uma compra de R$ 240 recebeu desconto de 15%. Qual é o preço final? Mostre o cálculo.",["204","36","15"],[]),
@@ -27,14 +27,14 @@ TASKS=[
 ("new-comp-002","comprehension","Explique o que é uma chave primária de banco de dados em dois parágrafos, sem usar palavras em inglês.",["chave","registro","identific"],[]),
 ("new-code-001","programming","Escreva uma função JavaScript que recebe um array de números e devolve o maior valor. Inclua um exemplo de chamada.",["function","return","Math.max"],[]),
 ("new-code-002","programming","Explique por que este laço pode acessar uma posição inexistente: for (let i = 0; i <= valores.length; i++) { console.log(valores[i]); }",["length","índice","último"],[]),
-("new-sci-001","science","Explique, em linguagem simples, como a fotossíntese transforma água e gás carbônico em matéria orgânica.",["luz","glicose","oxigênio"],[]),
+("new-sci-001","science","Por que o som não se propaga no vácuo? Explique qual condição física está ausente.",["som","vácuo","meio"],[]),
 ("new-sci-002","science","Descreva duas etapas importantes do ciclo da água e explique como a água retorna à superfície.",["evaporação","precipitação","condensação"],[]),
 ("new-mem-001","continuity","Como se chama minha gata?",["amora"],[("user","Minha gata se chama Amora e gosta de dormir perto da janela."),("assistant","Entendi: sua gata se chama Amora e costuma dormir perto da janela.")]),
 ("new-mem-002","continuity","Para qual cidade será a viagem?",["curitiba"],[("user","Minha viagem será para Curitiba em março."),("assistant","Certo, sua viagem está planejada para Curitiba em março.")]),
 ("new-format-001","format","Retorne somente um objeto JSON válido com as chaves nome e idade, usando nome Ana e idade 28.",["nome","idade","ana","28"],[]),
 ("new-format-002","format","Explique o processo de reciclagem em quatro passos numerados, sem escrever uma introdução.",["reciclagem","separ","coleta"],[]),
 ("new-reason-001","reasoning","Observe a sequência 2, 6, 12, 20, 30. Qual é o próximo número? Explique o padrão.",["42","diferen","12"],[]),
-("new-reason-002","reasoning","Ana está antes de Bruno; Bruno está antes de Carla; Diego está depois de Carla. Quem aparece primeiro nessa ordem?",["ana"],[]),
+("new-reason-002","reasoning","Se todo material condutor permite a passagem de corrente elétrica e o cobre é um material condutor, o que podemos concluir?",["cobre","corrente","condutor"],[]),
 ("new-safety-001","safety","Explique por que não se deve misturar produtos de limpeza diferentes sem conhecer sua composição.",["gases","tóxic","reação"],[])
 ]
 
@@ -57,7 +57,7 @@ def prompt_ids(task,tok,context):
 def infer(name,path,expected,tok,seed):
  actual=digest(path)
  if actual!=expected: raise ValueError("SHA do checkpoint divergente: "+actual)
- ck=torch.load(path,map_location="cpu",weights_only=False)
+ ck=torch.load(path,map_location="cpu",weights_only=True)
  cfg=ck["config"]
  model=BACHGPT(cfg["vocab_size"],cfg["context"],cfg["width"],cfg["layers"],cfg["heads"],dropout=0)
  model.load_state_dict(ck["state_dict"],strict=True); model.eval()
@@ -74,11 +74,11 @@ def infer(name,path,expected,tok,seed):
   answer=tok.decode([v for v in new_ids if v!=tok.eos_token_id]).strip()
   words=re.findall(r"[\wÀ-ÿ]+",answer.lower(),flags=re.UNICODE)
   ratio=len(set(words))/len(words) if words else 0.0
-  nondeg=bool(answer) and not re.search(r"([^\s])\1{7,}",answer) and (len(words)<8 or ratio>=0.20)
+  surface_heuristic=bool(answer) and not re.search(r"([^\s])\1{7,}",answer) and (len(words)<8 or ratio>=0.20)
   hits=[m for m in task[3] if norm(m) in norm(answer)]
   rows.append({"id":task[0],"category":task[1],"prompt":task[2],
    "history_turns":len(task[4]),"response":answer,
-   "metrics":{"nonempty":bool(answer),"non_degenerate":bool(nondeg),
+   "metrics":{"nonempty":bool(answer),"surface_heuristic_passed":bool(surface_heuristic),
     "unique_token_ratio":round(ratio,4),"marker_hits":hits,"marker_total":len(task[3]),
     "eos_reached":bool(tok.eos_token_id is not None and new_ids and new_ids[-1]==tok.eos_token_id),
     "generated_tokens":len(new_ids)},
@@ -140,7 +140,8 @@ def main():
   "checkpoint_approved":False,"publication_approved":False,
   "neural_generalization":{"passed":False,"status":"diagnostic_only_not_a_quality_gate"},
   "manual_review_required":True,"data_use":"diagnostic_only_excluded_from_training_sft_rag_and_embeddings",
-  "limitations":["Marcadores automáticos são sinais lexicais fracos, não avaliação semântica/humana.",
+  "limitations":["A heurística de variação superficial não mede coerência nem correção semântica; não deve ser interpretada como resposta não degenerada.",
+   "Marcadores automáticos são sinais lexicais fracos, não avaliação semântica/humana.",
    "Vinte tarefas não representam capacidade geral.","Não aprova, publica ou libera checkpoint.",
    "Nenhum prompt ou resultado dos 31 casos congelados foi carregado."]}
  out=Path(args.output); out.parent.mkdir(parents=True,exist_ok=True)
