@@ -596,6 +596,26 @@ def batch_examples(examples,indices,device):
     masks=torch.tensor([examples[i][2] for i in indices],dtype=torch.float32,device=device)
     return xs,ys,masks
 
+def evaluate_masked_loss(model,data,batch_size,device,eos_token_id,eos_loss_weight):
+    """Avalia com a mesma ponderação de EOS usada no objetivo de treino."""
+    was_training=model.training
+    model.eval()
+    loss_total=0.0
+    token_total=0
+    try:
+        with torch.no_grad():
+            for start in range(0,len(data),batch_size):
+                indices=list(range(start,min(start+batch_size,len(data))))
+                x,y,mask=batch_examples(data,indices,device)
+                loss_sum,token_count=masked_loss_components(
+                    model,x,y,mask,eos_token_id,eos_loss_weight
+                )
+                loss_total+=float(loss_sum.item())
+                token_total+=int(token_count.item())
+    finally:
+        model.train(was_training)
+    return loss_total/max(1,token_total)
+
 def load_base_model(base_dir,device,target_context=None):
     """Carrega pesos e BPE; amplia posições por interpolação apenas se solicitado."""
     root=Path(base_dir)
@@ -917,16 +937,9 @@ def main():
     best=float("inf"); best_state=None; best_epoch=0; patience=0; history=[]
     out=Path(args.out_dir); out.mkdir(parents=True,exist_ok=True)
     def evaluate(data):
-        was_training=model.training
-        model.eval(); loss_total=0.0; token_total=0
-        with torch.no_grad():
-            for start in range(0,len(data),args.batch):
-                idx=list(range(start,min(start+args.batch,len(data))))
-                x,y,m=batch_examples(data,idx,device)
-                loss_sum,token_count=masked_loss_components(model,x,y,m)
-                loss_total+=float(loss_sum.item()); token_total+=int(token_count.item())
-        model.train(was_training)
-        return loss_total/max(1,token_total)
+        return evaluate_masked_loss(
+            model,data,args.batch,device,tokenizer.eos_token_id,args.eos_loss_weight
+        )
     baseline_validation_loss=evaluate(val)
     optimizer_steps=0
     total_train_assistant_tokens=sum(sum(window[2]) for window in train)
