@@ -98,12 +98,10 @@ class PrepareBachGutenbergTests(unittest.TestCase):
         self.assertFalse(source["content_review"]["independent_from_project_owner"])
         self.assertFalse(source["independent_rights_review"]["rights_verified"])
         self.assertFalse(source["commercial_review"]["checkpoint_distribution_permitted"])
-        self.assertEqual(source["independent_reviews_status"], "pending")
-        self.assertFalse(source["independent_reviews_complete"])
-        self.assertFalse(source["training_authorized"])
-        self.assertFalse(source["sft_authorized"])
+        self.assertEqual(source["independent_review_verification"], "not_performed_by_preparer")
+        self.assertFalse(source["training_authorized_by_preparer"])
         self.assertTrue(source["strict_preflight_required"])
-        self.assertEqual(PREPARATION_STATUS, "CANDIDATE_PREPARED_PENDING_INDEPENDENT_REVIEWS")
+        self.assertEqual(PREPARATION_STATUS, "CANDIDATE_PREPARED_NOT_AUTHORIZED")
 
     def test_expanded_batch_accepts_new_work_only_with_matching_review_record(self):
         manifest = copy.deepcopy(self.manifest)
