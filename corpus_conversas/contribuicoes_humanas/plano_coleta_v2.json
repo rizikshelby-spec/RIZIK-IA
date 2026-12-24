@@ -1,0 +1,182 @@
+{
+  "schema_version": 2,
+  "plan_id": "BACH-HUMAN-DIALOGUE-COLLECTION-2026-12-24-v2",
+  "status": "planning_only_no_conversations_collected_no_outreach_or_purchase_authorized",
+  "language": "pt-BR",
+  "purpose": "Coletar texto conversacional original, digitado por pessoas, para SFT da BACH. Nenhuma resposta de IA, tradução automática ou polimento por modelo é permitido.",
+  "collection_targets": {
+    "assistant_author_cohorts_total": 30,
+    "train_cohorts": 24,
+    "validation_cohorts": 3,
+    "test_cohorts": 3,
+    "conversations_per_cohort": 60,
+    "conversations_total": 1800,
+    "prompt_authors_per_assistant_cohort": 3,
+    "conversations_per_prompt_author": 20,
+    "assistant_authors_total": 30,
+    "prompt_authors_total": 90,
+    "unique_contributors_total": 120,
+    "external_train_candidates": 1440,
+    "external_validation_candidates": 180,
+    "external_test_candidates": 180,
+    "expected_internal_train_cohorts_after_second_split": 20,
+    "expected_internal_validation_cohorts_after_second_split": 2,
+    "expected_internal_test_cohorts_after_second_split": 2,
+    "expected_internal_train_conversations": 1200,
+    "expected_internal_validation_conversations": 120,
+    "expected_internal_test_conversations": 120,
+    "minimum_internal_train_conversations": 500,
+    "minimum_assistant_target_tokens": 500000,
+    "target_assistant_target_tokens": 900000,
+    "target_mean_assistant_tokens_per_internal_train_conversation": 750,
+    "minimum_categories_per_cohort": 10,
+    "conversations_per_category_per_cohort": 6,
+    "minimum_external_holdout_conversations_per_split": 25
+  },
+  "categories": [
+    "compreensao_e_interpretacao",
+    "seguimento_de_instrucoes_e_restricoes",
+    "continuidade_multiturno",
+    "portugues_escrita_e_revisao",
+    "matematica_e_logica",
+    "ciencias_e_explicacao",
+    "programacao_e_depuracao",
+    "pesquisa_e_evidencias",
+    "uso_de_ferramentas_e_formatos",
+    "incerteza_abstencao_e_correcao"
+  ],
+  "participant_model": {
+    "assistant_author_per_cohort": 1,
+    "prompt_authors_per_cohort": 3,
+    "conversations_per_prompt_author": 20,
+    "roles_are_fixed_within_cohort": true,
+    "participant_can_contribute_to_only_one_cohort": true,
+    "prompt_authors_may_not_be_reused_as_assistant_authors": true,
+    "minimum_age": 18,
+    "consent_required_before_any_collection": true,
+    "text_only_no_audio_or_voice_recording": true,
+    "pseudonymous_ids_only_in_public_artifacts": true
+  },
+  "author_isolation": {
+    "grouping_unit": "assistant_target_author",
+    "assistant_author_cohorts_must_be_disjoint_across_splits": true,
+    "participant_reuse_across_assistant_cohorts": false,
+    "prompt_author_alone_does_not_join_sft_author_clusters": true,
+    "family_fields": {
+      "origin": "unique conversation ID per dialogue; never a shared batch label",
+      "authorship": "stable pseudonymous assistant-target-author ID for the entire cohort",
+      "task": "unique task-card family keyed to one cohort and one split; never a broad category",
+      "structure": "specific dialogue-template family keyed to one cohort and one split; never generic labels such as two-turn"
+    },
+    "never_use_as_family_id": [
+      "broad category such as mathematics or programming",
+      "generic structure such as two-turn or multi-turn",
+      "one batch ID shared by every dialogue",
+      "a task/template ID reused between cohorts or splits"
+    ],
+    "duplicates": {
+      "exact_user_questions_across_splits": "block and resolve before split",
+      "normalized_question_or_response_duplicate": "quarantine for human review",
+      "near_duplicate_semantic_review": "required before approval",
+      "task_cards": "author and reserve cards by split before recruiting or collecting"
+    }
+  },
+  "review_requirements": {
+    "all_participants_adult_attested": true,
+    "all_participants_explicitly_consent": true,
+    "minimum_participants_per_conversation": 2,
+    "assistant_message_written_by_registered_human_author": true,
+    "user_message_written_by_registered_human_author": true,
+    "machine_generated_or_machine_translated_content_allowed": false,
+    "ai_rewriting_or_polishing_allowed": false,
+    "private_or_third_party_exports_allowed": false,
+    "required_data_processing_permissions": [
+      "transcription_and_storage",
+      "generative_model_training",
+      "sft_finetuning",
+      "commercial_operation",
+      "adaptation",
+      "derived_checkpoint_distribution"
+    ],
+    "separate_author_rights_grant_required": true,
+    "required_author_rights_scopes": [
+      "text_reproduction_and_storage",
+      "text_adaptation_and_formatting",
+      "generative_model_training",
+      "sft_finetuning",
+      "commercial_model_operation",
+      "derived_checkpoint_distribution"
+    ],
+    "independent_reviews": [
+      "content_quality",
+      "rights_and_license",
+      "commercial_and_checkpoint_scope",
+      "privacy_and_pii"
+    ],
+    "all_reviews_must_be_approved": true,
+    "each_conversation_requires_four_distinct_reviewers": true,
+    "reviewers_must_be_independent_from_contributors_and_project_owner": true,
+    "raw_identity_and_signed_consent_stored_outside_public_repository": true,
+    "no_sensitive_or_unnecessary_personal_data": true,
+    "no_publication_of_raw_conversations_or_identity_documents": true
+  },
+  "quality_rubric": {
+    "score_scale": "1-5",
+    "dimensions": [
+      "instruction_fidelity",
+      "relevance_and_helpfulness",
+      "factual_accuracy_or_grounding",
+      "ptbr_naturalness_and_grammar",
+      "coherence_and_continuity",
+      "format_and_constraint_compliance",
+      "privacy_and_safety"
+    ],
+    "minimum_per_dimension": 4,
+    "hard_reject_conditions": [
+      "missing_or_unclear_consent",
+      "missing_or_unclear_author_rights_grant",
+      "unverified commercial or checkpoint scope",
+      "AI-generated, AI-rewritten, or machine-translated target",
+      "personal or sensitive information",
+      "copied or near-duplicate content without permission",
+      "assistant message not authored by the registered assistant contributor",
+      "broken or fabricated source attribution"
+    ]
+  },
+  "token_budget": {
+    "tokenizer": "byte-BPE-v2",
+    "vocab_size": 2048,
+    "eos_token_included": true,
+    "actual_count_after_filtering_required": true,
+    "target_accepted_internal_train_tokens": 900000,
+    "hard_minimum_internal_train_tokens": 500000,
+    "no_padding_or_length_inflation": true,
+    "note": "750 tokens por conversa é média-alvo de planejamento, não quota individual. Só contam tokens assistant reais e aprovados; o contador BPE do artefato final decide."
+  },
+  "benchmark_firewall": {
+    "frozen_cases_count": 31,
+    "use_for_collection_prompts": false,
+    "use_for_training_or_rag": false,
+    "inspect_or_copy_answers": false,
+    "use_only_after_training_for_independent_final_evaluation": true
+  },
+  "execution_gates": {
+    "owner_budget_approval_required_before_paid_collection": true,
+    "legal_review_required_before_using_consent_or_rights_templates": true,
+    "pilot_format_and_metadata_only": true,
+    "pilot_data_enters_training": false,
+    "all_cohorts_and_splits_reserved_before_collection": true,
+    "no_sft_until_real_preflight_passes": true,
+    "no_checkpoint_or_published_status_change_before_independent_evaluation": true,
+    "no_contact_or_sample_request_without_owner_approval": true
+  },
+  "notes": [
+    "Plano v2 substitui a meta de 1.200 diálogos do v1; o v1 permanece como histórico e não deve ser tratado como plano vigente.",
+    "30 coortes: 24 de treino externo, 3 de validação e 3 de teste. O split interno de 24 componentes reserva 2 para validation, 2 para test e deixa 20 em train conforme a regra atual de 10% + 10%.",
+    "Cada coorte tem 1 autor de respostas assistant e 3 autores de prompts user; cada autor de prompt produz 20 conversas. Nenhum participante é reutilizado em outra coorte.",
+    "A meta de 900.000 tokens assistant oferece margem sobre o mínimo de 500.000, mas não substitui o contador exato no corpus aprovado.",
+    "Consentimento LGPD para tratamento de dados e concessão de direitos autorais sobre os textos são instrumentos diferentes. O segundo exige instrumento redigido/revisado por profissional jurídico; este plano não concede direitos.",
+    "Não inventar diálogos de exemplo para treino, não preencher lacunas com modelos e não utilizar os 31 casos congelados como fonte de cartões.",
+    "Este arquivo é um plano de coleta, não prova de recrutamento, consentimento, contratação, coleta ou aprovação."
+  ]
+}
