@@ -54,7 +54,7 @@ assert.match(sft, /candidate_training_run_id.*TRAINING_RUN_ID|candidate_training
 assert.ok(sft.indexOf("Vincular prova neural ao checkpoint, tokenizer e manifesto exatos") <
   sft.indexOf("Executar benchmark e gate determinístico"),
   "o SFT precisa provar identidade do checkpoint antes do benchmark");
-assert.match(sft, /model_onnx_sha256/,
+assert.match(sft, /"onnx":neural\["onnx_sha256"\]/,
   "o ONNX precisa corresponder ao checkpoint avaliado");
 
 const ia1 = read("avaliar-bach-ia1-31-e2e.yml");
