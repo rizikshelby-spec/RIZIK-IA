@@ -8,6 +8,7 @@ from pathlib import Path
 
 from scripts.preparar_gutenberg_bach import (
     EXPECTED_HELDOUT,
+    PREPARATION_STATUS,
     read_registry,
     validate_approved_batch,
     resolve_source_revision,
@@ -109,6 +110,10 @@ class PrepareBachGutenbergTests(unittest.TestCase):
         self.assertEqual(source["independent_rights_review"]["document_sha256"], work["clean_sha256"])
         self.assertEqual(source["commercial_review"]["document_sha256"], work["clean_sha256"])
         self.assertTrue(source["content_review"]["independent_from_project_owner"])
+        self.assertEqual(source["independent_review_verification"], "validated_by_preparer_against_exact_text_sha256")
+        self.assertFalse(source["training_authorized_by_preparer"])
+        self.assertTrue(source["strict_preflight_required"])
+        self.assertEqual(PREPARATION_STATUS, "CANDIDATE_PREPARED_PENDING_STRICT_PREFLIGHT")
         self.assertEqual(
             {str(row["ebook_id"]) for row in works if row["split"] in {"validation", "test"}},
             EXPECTED_HELDOUT,
