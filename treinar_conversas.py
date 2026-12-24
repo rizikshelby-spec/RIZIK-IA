@@ -804,13 +804,36 @@ def measure_neural_update(base_state, candidate_state):
     }
 
 
+def select_validation_preview_rows(rows, count):
+    """Seleciona prompts distintos, preservando a ordem do split de validação."""
+    selected = []
+    seen_prompts = set()
+    for index, row in enumerate(rows):
+        messages = row.get("messages") or [
+            {"role": "user", "content": row.get("user", "")}
+        ]
+        prompt = next(
+            (str(item.get("content", "")) for item in reversed(messages)
+             if item.get("role") == "user"),
+            "",
+        )
+        key = _normalize_key(prompt)
+        if not key or key in seen_prompts:
+            continue
+        seen_prompts.add(key)
+        selected.append((index, row))
+        if len(selected) >= max(0, int(count)):
+            break
+    return selected
+
+
 def generate_validation_previews(model,rows,tokenizer,context,device,count=5,max_new_tokens=96):
-    """Gera amostras de prompts do split de validação para inspeção humana."""
+    """Gera amostras distintas do split de validação para inspeção humana."""
     previews=[]
     eos_id=getattr(tokenizer,"eos_token_id",None)
     was_training=model.training
     model.eval()
-    for index,row in enumerate(rows[:max(0,int(count))]):
+    for index,row in select_validation_preview_rows(rows, count):
         messages=row.get("messages") or [
             {"role":"user","content":row.get("user","")},
             {"role":"assistant","content":row.get("assistant","")}
