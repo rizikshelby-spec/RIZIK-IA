@@ -282,7 +282,7 @@ class PrepareOASSTV2Tests(unittest.TestCase):
             root = Path(td)
             candidate = root / "candidate"
             candidate.mkdir()
-            rows = fixture_rows(24)
+            rows = fixture_rows(56)
             for index, row in enumerate(rows):
                 row["families"] = {
                     "origin": f"origin-{index}",
@@ -301,13 +301,13 @@ class PrepareOASSTV2Tests(unittest.TestCase):
             output = root / "prepared"
             with patch(
                 "scripts.preparar_oasst_v2.split_conversations",
-                return_value=(rows[:4], rows[4:14], rows[14:24]),
+                return_value=(rows[:4], rows[4:30], rows[30:56]),
             ):
                 report = prepare(candidate, output, seed=20261223)
             self.assertEqual(report["status"], "blocked_train_partition_not_viable")
             self.assertEqual(report["partition_summary"]["train"]["conversations"], 4)
-            self.assertEqual(report["partition_summary"]["validation"]["conversations"], 10)
-            self.assertEqual(report["partition_summary"]["test"]["conversations"], 10)
+            self.assertEqual(report["partition_summary"]["validation"]["conversations"], 26)
+            self.assertEqual(report["partition_summary"]["test"]["conversations"], 26)
             self.assertFalse(report["training_started"])
             self.assertFalse(report["sft_started"])
             self.assertTrue((output / "preparacao.json").is_file())
@@ -441,7 +441,7 @@ class PrepareOASSTV2Tests(unittest.TestCase):
                 encoding="utf-8"
             )
             (candidate / "conversas.jsonl").write_text(
-                "".join(json.dumps(row, ensure_ascii=False) + "\\n" for row in rows),
+                "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows),
                 encoding="utf-8"
             )
             output = root / "prepared"
