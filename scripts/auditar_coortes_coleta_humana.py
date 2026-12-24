@@ -89,7 +89,7 @@ def audit_collection(
         blockers.append("Registro de coortes não está vinculado ao plano v2 vigente.")
     if registry.get("status") != "reserved_before_collection_no_authors_assigned":
         # O status global muda quando a primeira coorte recebe autores.
-        if registry.get("status") not in {"collection_started", "collection_in_progress"}:
+        if registry.get("status") not in {"collection_started", "collection_in_progress", "collection_complete"}:
             blockers.append("Status global do registro de coortes inválido.")
 
     cohort_rows = registry.get("cohorts")
@@ -279,6 +279,8 @@ def audit_collection(
                 blockers.append(f"{cohort_id}: coorte incompleta ({count}/60).")
             if len(authors) != 3:
                 blockers.append(f"{cohort_id}: precisa de exatamente três autores prompt.")
+            if authors != assigned_prompts:
+                blockers.append(f"{cohort_id}: os três autores prompt efetivos precisam corresponder exatamente ao registro reservado.")
             if any(prompt_counts_by_cohort[cohort_id][author] != 20 for author in authors):
                 blockers.append(f"{cohort_id}: cada autor prompt precisa ter exatamente 20 diálogos.")
             if any(category_counts_by_cohort[cohort_id][cat] != 6 for cat in category_set):
