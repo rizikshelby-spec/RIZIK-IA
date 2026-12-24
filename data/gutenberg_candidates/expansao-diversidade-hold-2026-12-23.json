@@ -350,13 +350,30 @@
       "ebook_url": "https://www.gutenberg.org/ebooks/30341",
       "evidence": "A ficha do Gutenberg identifica autor, idioma português e coleção de contos; cita crédito de digitalização de scans do Google Books.",
       "contribution": "Contos e poemetos em prosa ligados à região do Pará.",
-      "status": "triage_only_no_sha_no_import",
+      "status": "triage_only_hash_pinned_diagnostic_only",
       "contents": "16 short stories plus 5 poemetos in prose, according to the Gutenberg text front matter.",
       "credits": "Pedro Saborano; transcribed from Google Book Search scans.",
       "review_flags": [
         "Check original 1889 printing, dedication and any editorial additions.",
         "Check the status and provenance of the Google Books scan separately from the underlying text."
-      ]
+      ],
+      "source_sha256": "3f901da61b1a337b6ce91218691db895fa6424a2f4db52e688fd5b9e1c220792",
+      "body_sha256": "1d3947123b44f65009fd9da770fca7d689b519db046314e63da1d4e63935b90e",
+      "raw_bytes": 156728,
+      "body_bytes": 136853,
+      "body_lines": 3005,
+      "body_word_tokens": 21228,
+      "hash_audit_run_id": 51680943483,
+      "hash_audit_date": "2026-12-24",
+      "hash_audit_url": "https://github.com/rizikshelby-spec/RIZIK-IA/actions/runs/51680943483",
+      "source_hash_scope": "SHA-256 of exact Project Gutenberg UTF-8 plain-text download bytes",
+      "body_hash_scope": "SHA-256 of UTF-8 bytes between Gutenberg START and END markers, excluding header and license footer",
+      "imported": false,
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "checkpoint_distribution_permission": false,
+      "independent_reviews_complete": false,
+      "split": null
     },
     {
       "source_id": "PG-28691",
@@ -366,14 +383,31 @@
       "ebook_url": "https://www.gutenberg.org/ebooks/28691",
       "evidence": "A ficha do Gutenberg identifica oito contos, idioma português e ficção regional.",
       "contribution": "Diversifica narrativas curtas e temas amazônicos, mas não acrescenta novo autor em relação a PG-30341.",
-      "status": "triage_only_no_sha_no_import",
+      "status": "triage_only_hash_pinned_diagnostic_only",
       "contents": "Eight short stories; the Gutenberg catalogue identifies Portuguese as the language.",
-      "original_publication": "Not stated in the catalogue metadata reviewed.",
+      "original_publication": "Belém do Pará: Typographia Elzeviriana, 1907 (2.ª edição conforme página de rosto).",
       "credits": "Produced from Google Book Search scans.",
       "review_flags": [
         "Confirm the exact edition/publication details from the full text before assigning a split.",
         "Keep in the same author family as PG-30341 and PG-29161."
-      ]
+      ],
+      "source_sha256": "eef73e2ac0645a8bbd6480a1063337ea7fae9f84312eccd9281ccfdab179a6d7",
+      "body_sha256": "1a8762b7e3079a3a6e9f52527cc6ce30e43b3033099332a1cb9c2ae15cfeb1a1",
+      "raw_bytes": 131584,
+      "body_bytes": 111719,
+      "body_lines": 2244,
+      "body_word_tokens": 16956,
+      "hash_audit_run_id": 51680943483,
+      "hash_audit_date": "2026-12-24",
+      "hash_audit_url": "https://github.com/rizikshelby-spec/RIZIK-IA/actions/runs/51680943483",
+      "source_hash_scope": "SHA-256 of exact Project Gutenberg UTF-8 plain-text download bytes",
+      "body_hash_scope": "SHA-256 of UTF-8 bytes between Gutenberg START and END markers, excluding header and license footer",
+      "imported": false,
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "checkpoint_distribution_permission": false,
+      "independent_reviews_complete": false,
+      "split": null
     },
     {
       "source_id": "PG-29161",
@@ -383,14 +417,31 @@
       "ebook_url": "https://www.gutenberg.org/ebooks/29161",
       "evidence": "O arquivo Gutenberg apresenta o título e autor; conferir página e exemplar completos.",
       "contribution": "Outra obra do mesmo autor; somente considerar após revisar duplicidade, edição e materiais de terceiros.",
-      "status": "triage_only_no_sha_no_import",
+      "status": "triage_only_hash_pinned_diagnostic_only",
       "original_publication": "Buenos Aires: Arnoldo Moen, editor, 1896 (title page); the preface is dated Buenos Aires, 1895.",
       "contents": "Twelve pieces divided into subjectivism and objectivism, with writing about the Amazon, Rio Negro and Madeira.",
       "credits": "Pedro Saborano; transcribed from Google Book Search scans.",
       "review_flags": [
         "Confirm edition provenance and the status of the title-page cover image.",
         "Contains quoted references to other authors; assess those excerpts before training."
-      ]
+      ],
+      "source_sha256": "1b8fa9975f5fcaa85bf94c5c1963d59b83036fe0c0ccf7878fa6940ec9b18a17",
+      "body_sha256": "b218e757e75aa4d6aa43a23b684bd92f25639a9df505323540700a792295e8c7",
+      "raw_bytes": 112199,
+      "body_bytes": 92320,
+      "body_lines": 2058,
+      "body_word_tokens": 14108,
+      "hash_audit_run_id": 51680943483,
+      "hash_audit_date": "2026-12-24",
+      "hash_audit_url": "https://github.com/rizikshelby-spec/RIZIK-IA/actions/runs/51680943483",
+      "source_hash_scope": "SHA-256 of exact Project Gutenberg UTF-8 plain-text download bytes",
+      "body_hash_scope": "SHA-256 of UTF-8 bytes between Gutenberg START and END markers, excluding header and license footer",
+      "imported": false,
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "checkpoint_distribution_permission": false,
+      "independent_reviews_complete": false,
+      "split": null
     },
     {
       "source_id": "PG-63606",
@@ -401,12 +452,29 @@
       "ebook_url": "https://www.gutenberg.org/ebooks/63606",
       "evidence": "A página Gutenberg classifica como Brazilian fiction; o texto declara uma segunda edição com novo prefácio.",
       "contribution": "Novo autor e romance; revisão especial do prefácio/edição.",
-      "status": "triage_only_no_sha_no_import",
+      "status": "triage_only_hash_pinned_diagnostic_only",
       "credits": "Gutenberg HTML transcription includes two image references; text is Portuguese.",
       "review_flags": [
         "The new preface quotes Victor Hugo and Racine; verify the source passages and the legal status of those translations/quotations.",
         "Confirm the author's full identity, birth/death record, edition and any other third-party material."
-      ]
+      ],
+      "source_sha256": "25d6701bd244a7b5f554e6a2d2d6e4e3930f8652fdf0c30ecb978894d49d0497",
+      "body_sha256": "d4875c6e06a7c04c46042e02d2544cb2809ff2355574b70b3a0b729b5311d2ee",
+      "raw_bytes": 149168,
+      "body_bytes": 129204,
+      "body_lines": 2791,
+      "body_word_tokens": 18924,
+      "hash_audit_run_id": 51680943483,
+      "hash_audit_date": "2026-12-24",
+      "hash_audit_url": "https://github.com/rizikshelby-spec/RIZIK-IA/actions/runs/51680943483",
+      "source_hash_scope": "SHA-256 of exact Project Gutenberg UTF-8 plain-text download bytes",
+      "body_hash_scope": "SHA-256 of UTF-8 bytes between Gutenberg START and END markers, excluding header and license footer",
+      "imported": false,
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "checkpoint_distribution_permission": false,
+      "independent_reviews_complete": false,
+      "split": null
     },
     {
       "source_id": "PG-34750",
@@ -416,14 +484,31 @@
       "ebook_url": "https://www.gutenberg.org/ebooks/34750",
       "evidence": "A ficha Gutenberg identifica idioma português, autor 1864–1934 e tema do nascimento de Jesus.",
       "contribution": "Novo autor e narrativa de temática religiosa; amplia domínio temático, não usar como fonte factual científica.",
-      "status": "triage_only_no_sha_no_import",
+      "status": "triage_only_hash_pinned_diagnostic_only",
       "contents": "A narrative about the Nativity; the Gutenberg catalogue classifies the subject as Jesus Christ -- Nativity.",
-      "original_publication": "Not stated in the catalogue metadata reviewed.",
+      "original_publication": "Porto: Livraria Chardron / Lello & Irmão, 1911 (página de rosto; impressão indicada como Imprensa Moderna).",
       "credits": "Gutenberg transcription credits Pedro Saborano.",
       "review_flags": [
         "Confirm first publication and exact edition from the full text.",
         "Religious theme is a literature/narrative category, not authority for factual or scientific content."
-      ]
+      ],
+      "source_sha256": "124618cd3f291c8ebe0776e44661ed264121cb013cd926a6325022fc306b6b3e",
+      "body_sha256": "e4e8806f2fbc1d3e682af2f14b77f58fb876f9729fd7b84eedec97eff465322c",
+      "raw_bytes": 116820,
+      "body_bytes": 97091,
+      "body_lines": 2564,
+      "body_word_tokens": 15402,
+      "hash_audit_run_id": 51680943483,
+      "hash_audit_date": "2026-12-24",
+      "hash_audit_url": "https://github.com/rizikshelby-spec/RIZIK-IA/actions/runs/51680943483",
+      "source_hash_scope": "SHA-256 of exact Project Gutenberg UTF-8 plain-text download bytes",
+      "body_hash_scope": "SHA-256 of UTF-8 bytes between Gutenberg START and END markers, excluding header and license footer",
+      "imported": false,
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "checkpoint_distribution_permission": false,
+      "independent_reviews_complete": false,
+      "split": null
     }
   ],
   "author_diversity_split_proposal": {
@@ -448,5 +533,16 @@
       "A família de Machado precisa ficar em um único split, e a concentração deve ser recalculada por caracteres/tokens literários após revisão.",
       "Nenhum split é definitivo até todas as fontes selecionadas receberem três aprovações independentes."
     ]
+  },
+  "hash_audit": {
+    "date": "2026-12-24",
+    "workflow_run_id": 51680943483,
+    "report_artifact_id": 17806328278,
+    "report_artifact_name": "bach-gutenberg-quarantine-hash-audit",
+    "source_texts_retained": false,
+    "training_started": false,
+    "checkpoint_modified": false,
+    "comparison_method": "normalized Unicode word tokens; unique 7-token shingles; Jaccard and containment of smaller set",
+    "result": "No pair reached the configured duplicate-signal threshold; same-author pair results are recorded in the audit report."
   }
 }
