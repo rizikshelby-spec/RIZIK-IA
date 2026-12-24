@@ -2,6 +2,8 @@ import copy
 import json
 import tempfile
 import unittest
+import urllib.error
+from unittest.mock import patch
 from pathlib import Path
 
 from scripts.preparar_gutenberg_bach import (
@@ -9,6 +11,7 @@ from scripts.preparar_gutenberg_bach import (
     read_registry,
     validate_approved_batch,
     resolve_source_revision,
+    download_clean_text,
 )
 
 
@@ -21,6 +24,46 @@ class PrepareBachGutenbergTests(unittest.TestCase):
             (ROOT / "data/gutenberg_approved/manifest-2026-12-15.json").read_text(encoding="utf-8")
         )
         self.registry = read_registry(ROOT / "data/gutenberg_approved/rights_registry.tsv")
+
+    def test_download_retries_transient_503_with_backoff(self):
+        class Response:
+            status = 200
+            def __enter__(self):
+                return self
+            def __exit__(self, *_args):
+                return False
+            def read(self, limit):
+                return b"Texto autorizado " * 40
+
+        transient = urllib.error.HTTPError(
+            "https://raw.githubusercontent.com/example/repo/file",
+            503,
+            "Backend.max_conn reached",
+            hdrs=None,
+            fp=None,
+        )
+        with patch("scripts.preparar_gutenberg_bach.urllib.request.urlopen", side_effect=[transient, Response()]) as urlopen:
+            with patch("scripts.preparar_gutenberg_bach.time.sleep") as sleep:
+                payload, url = download_clean_text("55797", "example/repo", "a" * 40)
+        self.assertGreaterEqual(len(payload), 500)
+        self.assertIn("/55797-clean.txt", url)
+        self.assertEqual(urlopen.call_count, 2)
+        sleep.assert_called_once_with(1)
+
+    def test_download_does_not_retry_permanent_404(self):
+        permanent = urllib.error.HTTPError(
+            "https://raw.githubusercontent.com/example/repo/file",
+            404,
+            "Not Found",
+            hdrs=None,
+            fp=None,
+        )
+        with patch("scripts.preparar_gutenberg_bach.urllib.request.urlopen", side_effect=permanent) as urlopen:
+            with patch("scripts.preparar_gutenberg_bach.time.sleep") as sleep:
+                with self.assertRaisesRegex(RuntimeError, "Could not retrieve pinned Gutenberg work"):
+                    download_clean_text("55797", "example/repo", "a" * 40)
+        self.assertEqual(urlopen.call_count, 1)
+        sleep.assert_not_called()
 
     def test_exact_owner_approved_batch_has_ten_train_and_two_whole_work_holdouts(self):
         works = validate_approved_batch(self.manifest, self.registry)
