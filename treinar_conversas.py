@@ -1,13 +1,98 @@
 #!/usr/bin/env python3
 """Treino conversacional supervisionado do modelo próprio BACH, sem outro modelo."""
 from __future__ import annotations
-import argparse, hashlib, json, math, random, unicodedata
+import argparse, hashlib, json, math, random, re, unicodedata
+from datetime import date
 from pathlib import Path
 import torch
 from torch.nn import functional as F
 from motor_generativo import BACHGPT
 from tokenizador_bpe import ByteBPETokenizer
 from validar_corpus import validate_conversation_corpus, conversation_messages
+
+SOURCE_REVIEW_ROLES = (
+    ("content_review", "content_quality"),
+    ("independent_rights_review", "rights_and_license"),
+    ("commercial_review", "commercial_and_checkpoint_scope"),
+)
+SOURCE_REVIEW_BASE_FIELDS = {
+    "reviewer_pseudonym", "decision", "review_date", "evidence_ref",
+    "independent_from_project_owner", "document_sha256",
+}
+SOURCE_REVIEW_SCOPE_FIELDS = {
+    "content_review": (
+        "edition_integrity_verified", "third_party_materials_reviewed", "privacy_reviewed"
+    ),
+    "independent_rights_review": (
+        "jurisdiction_brazil", "rights_verified", "training_permitted", "adaptation_permitted"
+    ),
+    "commercial_review": (
+        "model_training_permitted", "commercial_use_permitted",
+        "checkpoint_distribution_permitted"
+    ),
+}
+SOURCE_SHA256_RE = re.compile(r"^[a-fA-F0-9]{64}$")
+SOURCE_EVIDENCE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{2,127}$")
+
+
+def _independent_source_review_blockers(source, source_id):
+    blockers = []
+    reviewed_hash = str(source.get("reviewed_document_sha256", "")).strip().lower()
+    expected_hash = str(
+        source.get("dataset_file_sha256")
+        or source.get("document_sha256")
+        or source.get("sha256")
+        or ""
+    ).strip().lower()
+    if not SOURCE_SHA256_RE.fullmatch(reviewed_hash):
+        blockers.append(f"{source_id}: reviewed_document_sha256 ausente/inválido.")
+    if not SOURCE_SHA256_RE.fullmatch(expected_hash):
+        blockers.append(f"{source_id}: SHA-256 do documento-fonte exato ausente/inválido.")
+    elif reviewed_hash != expected_hash:
+        blockers.append(f"{source_id}: reviewed_document_sha256 não corresponde ao documento-fonte fixado.")
+
+    reviewer_ids = []
+    for field, role in SOURCE_REVIEW_ROLES:
+        review = source.get(field)
+        if not isinstance(review, dict):
+            blockers.append(f"{source_id}: falta {field} independente ({role}).")
+            continue
+        missing = sorted(SOURCE_REVIEW_BASE_FIELDS - set(review))
+        if missing:
+            blockers.append(f"{source_id}: {field} sem campos obrigatórios: {', '.join(missing)}.")
+            continue
+        reviewer = str(review.get("reviewer_pseudonym", "")).strip()
+        if not reviewer:
+            blockers.append(f"{source_id}: {field}.reviewer_pseudonym ausente.")
+        else:
+            reviewer_ids.append(reviewer.casefold())
+        if review.get("decision") != "approved":
+            blockers.append(f"{source_id}: {field} não está aprovado.")
+        try:
+            date.fromisoformat(str(review.get("review_date", "")))
+        except ValueError:
+            blockers.append(f"{source_id}: {field}.review_date inválida.")
+        evidence = str(review.get("evidence_ref", "")).strip()
+        if not SOURCE_EVIDENCE_RE.fullmatch(evidence):
+            blockers.append(f"{source_id}: {field}.evidence_ref ausente/inválida.")
+        if review.get("independent_from_project_owner") is not True:
+            blockers.append(f"{source_id}: {field} não confirma independência do proprietário.")
+        if str(review.get("document_sha256", "")).strip().lower() != reviewed_hash:
+            blockers.append(f"{source_id}: {field}.document_sha256 não corresponde ao texto revisado.")
+        for scope_field in SOURCE_REVIEW_SCOPE_FIELDS[field]:
+            if review.get(scope_field) is not True:
+                blockers.append(f"{source_id}: {field}.{scope_field} não está aprovado.")
+    if len(reviewer_ids) == len(SOURCE_REVIEW_ROLES) and len(set(reviewer_ids)) != len(SOURCE_REVIEW_ROLES):
+        blockers.append(f"{source_id}: revisores de conteúdo, direitos e comercial não são três pessoas distintas.")
+
+    owner_authorization = source.get("training_authorization")
+    if not isinstance(owner_authorization, dict) or owner_authorization.get("approved") is not True or owner_authorization.get("explicit_owner_approval") is not True:
+        blockers.append(f"{source_id}: autorização explícita do proprietário ausente.")
+    for flag in ("training_permission", "commercial_use_allowed", "legal_reviewed"):
+        if source.get(flag) is not True:
+            blockers.append(f"{source_id}: {flag} não está aprovado após as revisões independentes.")
+    return blockers
+
 
 def build_training_provenance(data_path):
     """Vincula o checkpoint ao corpus e ao manifesto de permissões exatos."""
@@ -46,6 +131,14 @@ def build_training_provenance(data_path):
     revoked=[source_id for source_id in sorted(used) if by_id[source_id].get("training_permission") is not True]
     if revoked:
         raise ValueError("Treinamento bloqueado: permissões revogadas ou ausentes para: "+", ".join(revoked))
+    review_blockers = []
+    for source_id in sorted(used):
+        review_blockers.extend(_independent_source_review_blockers(by_id[source_id], source_id))
+    if review_blockers:
+        raise ValueError(
+            "Treinamento bloqueado por revisões independentes incompletas: "
+            + " ".join(dict.fromkeys(review_blockers))
+        )
     return {
         "dataset_sha256":hashlib.sha256(raw_data).hexdigest(),
         "source_manifest_sha256":hashlib.sha256(raw_manifest).hexdigest(),
@@ -54,7 +147,9 @@ def build_training_provenance(data_path):
             {
                 "id":source_id,
                 "license":str(by_id[source_id].get("license","")),
-                "training_permission":True
+                "training_permission":True,
+                "reviewed_document_sha256":str(by_id[source_id]["reviewed_document_sha256"]),
+                "independent_reviews_approved":True
             }
             for source_id in sorted(used)
         ]

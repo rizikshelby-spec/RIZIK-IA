@@ -949,10 +949,48 @@ def make_source_manifest() -> dict[str, Any]:
             "dataset_revision": dataset["revision"],
             "dataset_file": dataset["file"],
             "dataset_file_sha256": dataset["sha256"],
-            "training_permission": True,
-            "commercial_use_allowed": True,
-            "legal_reviewed": True,
-            "review_status": "apache_2_0_license_verified_with_privacy_filters",
+            # Licença Apache-2.0 e autorização do proprietário ficam documentadas,
+            # mas a permissão efetiva depende de três revisões humanas independentes
+            # vinculadas ao SHA exato deste arquivo distribuído.
+            "training_permission": False,
+            "commercial_use_allowed": False,
+            "legal_reviewed": False,
+            "review_status": "pending_three_independent_reviews_bound_to_exact_dataset_file_sha256",
+            "reviewed_document_sha256": dataset["sha256"],
+            "content_review": {
+                "reviewer_pseudonym": "",
+                "decision": "pending",
+                "review_date": "",
+                "evidence_ref": "",
+                "independent_from_project_owner": False,
+                "document_sha256": dataset["sha256"],
+                "edition_integrity_verified": False,
+                "third_party_materials_reviewed": False,
+                "privacy_reviewed": False
+            },
+            "independent_rights_review": {
+                "reviewer_pseudonym": "",
+                "decision": "pending",
+                "review_date": "",
+                "evidence_ref": "",
+                "independent_from_project_owner": False,
+                "document_sha256": dataset["sha256"],
+                "jurisdiction_brazil": False,
+                "rights_verified": False,
+                "training_permitted": False,
+                "adaptation_permitted": False
+            },
+            "commercial_review": {
+                "reviewer_pseudonym": "",
+                "decision": "pending",
+                "review_date": "",
+                "evidence_ref": "",
+                "independent_from_project_owner": False,
+                "document_sha256": dataset["sha256"],
+                "model_training_permitted": False,
+                "commercial_use_permitted": False,
+                "checkpoint_distribution_permitted": False
+            },
             "review_note": (
                 "LICENÇA VERIFICADA PARA TREINAMENTO. O cartão oficial do dataset, "
                 "na revisão imutável indicada, declara Apache-2.0. A licença concede "
@@ -1277,9 +1315,10 @@ def import_dataset(output_dir: str | Path, overwrite: bool = False) -> dict[str,
             for slug, details in per_dataset.items()
         },
         "source_record_ids_retained": True,
-        "training_permission": True,
-        "commercial_use_allowed": True,
-        "legal_reviewed": True,
+        "training_permission": False,
+        "commercial_use_allowed": False,
+        "legal_reviewed": False,
+        "independent_reviews_complete": False,
         "training_started": False,
         "pii_redactions": dict(sorted(redactions_total.items())),
         "individual_user_ids_retained": False,

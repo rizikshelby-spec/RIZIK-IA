@@ -596,9 +596,20 @@ class OASSTImportTests(unittest.TestCase):
         self.assertEqual(len(sources), 2)
         self.assertEqual({source["license"] for source in sources}, {"Apache-2.0"})
         for source in sources:
-            self.assertTrue(source["training_permission"])
-            self.assertTrue(source["commercial_use_allowed"])
-            self.assertTrue(source["legal_reviewed"])
+            self.assertFalse(source["training_permission"])
+            self.assertFalse(source["commercial_use_allowed"])
+            self.assertFalse(source["legal_reviewed"])
+            self.assertEqual(
+                source["review_status"],
+                "pending_three_independent_reviews_bound_to_exact_dataset_file_sha256",
+            )
+            self.assertEqual(source["reviewed_document_sha256"], source["dataset_file_sha256"])
+            for role in ("content_review", "independent_rights_review", "commercial_review"):
+                self.assertEqual(source[role]["decision"], "pending")
+                self.assertEqual(source[role]["reviewer_pseudonym"], "")
+                self.assertFalse(source[role]["independent_from_project_owner"])
+                self.assertEqual(source[role]["document_sha256"], source["dataset_file_sha256"])
+            self.assertTrue(source["license_review"]["owner_authorization"]["approved"])
             authorization = source["training_authorization"]
             self.assertTrue(authorization["approved"])
             self.assertEqual(authorization["approver"], "project_owner")
@@ -609,6 +620,8 @@ class OASSTImportTests(unittest.TestCase):
             self.assertEqual(source["license_review"]["review_date"], "2026-12-21")
             self.assertIn(source["dataset_revision"], authorization["source_revisions"])
             self.assertEqual(source["license_review"]["spdx"], "Apache-2.0")
+        self.assertFalse(manifest.get("independent_reviews_complete", True))
+        self.assertFalse(manifest.get("training_permission", True))
         self.assertIn(
             "fdf72ae0827c1cda404aff25b6603abec9e3399b",
             next(source for source in sources if source["id"].endswith("OASST1-PTBR"))["permission_reference"],

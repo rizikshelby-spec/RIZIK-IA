@@ -390,7 +390,28 @@ class ConversationalTrainingTests(unittest.TestCase):
                 "sources":[{
                     "id":"S1","title":"Conteúdo humano original","author":"Equipe",
                     "license":"Original-Author","training_permission":True,
-                    "commercial_use_allowed":False,"legal_reviewed":False,
+                    "commercial_use_allowed":True,"legal_reviewed":True,
+                    "dataset_file_sha256":hashlib.sha256(b"source-document-v1").hexdigest(),
+                    "reviewed_document_sha256":hashlib.sha256(b"source-document-v1").hexdigest(),
+                    "training_authorization":{"approved":True,"explicit_owner_approval":True},
+                    "content_review":{
+                        "reviewer_pseudonym":"reviewer-content-01","decision":"approved","review_date":"2026-12-23",
+                        "evidence_ref":"evidence-content-01","independent_from_project_owner":True,
+                        "document_sha256":hashlib.sha256(b"source-document-v1").hexdigest(),
+                        "edition_integrity_verified":True,"third_party_materials_reviewed":True,"privacy_reviewed":True
+                    },
+                    "independent_rights_review":{
+                        "reviewer_pseudonym":"reviewer-rights-01","decision":"approved","review_date":"2026-12-23",
+                        "evidence_ref":"evidence-rights-01","independent_from_project_owner":True,
+                        "document_sha256":hashlib.sha256(b"source-document-v1").hexdigest(),
+                        "jurisdiction_brazil":True,"rights_verified":True,"training_permitted":True,"adaptation_permitted":True
+                    },
+                    "commercial_review":{
+                        "reviewer_pseudonym":"reviewer-commercial-01","decision":"approved","review_date":"2026-12-23",
+                        "evidence_ref":"evidence-commercial-01","independent_from_project_owner":True,
+                        "document_sha256":hashlib.sha256(b"source-document-v1").hexdigest(),
+                        "model_training_permitted":True,"commercial_use_permitted":True,"checkpoint_distribution_permitted":True
+                    },
                     "review_note":"Conteúdo autorizado para experimento.",
                     "permission_reference":"Autorização documentada da equipe."
                 }]
@@ -403,6 +424,11 @@ class ConversationalTrainingTests(unittest.TestCase):
             self.assertEqual(result["source_manifest_sha256"],hashlib.sha256(sources.read_bytes()).hexdigest())
             self.assertEqual(result["training_source_ids"],["S1"])
             self.assertEqual(result["training_sources"][0]["training_permission"],True)
+            self.assertTrue(result["training_sources"][0]["independent_reviews_approved"])
+            self.assertEqual(
+                result["training_sources"][0]["reviewed_document_sha256"],
+                hashlib.sha256(b"source-document-v1").hexdigest()
+            )
 
     def test_training_provenance_blocks_revoked_or_missing_permission(self):
         with tempfile.TemporaryDirectory() as td:
@@ -421,6 +447,82 @@ class ConversationalTrainingTests(unittest.TestCase):
                 }]
             }),encoding="utf-8")
             with self.assertRaisesRegex(ValueError,"permissões revogadas"):
+                build_training_provenance(data)
+
+    def test_training_provenance_blocks_missing_independent_reviews(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)
+            data=root/"conversas.jsonl"
+            sources=root/"fontes.json"
+            data.write_text(json.dumps({"source_id":"S1","user":"Pergunta","assistant":"Resposta"})+"\\n",encoding="utf-8")
+            sources.write_text(json.dumps({
+                "schema_version":1,
+                "sources":[{
+                    "id":"S1","title":"OASST pendente","author":"Contributors",
+                    "license":"Apache-2.0","training_permission":True,
+                    "commercial_use_allowed":True,"legal_reviewed":True,
+                    "dataset_file_sha256":"a"*64,"reviewed_document_sha256":"a"*64,
+                    "training_authorization":{"approved":True,"explicit_owner_approval":True}
+                }]
+            }),encoding="utf-8")
+            with self.assertRaisesRegex(ValueError,"revisões independentes incompletas"):
+                build_training_provenance(data)
+
+    def test_training_provenance_blocks_review_hash_mismatch(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)
+            data=root/"conversas.jsonl"
+            sources=root/"fontes.json"
+            data.write_text(json.dumps({"source_id":"S1","user":"Pergunta","assistant":"Resposta"})+"\\n",encoding="utf-8")
+            digest=hashlib.sha256(b"source-document-v1").hexdigest()
+            wrong="0"*64
+            source={
+                "id":"S1","title":"Fonte","author":"Equipe","license":"Original-Author",
+                "training_permission":True,"commercial_use_allowed":True,"legal_reviewed":True,
+                "dataset_file_sha256":digest,"reviewed_document_sha256":digest,
+                "training_authorization":{"approved":True,"explicit_owner_approval":True}
+            }
+            roles={
+                "content_review":{
+                    "reviewer_pseudonym":"reviewer-content","decision":"approved","review_date":"2026-12-23",
+                    "evidence_ref":"evidence-content","independent_from_project_owner":True,"document_sha256":digest,
+                    "edition_integrity_verified":True,"third_party_materials_reviewed":True,"privacy_reviewed":True
+                },
+                "independent_rights_review":{
+                    "reviewer_pseudonym":"reviewer-rights","decision":"approved","review_date":"2026-12-23",
+                    "evidence_ref":"evidence-rights","independent_from_project_owner":True,"document_sha256":wrong,
+                    "jurisdiction_brazil":True,"rights_verified":True,"training_permitted":True,"adaptation_permitted":True
+                },
+                "commercial_review":{
+                    "reviewer_pseudonym":"reviewer-commercial","decision":"approved","review_date":"2026-12-23",
+                    "evidence_ref":"evidence-commercial","independent_from_project_owner":True,"document_sha256":digest,
+                    "model_training_permitted":True,"commercial_use_permitted":True,"checkpoint_distribution_permitted":True
+                }
+            }
+            source.update(roles)
+            sources.write_text(json.dumps({"schema_version":1,"sources":[source]}),encoding="utf-8")
+            with self.assertRaisesRegex(ValueError,"document_sha256 não corresponde"):
+                build_training_provenance(data)
+
+    def test_training_provenance_requires_three_distinct_reviewers(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)
+            data=root/"conversas.jsonl"
+            sources=root/"fontes.json"
+            data.write_text(json.dumps({"source_id":"S1","user":"Pergunta","assistant":"Resposta"})+"\\n",encoding="utf-8")
+            digest=hashlib.sha256(b"source-document-v1").hexdigest()
+            source={
+                "id":"S1","title":"Fonte","author":"Equipe","license":"Original-Author",
+                "training_permission":True,"commercial_use_allowed":True,"legal_reviewed":True,
+                "dataset_file_sha256":digest,"reviewed_document_sha256":digest,
+                "training_authorization":{"approved":True,"explicit_owner_approval":True}
+            }
+            base={"decision":"approved","review_date":"2026-12-23","independent_from_project_owner":True,"document_sha256":digest}
+            source["content_review"]={**base,"reviewer_pseudonym":"reviewer-same","evidence_ref":"evidence-content","edition_integrity_verified":True,"third_party_materials_reviewed":True,"privacy_reviewed":True}
+            source["independent_rights_review"]={**base,"reviewer_pseudonym":"reviewer-same","evidence_ref":"evidence-rights","jurisdiction_brazil":True,"rights_verified":True,"training_permitted":True,"adaptation_permitted":True}
+            source["commercial_review"]={**base,"reviewer_pseudonym":"reviewer-commercial","evidence_ref":"evidence-commercial","model_training_permitted":True,"commercial_use_permitted":True,"checkpoint_distribution_permitted":True}
+            sources.write_text(json.dumps({"schema_version":1,"sources":[source]}),encoding="utf-8")
+            with self.assertRaisesRegex(ValueError,"não são três pessoas distintas"):
                 build_training_provenance(data)
 
     def test_training_provenance_rejects_unknown_source_ids(self):
