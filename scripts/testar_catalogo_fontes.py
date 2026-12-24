@@ -90,7 +90,7 @@ class TestCatalogoFontes(unittest.TestCase):
         self.assertFalse(source["checkpoint_distribution_permission"])
         self.assertTrue(source["purchase_requires_owner_approval"])
         self.assertIn("português", source["reported_scope"].casefold())
-        self.assertIn("PT-BR", source["acceptance_rule"])
+        self.assertIn("pt-BR", source["acceptance_rule"])
         self.assertIn("SHA-256", source["acceptance_rule"])
 
 
@@ -179,7 +179,7 @@ class TestCatalogoFontes(unittest.TestCase):
         self.assertFalse(source["legal_reviewed"])
         self.assertFalse(source["checkpoint_distribution_permission"])
         self.assertIn("sentences_CC0", source["license_claim"])
-        self.assertIn("pt-BR", source["acceptance_rule"])
+        self.assertIn("PT-BR", source["acceptance_rule"])
         self.assertIn("user/assistant", source["acceptance_rule"])
         self.assertIn("SHA-256", source["acceptance_rule"])
         self.assertIn("sentences_detailed", source["acceptance_rule"])
