@@ -57,3 +57,17 @@ A auditoria detectou a família de autoria literária Machado de Assis atravessa
 5. O SFT ainda precisa atingir os gates independentes de 500 conversas e 500.000 tokens assistant, com consentimentos verificáveis por todos os participantes.
 
 Este relatório documenta um bloqueio real confirmado por CI. Não constitui autorização para treino ou parecer jurídico.
+
+
+## Atualização independente — 24/12/2026
+
+O preflight real do corpus imutável foi repetido no workflow oficial (execução 51622809358) após integrar o gate antes do BPE. Resultado: **blocked**, com saída de auditoria preservada. A execução terminou verde porque confirmou o bloqueio esperado; não significa aprovação do corpus.
+
+- 23 documentos e 23 fontes auditados; 19 train, 2 validation e 2 test.
+- As três revisões independentes por fonte continuam ausentes: 69 decisões pendentes no total (conteúdo, direitos no Brasil e uso comercial/checkpoint para cada uma das 23 fontes).
+- 1.676.586 tokens BPE de treino para 2.215.296 parâmetros: 0,756823 tokens/parâmetro, contra o piso operacional 20 (44.305.920 tokens).
+- Apenas dois autores literários no treino; Machado de Assis representa 88,2578% dos caracteres literários de treino.
+- A autoria de Machado cruza train/validation/test; não há autoria literária inédita em validation nem em test.
+- `training_started=false`, `sft_started=false`, `checkpoint_modified=false` e `publication_approved=false`.
+
+A trava bloqueia antes de treinar tokenizer BPE e antes de criar o otimizador. O déficit de escala e a concentração de autoria não podem ser corrigidos por mais épocas, e os 31 casos congelados continuam fora do treino.

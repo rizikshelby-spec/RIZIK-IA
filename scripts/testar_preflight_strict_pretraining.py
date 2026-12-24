@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.preflight_strict_pretraining import audit_preflight
+from scripts.preflight_strict_pretraining import audit_preflight, audit_source_rights_before_tokenizer
 
 
 def build_fixture(root: Path):
@@ -37,6 +37,7 @@ def build_fixture(root: Path):
                 "review_date": "2026-12-23",
                 "evidence_ref": f"evidence-content-{i}",
                 "independent_from_project_owner": True,
+                "document_sha256": digest,
                 "edition_integrity_verified": True,
                 "third_party_materials_reviewed": True,
                 "privacy_reviewed": True,
@@ -47,6 +48,7 @@ def build_fixture(root: Path):
                 "review_date": "2026-12-23",
                 "evidence_ref": f"evidence-rights-{i}",
                 "independent_from_project_owner": True,
+                "document_sha256": digest,
                 "jurisdiction_brazil": True,
                 "rights_verified": True,
                 "training_permitted": True,
@@ -58,6 +60,7 @@ def build_fixture(root: Path):
                 "review_date": "2026-12-23",
                 "evidence_ref": f"evidence-commercial-{i}",
                 "independent_from_project_owner": True,
+                "document_sha256": digest,
                 "model_training_permitted": True,
                 "commercial_use_permitted": True,
                 "checkpoint_distribution_permitted": True,
@@ -173,6 +176,36 @@ class StrictPreflightTests(unittest.TestCase):
             budget.write_text(json.dumps(budget_data), encoding="utf-8")
             report = audit_preflight(data, manifest_path, budget)
             self.assertTrue(any("não são três pessoas distintas" in item for item in report["blockers"]))
+
+    def test_early_rights_gate_passes_only_for_exact_reviewed_documents(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data, manifest_path, _budget = build_fixture(Path(tmp))
+            report = audit_source_rights_before_tokenizer(data, manifest_path)
+            self.assertEqual(report["status"], "passed", report["blockers"])
+            self.assertEqual(report["documents_checked"], 6)
+            self.assertFalse(report["tokenizer_training_started"])
+            self.assertFalse(report["optimizer_started"])
+
+    def test_early_rights_gate_blocks_pending_review_before_tokenizer(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data, manifest_path, _budget = build_fixture(Path(tmp))
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            manifest["sources"][0]["commercial_review"]["decision"] = "pending"
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            report = audit_source_rights_before_tokenizer(data, manifest_path)
+            self.assertEqual(report["status"], "blocked")
+            self.assertFalse(report["tokenizer_training_started"])
+            self.assertTrue(any("commercial_review não está aprovado" in item for item in report["blockers"]))
+
+    def test_early_rights_gate_blocks_reviewer_hash_mismatch(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data, manifest_path, _budget = build_fixture(Path(tmp))
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            manifest["sources"][0]["content_review"]["document_sha256"] = "0" * 64
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            report = audit_source_rights_before_tokenizer(data, manifest_path)
+            self.assertEqual(report["status"], "blocked")
+            self.assertTrue(any("content_review não corresponde ao SHA-256" in item for item in report["blockers"]))
 
     def test_hash_mismatch_blocks_preflight(self):
         with tempfile.TemporaryDirectory() as tmp:
