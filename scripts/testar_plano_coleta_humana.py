@@ -72,6 +72,24 @@ class HumanCollectionPlanTests(unittest.TestCase):
         self.assertIn("revisão jurídica", text)
         self.assertIn("[REMUNERAÇÃO/CONTRAPRESTAÇÃO]", text)
 
+    def test_registry_reserves_all_outer_cohorts_before_collection(self):
+        registry_path = ROOT / "corpus_conversas" / "contribuicoes_humanas" / "registro_coortes_v2.json"
+        registry = json.loads(registry_path.read_text(encoding="utf-8"))
+        self.assertEqual(registry["status"], "reserved_before_collection_no_authors_assigned")
+        self.assertEqual(len(registry["cohorts"]), 30)
+        splits = {}
+        for cohort in registry["cohorts"]:
+            splits[cohort["outer_split"]] = splits.get(cohort["outer_split"], 0) + 1
+            self.assertEqual(cohort["status"], "reserved_unassigned")
+            self.assertIsNone(cohort["assistant_target_author_pseudonym"])
+            self.assertEqual(cohort["prompt_author_pseudonyms"], [])
+            self.assertEqual(cohort["expected_conversations"], 60)
+            self.assertEqual(set(cohort["category_quotas"]), set(self.plan["categories"]))
+            self.assertTrue(cohort["split_reserved_before_collection"])
+        self.assertEqual(splits, {"train": 24, "validation": 3, "test": 3})
+        self.assertEqual(self.plan["cohort_registry_path"], "corpus_conversas/contribuicoes_humanas/registro_coortes_v2.json")
+        self.assertTrue(self.plan["execution_gates"]["global_cohort_audit_required_before_preflight"])
+
     def test_plan_never_claims_collection_or_approval(self):
         self.assertEqual(self.plan["status"], "planning_only_no_conversations_collected_no_outreach_or_purchase_authorized")
         self.assertTrue(self.plan["execution_gates"]["owner_budget_approval_required_before_paid_collection"])
