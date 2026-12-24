@@ -26,6 +26,12 @@ assert.equal(portugueseSignals("A resposta está correta.").clean,true);
 assert.ok(portugueseSignals("As an AI, I can help.").warnings.includes("english_boilerplate_in_ptbr_response"));
 assert.ok(portugueseSignals("Texto com corrupÃ§Ã£o.").warnings.includes("possible_encoding_corruption"));
 
+const grammarWarnings = portugueseSignals("Concerteza, as crianças brinca e houveram muitos problemas.");
+assert.ok(grammarWarnings.warnings.includes("spelling_concerteza"));
+assert.ok(grammarWarnings.warnings.includes("subject_verb_agreement"));
+assert.ok(grammarWarnings.warnings.includes("impersonal_haver"));
+assert.ok(grammarWarnings.vocabulary.content_word_count > 0);
+
 const repetition=repetitionMetrics([
  "A solução depende do contexto completo.",
  "A solução depende do contexto completo."
@@ -50,6 +56,8 @@ assert.equal(report.objective_pass_rate,1);
 assert.equal(report.grounded_cases_passed,1);
 assert.equal(report.human_review_averages.math,5);
 assert.equal(report.human_review_averages.programming,4);
+assert.ok(report.vocabulary_metrics.answers > 0);
+assert.ok(report.vocabulary_metrics.total_content_words > 0);
 
 const missingHumanReview=evaluateRun(benchmark,responses.map(response=>
   response.id==="math-percentage"?{...response,review:{}}:response

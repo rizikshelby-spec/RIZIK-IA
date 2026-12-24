@@ -167,6 +167,10 @@ assert.equal(BACHCognition.isCoherentOutput("A história 180250 180250250 180250
  "sequências numéricas repetitivas devem ser bloqueadas");
 assert.equal(BACHCognition.isCoherentOutput("//////////////////////// ###########"),false,
  "saídas dominadas por símbolos devem ser bloqueadas");
+assert.equal(BACHCognition.isCoherentOutput([
+ "anel","Cas","Drama Tor","INa Mor","I","A tal","O am","Bunn"
+].join("\n")),false,
+ "respostas multilinha dominadas por palavras soltas devem ser descartadas");
 assert.equal(BACHCognition.isCoherentOutput("const resposta = 42;\nreturn resposta;"),true,
  "código não deve ser rejeitado pelo filtro de prosa");
 
