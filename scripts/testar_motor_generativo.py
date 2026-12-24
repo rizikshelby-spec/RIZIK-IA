@@ -283,33 +283,76 @@ console.log('BPE JS/Python compatível');"""
     def test_onnx_kv_cache_incremental(self):
         import onnx, onnxruntime as ort
         from exportar_motor_onnx import main as export_main
+
+        torch.manual_seed(41)
         with tempfile.TemporaryDirectory() as td:
-            root=Path(td); cfg={"vocab_size":16,"context":8,"width":16,"layers":2,"heads":2}
-            model=BACHGPT(16,8,16,2,2,dropout=0).eval()
+            root=Path(td)
+            cfg={"vocab_size":19,"context":10,"width":24,"layers":2,"heads":3}
+            model=BACHGPT(cfg["vocab_size"],cfg["context"],cfg["width"],
+                          cfg["layers"],cfg["heads"],dropout=0).eval()
             ck=root/"m.pt"; tp=root/"tokenizer.json"; out=root/"m.onnx"
             torch.save({"state_dict":model.state_dict(),"config":cfg},ck)
-            tok=CharTokenizer(list("abcdefghijklmno")); tok.save(tp)
-            (root/"manifest.json").write_text(json.dumps({"vocab_size":tok.vocab_size,"context":8}))
+            tok=CharTokenizer(list("abcdefghijklmnopqr")); tok.save(tp)
+            (root/"manifest.json").write_text(json.dumps({"vocab_size":tok.vocab_size,"context":cfg["context"]}))
             with patch.object(sys,"argv",["export","--checkpoint",str(ck),"--tokenizer",str(tp),"--out",str(out)]):
                 export_main()
+
             graph=onnx.load(str(out)); onnx.checker.check_model(graph)
             sess=ort.InferenceSession(str(out),providers=["CPUExecutionProvider"])
-            ids=torch.randint(0,16,(1,5)); feed={"input_ids":ids.numpy()}
-            for i in range(2):
-                feed[f"past_key_{i}"]=torch.zeros((1,2,0,8)).numpy()
-                feed[f"past_value_{i}"]=torch.zeros((1,2,0,8)).numpy()
             names=[x.name for x in sess.get_outputs()]
-            with torch.no_grad(): expected,pcache=model.forward_cached(ids)
-            first=sess.run(names,feed)
-            self.assertTrue(torch.allclose(torch.from_numpy(first[0]),expected,atol=1e-4,rtol=1e-4))
-            nxt=torch.randint(0,16,(1,1)); feed2={"input_ids":nxt.numpy()}
-            for i in range(2):
-                feed2[f"past_key_{i}"]=first[1+i*2]
-                feed2[f"past_value_{i}"]=first[2+i*2]
-            with torch.no_grad(): expected2,_=model.forward_cached(nxt,pcache)
-            second=sess.run(names,feed2)
-            self.assertTrue(torch.allclose(torch.from_numpy(second[0]),expected2,atol=1e-4,rtol=1e-4))
-            self.assertEqual(second[1].shape[2],6)
+            atol=1e-4; rtol=1e-4
+            head_dim=cfg["width"]//cfg["heads"]
+
+            # Diferentes comprimentos iniciais verificam o grafo dinâmico.
+            for prompt_length in (1,3,6,9):
+                ids=torch.randint(0,cfg["vocab_size"],(1,prompt_length))
+                feed={"input_ids":ids.numpy()}
+                for layer in range(cfg["layers"]):
+                    empty=torch.zeros((1,cfg["heads"],0,head_dim),dtype=torch.float32).numpy()
+                    feed[f"past_key_{layer}"]=empty
+                    feed[f"past_value_{layer}"]=empty
+
+                with torch.inference_mode():
+                    expected_logits,expected_cache=model.forward_cached(ids)
+                actual=sess.run(names,feed)
+                self.assertTrue(torch.allclose(torch.from_numpy(actual[0]),expected_logits,
+                                               atol=atol,rtol=rtol),
+                                f"logits divergiram no prompt de {prompt_length} tokens")
+                self.assertEqual(len(actual),1+cfg["layers"]*2)
+
+                # Confere cada tensor K/V e segue vários passos incrementais.
+                cache=actual[1:]
+                for layer,(expected_key,expected_value) in enumerate(expected_cache):
+                    self.assertTrue(torch.allclose(torch.from_numpy(cache[layer*2]),expected_key,
+                                                   atol=atol,rtol=rtol),
+                                    f"cache key divergente na camada {layer}, prompt {prompt_length}")
+                    self.assertTrue(torch.allclose(torch.from_numpy(cache[layer*2+1]),expected_value,
+                                                   atol=atol,rtol=rtol),
+                                    f"cache value divergente na camada {layer}, prompt {prompt_length}")
+
+                for step in range(1,min(4,cfg["context"]-prompt_length)+1):
+                    nxt=torch.randint(0,cfg["vocab_size"],(1,1))
+                    feed_next={"input_ids":nxt.numpy()}
+                    for layer in range(cfg["layers"]):
+                        feed_next[f"past_key_{layer}"]=cache[layer*2]
+                        feed_next[f"past_value_{layer}"]=cache[layer*2+1]
+
+                    with torch.inference_mode():
+                        expected_next,expected_cache=model.forward_cached(nxt,expected_cache)
+                    actual_next=sess.run(names,feed_next)
+                    actual_logits=torch.from_numpy(actual_next[0])
+                    self.assertTrue(torch.allclose(actual_logits,expected_next,
+                                                   atol=atol,rtol=rtol),
+                                    f"logits divergiram no passo incremental {step}, prompt {prompt_length}")
+                    cache=actual_next[1:]
+                    for layer,(expected_key,expected_value) in enumerate(expected_cache):
+                        self.assertTrue(torch.allclose(torch.from_numpy(cache[layer*2]),expected_key,
+                                                       atol=atol,rtol=rtol),
+                                        f"cache key divergente na camada {layer}, passo {step}")
+                        self.assertTrue(torch.allclose(torch.from_numpy(cache[layer*2+1]),expected_value,
+                                                       atol=atol,rtol=rtol),
+                                        f"cache value divergente na camada {layer}, passo {step}")
+                    self.assertEqual(cache[0].shape[2],prompt_length+step)
 
     def test_generation_uses_incremental_kv_cache(self):
         from unittest.mock import patch
