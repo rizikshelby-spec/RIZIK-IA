@@ -1,0 +1,79 @@
+name: Auditar candidato ReDial PT-BR (quarentena; sem treino)
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - ".github/workflows/auditar-redial-ptbr-quarentena.yml"
+      - "scripts/importar_redial_ptbr_quarentena.py"
+      - "scripts/testar_importar_redial_ptbr_quarentena.py"
+      - "requirements-corpus.txt"
+  pull_request:
+    paths:
+      - ".github/workflows/auditar-redial-ptbr-quarentena.yml"
+      - "scripts/importar_redial_ptbr_quarentena.py"
+      - "scripts/testar_importar_redial_ptbr_quarentena.py"
+      - "requirements-corpus.txt"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  import-quarantine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements-corpus.txt
+      - name: Instalar dependências do importador
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-corpus.txt
+      - name: Verificar código e testes de privacidade
+        run: |
+          python -m py_compile scripts/importar_redial_ptbr_quarentena.py
+          python -m unittest scripts.testar_importar_redial_ptbr_quarentena -v
+      - name: Importar ReDial fixado para quarentena
+        run: |
+          python scripts/importar_redial_ptbr_quarentena.py \
+            --output-dir artifacts/redial-ptbr-quarantine
+      - name: Garantir que nenhum arquivo libere treinamento
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root=Path("artifacts/redial-ptbr-quarantine")
+          report=json.loads((root/"relatorio_quarentena.json").read_text(encoding="utf-8"))
+          manifest=json.loads((root/"fontes.json").read_text(encoding="utf-8"))
+          assert report["status"]=="quarantine_only"
+          assert report["worker_ids_exported"] is False
+          assert report["train_test_worker_overlap"]==0
+          assert report["training_started"] is False
+          assert report["sft_ready"] is False
+          assert report["training_permission"] is False
+          assert manifest["sources"][0]["training_permission"] is False
+          print(json.dumps({
+              "status":report["status"],
+              "train":report["train_conversations_exported"],
+              "test":report["test_conversations_exported"],
+              "train_test_worker_overlap":report["train_test_worker_overlap"],
+              "train_authorship_diagnostics":report["train_authorship_diagnostics"],
+              "test_authorship_diagnostics":report["test_authorship_diagnostics"],
+              "worker_ids_exported":False,
+              "training_started":False,
+              "blocked_reasons":report["blocked_reasons"]
+          },ensure_ascii=False,indent=2))
+          PY
+      - name: Preservar pacote para revisão humana e jurídica
+        uses: actions/upload-artifact@v4
+        with:
+          name: bach-redial-ptbr-quarantine
+          path: artifacts/redial-ptbr-quarantine/
+          if-no-files-found: error
+          retention-days: 14

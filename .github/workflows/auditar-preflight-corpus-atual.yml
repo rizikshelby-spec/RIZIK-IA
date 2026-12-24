@@ -1,0 +1,77 @@
+name: BACH — preflight estrito do corpus-base imutável
+
+on:
+  pull_request:
+    paths:
+      - "scripts/preflight_strict_pretraining.py"
+      - ".github/workflows/auditar-preflight-corpus-atual.yml"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  auditar-preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Baixar o corpus-base candidato imutável usado na última auditoria
+        uses: actions/download-artifact@v4
+        with:
+          name: bach-approved-pretraining-corpus-candidate
+          repository: ${{ github.repository }}
+          run-id: "51275665607"
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: corpus-artifact
+
+      - name: Preparar estrutura preservando caminhos relativos
+        run: |
+          set -euo pipefail
+          mkdir -p corpus
+          cp -a corpus-artifact/. corpus/
+          test -s corpus/fontes.json
+          test -s corpus/token-budget.json
+          test "$(find corpus -type f -name '*.txt' | wc -l)" -eq 23
+
+      - name: Executar preflight estrito e confirmar o bloqueio real esperado
+        run: |
+          set +e
+          python scripts/preflight_strict_pretraining.py             --data-dir corpus             --manifest corpus/fontes.json             --token-budget corpus/token-budget.json             --report artifacts/preflight-real/preflight.json
+          status=$?
+          set -e
+          test "$status" -eq 1
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report=json.loads(Path("artifacts/preflight-real/preflight.json").read_text(encoding="utf-8"))
+          assert report["status"] == "blocked"
+          assert report["training_started"] is False
+          assert report["sft_started"] is False
+          assert report["checkpoint_modified"] is False
+          blockers="\n".join(report["blockers"])
+          assert "independent_rights_review" in blockers
+          assert "Escala insuficiente" in blockers
+          assert "Autores literários distintos no treino" in blockers
+          assert "Concentração do autor dominante" in blockers
+          assert "Validation não contém autoria literária inédita" in blockers
+          assert "Test não contém autoria literária inédita" in blockers
+          print(json.dumps(report,ensure_ascii=False,indent=2))
+          PY
+
+      - name: Preservar relatório real do preflight
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bach-strict-preflight-real-corpus-audit
+          path: artifacts/preflight-real/preflight.json
+          if-no-files-found: warn
+          retention-days: 30
