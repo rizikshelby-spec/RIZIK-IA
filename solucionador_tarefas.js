@@ -246,9 +246,11 @@ function solveDiscountOrIncrease(text) {
   const raw = String(text);
   const normalized = normalize(raw);
   const amount = findCurrency(raw);
-  const percentage = raw.match(/(\d+(?:[.,]\d+)?)\s*%/);
-  if (amount === null || !percentage) return null;
-  const rate = parseNumber(percentage[1]);
+  const percentages = [...raw.matchAll(/(\d+(?:[.,]\d+)?)\s*%/g)];
+  const hasDiscount = /\b(desconto|descontar|reducao|reduzir)\b/.test(normalized);
+  const hasIncrease = /\b(aumento|aumentar|reajuste|acrescimo)\b/.test(normalized);
+  if (amount === null || percentages.length !== 1 || (hasDiscount && hasIncrease)) return null;
+  const rate = parseNumber(percentages[0][1]);
   if (rate === null || rate < 0 || rate > 10000) return null;
   if (/\b(desconto|descontar|reducao|reduzir)\b/.test(normalized)) {
     if (rate > 100) return null;
@@ -278,7 +280,13 @@ function solveProgramming(text) {
   if (fn && /\b(dois\s+n[uú]meros|dois\s+valores)\b/i.test(raw) &&
       /\b(?:som\w*|multiplic\w*|produto|subtra\w*|diferen[cç]a)\b/i.test(raw)) {
     const n = normalize(raw);
-    const operator = /\b(?:multiplic\w*|produto)\b/.test(n) ? "*" :
+    const operations = [
+      /\b(?:som\w*)\b/.test(n),
+      /\b(?:multiplic\w*|produto)\b/.test(n),
+      /\b(?:subtra\w*|diferenca)\b/.test(n)
+    ].filter(Boolean).length;
+    if (operations !== 1) return null;
+    const operator = /\b(?:multiplic\w*|produto)\b/.test(n) ? "*":
       /\b(?:subtra\w*|diferenca)\b/.test(n) ? "-" : "+";
     const name = fn[1];
     const a = 13, b = 5;
@@ -352,6 +360,14 @@ function solveGrammar(text) {
       /e$/.test(verb) ? verb.slice(0, -1) + "em" : null);
   if (!pluralVerb) return null;
   if (!/(s|es|is)$/.test(noun)) noun += /[r-z]$/i.test(noun) ? "es" : "s";
+  if (/l$/i.test(noun)) {
+    const ending = noun.slice(-2).toLowerCase();
+    const replacement = ending === "el" ? "éis" : ending === "ol" ? "óis" :
+      ending === "ul" ? "úis" : "ais";
+    noun = noun.slice(0, -2) + replacement;
+  } else if (!/(s|es|is)$/i.test(noun)) {
+    noun += /r$|z$/i.test(noun) ? "es" : "s";
+  }
   const corrected = article.charAt(0).toUpperCase() + article.slice(1) + " " + noun + " " + pluralVerb + match[4];
   return answer(
     "Correção: **" + corrected.trim() + "**. O sujeito está no plural, por isso o verbo também deve concordar no plural.",
@@ -362,6 +378,14 @@ function solveGrammar(text) {
 function respond(text, context = {}) {
   const raw = String(text ?? "").trim();
   if (!raw || raw.length > 4000 || raw.startsWith("/")) return null;
+  // Restrições de formato e tarefas compostas ficam com o planejador geral,
+  // que pode verificar todas as instruções antes de escolher uma resposta.
+  const n = normalize(raw);
+  const hasExplicitFormat = /\b(?:responda|responder|escreva|escrever|retorne|retornar)\s+(?:apenas|somente|exatamente|em)\b/.test(n) ||
+    /\b(?:no maximo|maximo de|ate)\s+\d+\s+(?:palavras|frases|itens|linhas)\b/.test(n);
+  const hasCompoundTask = /\b(?:e tambem|alem disso|em seguida|depois disso|alem de)\b/.test(n) ||
+    /\be\s+(?:explique|liste|resuma|traduza|compare|justifique|corrija|crie|escreva)\b/.test(n);
+  if (hasExplicitFormat || hasCompoundTask) return null;
   const handlers = [
     solveContextMemory,
     solveProgramming,
