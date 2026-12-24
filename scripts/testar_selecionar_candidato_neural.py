@@ -24,8 +24,8 @@ def report(variant: str, passed: int, eos_count: int = 23):
         "neural_generalization": {
             "passed": True,
             "tasks_total": 23,
-            "tasks_passed": passed,
-            "eos_rate": eos_rate,
+            "tasks_passed": sum(item["passed"] for item in tasks),
+            "eos_rate": eos_count / 23,
             "benchmark31_excluded": True,
             "checkpoint_sha256": variant * 64 if len(variant) == 1 else "a" * 64,
             "tokenizer_sha256": "b" * 64,
