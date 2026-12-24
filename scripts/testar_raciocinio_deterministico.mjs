@@ -57,7 +57,6 @@ const negativeBaseOddPower=RaciocinioIA.resolverCalculoDireto("Calcule (-2) ^ 3"
 assert.equal(negativeBaseOddPower?.value,-8,
  "base negativa elevada a expoente ímpar deve preservar o sinal");
 
-
 const multiplyAdd=RaciocinioIA.resolverCalculoDireto("Calcule 17 × 24 + 18");
 assert.equal(multiplyAdd?.value,426,
  "o resolvedor deve normalizar multiplicação Unicode e precedência");

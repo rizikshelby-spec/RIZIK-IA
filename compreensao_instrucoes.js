@@ -72,7 +72,7 @@ function extractTasks(text) {
 function extractConstraints(text) {
   const result = [];
   const patterns = [
-    { kind: "exclude", re: /\b(?:nao\s+(?:use|utilize|inclua|adicione|mencione|cite|treine|publique|invente|apague|exclua|altere|modifique|revele|repita)|sem\s+(?:usar|utilizar|incluir|mencionar|citar|treinar|publicar|inventar|alterar|modificar)|evite\s+(?:usar|pesquisar|buscar|consultar))\b/i },
+    { kind: "exclude", re: /\b(?:nao\s+(?:(?:quero|preciso|desejo)\s+que\s+(?:voce\s+)?)?(?:use|utilize|inclua|adicione|mencione|cite|treine|publique|invente|apague|exclua|altere|modifique|revele|repita|pesquise|buscar|busque|consulte|acesse|chame|execute|recorra|aplique|importe|envie|compartilhe)|sem\s+(?:usar|utilizar|incluir|mencionar|citar|treinar|publicar|inventar|alterar|modificar|pesquisar|buscar|consultar|acessar)|evite\s+(?:usar|pesquisar|buscar|consultar|acessar))\b/i },
     { kind: "preserve", re: /\b(?:preserve|preservar|mantenha|manter|nao altere|nao modifique|sem alterar|sem modificar|sem mudar|sem substituir|mantenha intact[oa]s?|continue usando|nao remova)\b/i },
     { kind: "scope", re: /\b(?:somente|apenas|exclusivamente|limite-se|restrinja|dentro do escopo|fontes autorizadas|dados autorizados|conhecimento geral|sem internet|sem web)\b/i },
     { kind: "requirement", re: /\b(?:obrigatorio|deve|devem|precisa|precisam|tem que|inclua|incluindo|comprove|confirme|garanta|exija|cite|mencione|apresente|forneca|adicione)\b/i }
@@ -182,10 +182,15 @@ function findReference(text, history, dialogState) {
     return { detected: true, resolved: true, source: String(dialogState.ultimaInstrucao?.objective || dialogState.assunto || "").slice(0, 180) };
   }
   const rows = Array.isArray(history) ? history : [];
+  const genericFollowUp = /^(?:(?:ok|certo|beleza|isso|sim)[, ]*)?(?:continue|continua|siga|prossiga|pode continuar)(?: por favor)?[.!?]*$/i;
   for (let index = rows.length - 1; index >= 0; index--) {
     const row = rows[index];
     if (!row || row.type !== "user") continue;
     const previous = String(row.text || row.content || "").trim();
+    const previousNormalized = normalize(previous);
+    // O histórico pode já conter a mensagem atual ou uma confirmação curta.
+    // Essas mensagens não identificam o assunto que deve continuar.
+    if (!previous || previousNormalized === value || genericFollowUp.test(previousNormalized)) continue;
     if (previous.length >= 8 && previous.length <= 900 && !previous.startsWith("/")) {
       return { detected: true, resolved: true, source: previous.slice(0, 180) };
     }

@@ -85,7 +85,9 @@
       "assistant_target_family": "stable assistant_target_author_pseudonym across all conversations by that author",
       "assistant_target_human_authored": true,
       "assistant_target_not_ai_generated": true
-    }
+    },
+    "independent_reviewers_must_be_independent_from_project_owner": true,
+    "reviewer_roles_must_be_filled_by_distinct_people": true
   },
   "quality_rubric": {
     "score_scale": "1-5",
@@ -125,6 +127,7 @@
   "notes": [
     "The split function groups exact questions and all origin/authorship/task/structure family values; reusing broad IDs would merge unrelated conversations into one component.",
     "With 20 balanced assistant-author cohorts of 60 conversations each, the current two-stage 10% group holdouts leave approximately 720 internal-train candidates before token/category gates; actual output must be measured.",
-    "This is a collection plan, not evidence that any conversation has been collected, consented, reviewed, or approved."
+    "This is a collection plan, not evidence that any conversation has been collected, consented, reviewed, or approved.",
+    "Each of the four reviewers must be a distinct person, independent from both the contributors and the project owner; consent records are invalid otherwise."
   ]
 }

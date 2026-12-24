@@ -47,7 +47,8 @@ def make_record(status="pending", all_permissions=False):
             "review_date": "2026-12-23" if approved else None,
             "rationale_ref": f"review-case-{index}",
             "independent_from_contributors": True,
-        })
+            "independent_from_project_owner": True,
+         })
     return {
         "schema_version": 1,
         "conversation_id": "conversation-001",
@@ -130,6 +131,12 @@ class ConsentValidationTests(unittest.TestCase):
         record = make_record()
         record["reviewers"][0]["reviewer_pseudonym"] = record["participants"][0]["pseudonymous_id"]
         with self.assertRaisesRegex(ConsentValidationError, "não pode ser participante"):
+            validate_record(record)
+
+    def test_reviewer_must_be_independent_from_project_owner(self):
+        record = make_record()
+        record["reviewers"][0]["independent_from_project_owner"] = False
+        with self.assertRaisesRegex(ConsentValidationError, "independente do proprietário"):
             validate_record(record)
 
     def test_all_four_review_roles_are_required(self):

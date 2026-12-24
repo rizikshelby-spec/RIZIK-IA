@@ -47,6 +47,13 @@ assert.ok(constraints.constraints.length >= 2);
 assert.ok(constraints.constraints.some(item => item.kind === "exclude"));
 assert.ok(constraints.constraints.some(item => item.kind === "preserve"));
 
+const blockedResearch = parse("Não quero que você pesquise nem consulte fontes externas; use somente o contexto já fornecido.");
+assert.equal(blockedResearch.isInstruction, true);
+assert.ok(blockedResearch.constraints.some(item => item.kind === "exclude"),
+  "proibições de pesquisa e consulta precisam ser extraídas como restrições negativas");
+assert.ok(blockedResearch.constraints.some(item => item.kind === "scope"),
+  "o escopo limitado ao contexto fornecido precisa ser preservado");
+
 const format = parse("Compare as duas versões em uma tabela, em inglês, com tom formal e até 120 palavras.");
 assert.equal(format.outputFormat, "table");
 assert.equal(format.language, "en");
@@ -79,6 +86,21 @@ const followup = parse("Faz isso e mantenha a sequência.", {history});
 assert.equal(followup.contextReference.detected, true);
 assert.equal(followup.contextReference.resolved, true);
 assert.match(followup.contextReference.source, /módulo de interpretação/i);
+
+const historyWithGenericTail = [
+  {type:"user",text:"Corrija o interpretador e preserve a avaliação independente."},
+  {type:"assistant",text:"A tarefa foi identificada."},
+  {type:"user",text:"Continua"}
+];
+const continued = parse("Continua", {history:historyWithGenericTail});
+assert.equal(continued.contextReference.resolved, true);
+assert.match(continued.contextReference.source, /Corrija o interpretador/i,
+  "uma mensagem genérica no fim do histórico não pode substituir o assunto anterior");
+const historyOnlyGeneric = parse("Continua", {history:[
+  {type:"user",text:"Continua"}
+]});
+assert.equal(historyOnlyGeneric.clarificationNeeded, true,
+  "não se deve tratar a própria mensagem atual como referência válida");
 
 const unresolved = parse("Faz isso agora.");
 assert.equal(unresolved.clarificationNeeded, true);

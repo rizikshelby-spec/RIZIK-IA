@@ -11,6 +11,10 @@ on:
         description: "SHA-256 exato do relatório aprovado"
         required: true
         type: string
+      generalization_commit_sha:
+        description: "SHA do commit main produzido pela execução oficial de validação"
+        required: true
+        type: string
 
 permissions:
   actions: read
@@ -27,6 +31,21 @@ jobs:
     steps:
       - name: Baixar código da correção BPE revisada
         uses: actions/checkout@v4
+
+      - name: Confirmar execução oficial concluída na main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GENERALIZATION_RUN_ID: ${{ inputs.generalization_run_id }}
+          GENERALIZATION_COMMIT_SHA: ${{ inputs.generalization_commit_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          run_json="$(gh run view "$GENERALIZATION_RUN_ID" --repo "$GITHUB_REPOSITORY" --json workflowName,status,conclusion,event,headSha,headBranch)"
+          echo "$run_json"
+          echo "$run_json" | jq -e '.workflowName == "Validar BACH AI" and .status == "completed" and .conclusion == "success" and .headBranch == "main" and (.event == "push" or .event == "workflow_dispatch")' >/dev/null
+          actual_commit="$(echo "$run_json" | jq -r '.headSha')"
+          test "$actual_commit" = "$GENERALIZATION_COMMIT_SHA"
+          [[ "$actual_commit" =~ ^[0-9a-f]{40}$ ]]
 
       - name: Baixar relatório da suíte independente de generalização
         uses: actions/download-artifact@v4
@@ -46,9 +65,10 @@ jobs:
         env:
           GENERALIZATION_REPORT_SHA256: ${{ inputs.generalization_report_sha256 }}
           GENERALIZATION_RUN_ID: ${{ inputs.generalization_run_id }}
+          GENERALIZATION_COMMIT_SHA: ${{ inputs.generalization_commit_sha }}
         run: |
           python -m py_compile scripts/validar_gate_generalizacao.py
-          python scripts/validar_gate_generalizacao.py "artifacts/generalization/generalization.json" "$GENERALIZATION_REPORT_SHA256" "$GENERALIZATION_RUN_ID"
+          python scripts/validar_gate_generalizacao.py "artifacts/generalization/generalizacao-independente.json" "$GENERALIZATION_REPORT_SHA256" "$GENERALIZATION_RUN_ID" "$GENERALIZATION_COMMIT_SHA"
 
       - name: Baixar checkpoint-base exato já preservado (sem treinamento)
         uses: actions/download-artifact@v4

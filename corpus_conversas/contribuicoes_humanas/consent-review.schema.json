@@ -159,7 +159,8 @@
           "decision",
           "review_date",
           "rationale_ref",
-          "independent_from_contributors"
+          "independent_from_contributors",
+          "independent_from_project_owner"
         ],
         "properties": {
           "reviewer_pseudonym": {
@@ -193,6 +194,9 @@
             "minLength": 3
           },
           "independent_from_contributors": {
+            "const": true
+          },
+          "independent_from_project_owner": {
             "const": true
           }
         }

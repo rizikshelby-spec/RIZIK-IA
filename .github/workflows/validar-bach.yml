@@ -56,6 +56,9 @@ jobs:
           node scripts/testar_politica_decisao.mjs
           node scripts/testar_compreensao_instrucoes.mjs
           node scripts/dev_suite_compreensao_geracao.mjs
+          node scripts/testar_instrumentacao_ia1.mjs
+          node --check scripts/avaliar_generalizacao_independente.mjs
+          node scripts/avaliar_generalizacao_independente.mjs
           node --input-type=module --check < linguagem_ptbr.js
           node --experimental-default-type=module scripts/testar_linguagem_ptbr.mjs
           node scripts/testar_especialistas.mjs
@@ -73,6 +76,7 @@ jobs:
           node scripts/testar_avaliacao_conversacional.mjs
           node --input-type=module --check < aprendizado_controlado.js
           node --input-type=module --check < bach_percepcao.js
+          node --check scripts/avaliar_bach_ia1_31_e2e.mjs
 
       - name: Configurar Python
         uses: actions/setup-python@v5
@@ -101,10 +105,20 @@ jobs:
           python -m unittest scripts.testar_aprovacao_indice_rag -v
           python -m unittest scripts.testar_percepcao -v
 
+      - name: Validar consentimento humano e independência dos quatro revisores
+        run: |
+          python -m py_compile scripts/validar_consentimento_bach.py scripts/testar_validar_consentimento_bach.py
+          python -m unittest scripts.testar_validar_consentimento_bach -v
+
       - name: Testar preflight estrito de direitos, escala e diversidade
         run: |
           python -m py_compile scripts/preflight_strict_pretraining.py scripts/testar_preflight_strict_pretraining.py
           python -m unittest scripts.testar_preflight_strict_pretraining -v
+
+      - name: Testar gate fail-closed da generalização independente
+        run: |
+          python -m py_compile scripts/validar_gate_generalizacao.py scripts/testar_gate_generalizacao.py
+          python -m unittest scripts.testar_gate_generalizacao -v
 
       - name: Testar gate de qualidade da MLP de intenções
         run: |
@@ -112,12 +126,6 @@ jobs:
           python -m unittest scripts.testar_gate_treinamento_neural -v
           python -m py_compile avaliacao/publication_gate.py scripts/testar_gate_publicacao_bachgpt.py
           python -m unittest scripts.testar_gate_publicacao_bachgpt -v
-          python -m py_compile scripts/validar_gate_generalizacao.py scripts/testar_gate_generalizacao.py
-          python -m unittest scripts.testar_gate_generalizacao -v
-          node --input-type=module --check < scripts/avaliar_generalizacao_independente.mjs
-
-      - name: Avaliar generalização independente do runtime sem acessar os 31 casos
-        run: node scripts/avaliar_generalizacao_independente.mjs
 
       - name: Preservar relatório de generalização independente
         if: always() && hashFiles('avaliacao/resultados/generalizacao-independente.json') != ''

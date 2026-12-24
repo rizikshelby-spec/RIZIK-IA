@@ -138,22 +138,6 @@ class ConversationalTrainingTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 load_conversations(p)
 
-    def test_load_conversations_preserves_auditable_human_preference_provenance(self):
-        with tempfile.TemporaryDirectory() as td:
-            path=Path(td)/"preference.jsonl"
-            rows=[dict(row) for row in self.rows]
-            rows[0]["source_record_ids"]=["oasst1:tree-prompt","oasst1:chosen-rank0","oasst1:rejected-rank1"]
-            rows[0]["training_signal"]="human_rank_0"
-            path.write_text("\n".join(json.dumps(row,ensure_ascii=False) for row in rows),encoding="utf-8")
-            loaded=load_conversations(path)
-            self.assertEqual(loaded[0]["source_record_ids"],rows[0]["source_record_ids"])
-            self.assertEqual(loaded[0]["training_signal"],"human_rank_0")
-
-            rows[0]["training_signal"]="synthetic_generated"
-            path.write_text("\n".join(json.dumps(row,ensure_ascii=False) for row in rows),encoding="utf-8")
-            with self.assertRaisesRegex(ValueError,"training_signal não permitido"):
-                load_conversations(path)
-
     def test_validation_preview_uses_the_same_bpe_segment_boundaries_as_training(self):
         tokens=[bytes([i]) for i in range(256)]+[b"\nO"]
         tok=ByteBPETokenizer(tokens,[(10,79)],ByteBPETokenizer.TYPE)
@@ -381,6 +365,76 @@ class ConversationalTrainingTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             with self.assertRaises(ValueError):
                 load_base_model(td,"cpu")
+
+    def test_disposable_synthetic_sft_reduces_assistant_loss_without_checkpoint(self):
+        """Sanidade de aprendizado: amostra sintética em RAM, sem corpus/checkpoint persistente."""
+        torch.manual_seed(20261223)
+        row = {
+            "user": "Qual é a resposta?",
+            "assistant": "A resposta é azul e verde."
+        }
+        tokenizer_text = ("Usuário:\n" + row["user"] + "\nBACH:\n" +
+                          row["assistant"] + "\n") * 12
+        tokenizer = ByteBPETokenizer.train([tokenizer_text], vocab_size=280, min_frequency=2)
+        context = 64
+        windows = encode_conversation(row, tokenizer, context)
+        x = torch.tensor([window[0] for window in windows], dtype=torch.long)
+        y = torch.tensor([window[1] for window in windows], dtype=torch.long)
+        mask = torch.tensor([window[2] for window in windows], dtype=torch.float32)
+        self.assertGreater(float(mask.sum().item()), 0.0,
+                           "o exemplo descartável precisa supervisionar tokens da resposta assistant")
+
+        model = BACHGPT(tokenizer.vocab_size, context, 24, 1, 2, dropout=0.0)
+        optimizer = torch.optim.AdamW(model.parameters(), lr=0.02, weight_decay=0.0)
+
+        model.eval()
+        with torch.no_grad():
+            initial_sum, target_weight = masked_loss_components(
+                model, x, y, mask, tokenizer.eos_token_id, 1.0
+            )
+            initial_loss = float((initial_sum / target_weight.clamp_min(1)).item())
+
+        model.train()
+        for _ in range(80):
+            optimizer.zero_grad(set_to_none=True)
+            loss_sum, weight_sum = masked_loss_components(
+                model, x, y, mask, tokenizer.eos_token_id, 1.0
+            )
+            loss = loss_sum / weight_sum.clamp_min(1)
+            loss.backward()
+            torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+            optimizer.step()
+
+        model.eval()
+        with torch.no_grad():
+            final_sum, final_weight = masked_loss_components(
+                model, x, y, mask, tokenizer.eos_token_id, 1.0
+            )
+            final_loss = float((final_sum / final_weight.clamp_min(1)).item())
+
+        self.assertTrue(torch.isfinite(torch.tensor(initial_loss)).item())
+        self.assertTrue(torch.isfinite(torch.tensor(final_loss)).item())
+        self.assertLess(final_loss, initial_loss * 0.60,
+                        "o modelo descartável deve reduzir a loss do texto assistant repetido")
+        self.assertEqual(tokenizer.format_type, "byte-bpe-v2")
+        self.assertIsNotNone(tokenizer.eos_token_id)
+
+
+    def test_load_conversations_preserves_auditable_human_preference_provenance(self):
+        with tempfile.TemporaryDirectory() as td:
+            path=Path(td)/"preference.jsonl"
+            rows=[dict(row) for row in self.rows]
+            rows[0]["source_record_ids"]=["oasst1:tree-prompt","oasst1:chosen-rank0","oasst1:rejected-rank1"]
+            rows[0]["training_signal"]="human_rank_0"
+            path.write_text("\n".join(json.dumps(row,ensure_ascii=False) for row in rows),encoding="utf-8")
+            loaded=load_conversations(path)
+            self.assertEqual(loaded[0]["source_record_ids"],rows[0]["source_record_ids"])
+            self.assertEqual(loaded[0]["training_signal"],"human_rank_0")
+
+            rows[0]["training_signal"]="synthetic_generated"
+            path.write_text("\n".join(json.dumps(row,ensure_ascii=False) for row in rows),encoding="utf-8")
+            with self.assertRaisesRegex(ValueError,"training_signal não permitido"):
+                load_conversations(path)
 
 if __name__=="__main__":
     unittest.main()
