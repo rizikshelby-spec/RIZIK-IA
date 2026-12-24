@@ -1,0 +1,204 @@
+{
+  "schema_version": 1,
+  "manifest_id": "BACH-GUTENBERG-DIVERSITY-EXPANSION-QUEUE-2026-12-23",
+  "generated_at": "2026-12-23",
+  "status": "candidate_queue_quarantined_pending_item_level_review",
+  "purpose": "Fila separada de candidatos para ampliar a diversidade autoral. Não altera o manifesto canônico de 14 obras, não atribui permissões e não promove conteúdo ao corpus.",
+  "legal_basis": {
+    "jurisdiction": "Brazil",
+    "statute": "Lei 9.610/1998",
+    "article": "41",
+    "rule": "Direitos patrimoniais perduram por 70 anos contados de 1º de janeiro do ano subsequente ao falecimento do autor.",
+    "official_url": "https://www.planalto.gov.br/ccivil_03/leis/l9610.htm",
+    "date_calculation": "data estimada = 1º de janeiro do ano death_year + 71; cálculo preliminar, condicionado à confirmação de autoria, coautoria, obras póstumas e direitos de terceiros.",
+    "limitation": "A indicação Public Domain in the USA do Project Gutenberg não comprova, por si só, situação jurídica no Brasil nem autorização de treino, uso comercial ou distribuição de checkpoints."
+  },
+  "baseline_and_current_proposal_authors": {
+    "approved_training": [
+      "Machado de Assis",
+      "Lima Barreto"
+    ],
+    "proposed_pretraining": [
+      "Júlia Lopes de Almeida",
+      "Gonçalves Dias",
+      "Visconde de Taunay"
+    ],
+    "proposed_validation": [
+      "José de Alencar"
+    ],
+    "proposed_test": [
+      "Aluísio Azevedo"
+    ]
+  },
+  "queue": [
+    {
+      "ebook_id": "24190",
+      "source_id": "PG-24190",
+      "title": "No Paiz dos Yankees",
+      "modern_title": "No País dos Yankees",
+      "author": "Adolfo Ferreira Caminha",
+      "birth_year": 1867,
+      "death_year": 1897,
+      "estimated_brazil_public_domain_start": "1968-01-01",
+      "proposed_role": "pretrain_train_candidate",
+      "original_publication": "Rio de Janeiro; Domingos de Magalhães / Livraria Moderna; 1894",
+      "source_url": "https://www.gutenberg.org/ebooks/24190",
+      "source_metadata": "Project Gutenberg lists author, dates and original publication; the entry uses nineteenth-century orthography.",
+      "editorial_risks": [
+        "Rever o fac-símile e a transcrição OCR, incluindo notas, cabeçalhos e material editorial.",
+        "Confirmar se o arquivo contém apenas texto de autoria de Adolfo Caminha e separar qualquer contribuição de terceiros.",
+        "Classificação textual deve ser determinada pelo conteúdo real; não usar o resumo automático do catálogo como evidência."
+      ],
+      "author_distinct_from_current_train_and_holdouts": true,
+      "projected_clean_characters": null,
+      "file_hashes": {
+        "official_source_file_sha256": null,
+        "cleaned_text_sha256": null,
+        "status": "not_received_or_independently_verified"
+      },
+      "permissions": {
+        "training_permission": false,
+        "commercial_use_allowed": false,
+        "checkpoint_distribution_permission": false,
+        "legal_reviewed": false
+      }
+    },
+    {
+      "ebook_id": "2837",
+      "source_id": "PG-2837",
+      "title": "Lendas do sul",
+      "author": "J. Simões Lopes Neto",
+      "birth_year": 1865,
+      "death_year": 1916,
+      "estimated_brazil_public_domain_start": "1987-01-01",
+      "proposed_role": "pretrain_train_candidate",
+      "original_publication": "Pelotas; Echenique & C. — Editores; 1913",
+      "source_url": "https://www.gutenberg.org/ebooks/2837",
+      "source_metadata": "Project Gutenberg identifies the 1913 publication and describes a collection of southern Brazilian legends.",
+      "editorial_risks": [
+        "Inspecionar o fac-símile, a transcrição e o aparato editorial da edição de 1913.",
+        "Distinguir texto autoral, variantes linguísticas, fontes orais, notas e contribuições editoriais.",
+        "Registrar atribuição e proveniência para conteúdo tradicional ou folclórico quando a autoria individual não for determinada."
+      ],
+      "author_distinct_from_current_train_and_holdouts": true,
+      "projected_clean_characters": null,
+      "file_hashes": {
+        "official_source_file_sha256": null,
+        "cleaned_text_sha256": null,
+        "status": "not_received_or_independently_verified"
+      },
+      "permissions": {
+        "training_permission": false,
+        "commercial_use_allowed": false,
+        "checkpoint_distribution_permission": false,
+        "legal_reviewed": false
+      }
+    },
+    {
+      "ebook_id": "76030",
+      "source_id": "PG-76030",
+      "title": "Minha formação",
+      "author": "Joaquim Nabuco",
+      "birth_year": 1849,
+      "death_year": 1910,
+      "estimated_brazil_public_domain_start": "1981-01-01",
+      "proposed_role": "pretrain_train_candidate",
+      "original_publication": "Rio de Janeiro; H. Garnier; 1900",
+      "source_url": "https://www.gutenberg.org/ebooks/76030",
+      "source_metadata": "Project Gutenberg identifies the 1900 publication and the author; text was digitized from Internet Archive images.",
+      "editorial_risks": [
+        "Conferir folha de rosto, prefácio, dedicatória, notas e integridade do texto digitalizado.",
+        "Separar eventuais introduções, comentários ou materiais de terceiros que não integrem a obra de Joaquim Nabuco.",
+        "Revisar OCR e modernização editorial sem apagar a grafia histórica da fonte."
+      ],
+      "author_distinct_from_current_train_and_holdouts": true,
+      "projected_clean_characters": null,
+      "file_hashes": {
+        "official_source_file_sha256": null,
+        "cleaned_text_sha256": null,
+        "status": "not_received_or_independently_verified"
+      },
+      "permissions": {
+        "training_permission": false,
+        "commercial_use_allowed": false,
+        "checkpoint_distribution_permission": false,
+        "legal_reviewed": false
+      }
+    },
+    {
+      "ebook_id": "63606",
+      "source_id": "PG-63606",
+      "title": "Lupe",
+      "author": "Affonso Celso",
+      "full_author_name": "Affonso Celso de Assis Figueiredo",
+      "birth_year": 1860,
+      "death_year": 1938,
+      "estimated_brazil_public_domain_start": "2009-01-01",
+      "proposed_role": "pretrain_train_candidate",
+      "original_publication": "Pernambuco; Hugo & C.; 1895; segunda edição corrigida e com prefácio novo, conforme folha de rosto digitalizada.",
+      "source_url": "https://www.gutenberg.org/ebooks/63606",
+      "source_metadata": "A folha de rosto do HTML do Project Gutenberg identifica a edição de 1895 e a qualifica como segunda edição corrigida, com novo prefácio.",
+      "editorial_risks": [
+        "Conferir diretamente o fac-símile da folha de rosto e a sequência integral de páginas.",
+        "Verificar se o prefácio novo e as correções são do próprio autor e identificar qualquer texto de terceiros.",
+        "Não presumir que a classificação Public Domain in the USA resolva os direitos no Brasil."
+      ],
+      "author_distinct_from_current_train_and_holdouts": true,
+      "projected_clean_characters": null,
+      "file_hashes": {
+        "official_source_file_sha256": null,
+        "cleaned_text_sha256": null,
+        "status": "not_received_or_independently_verified"
+      },
+      "permissions": {
+        "training_permission": false,
+        "commercial_use_allowed": false,
+        "checkpoint_distribution_permission": false,
+        "legal_reviewed": false
+      }
+    },
+    {
+      "ebook_id": "70121",
+      "source_id": "PG-70121",
+      "title": "A capital federal (impressões de um sertanejo)",
+      "author": "Henrique Coelho Netto",
+      "birth_year": 1864,
+      "death_year": 1934,
+      "estimated_brazil_public_domain_start": "2005-01-01",
+      "proposed_role": "pretrain_train_candidate",
+      "original_publication": "A narrativa foi serializada em 1892–1893; o registro do eBook identifica a edição digitalizada como Portugal; Lelo & Irmão; 1915.",
+      "source_url": "https://www.gutenberg.org/ebooks/70121",
+      "source_metadata": "Project Gutenberg informa autor e edição digitalizada de 1915; o resumo do catálogo descreve publicação seriada em 1892–1893.",
+      "editorial_risks": [
+        "Comparar a edição de 1915 com os dados bibliográficos da publicação seriada de 1892–1893.",
+        "Identificar possíveis prefácios, revisões, notas, ilustrações ou contribuições editoriais posteriores.",
+        "Não confundir data da primeira serialização com a edição específica usada no arquivo digital."
+      ],
+      "author_distinct_from_current_train_and_holdouts": true,
+      "projected_clean_characters": null,
+      "file_hashes": {
+        "official_source_file_sha256": null,
+        "cleaned_text_sha256": null,
+        "status": "not_received_or_independently_verified"
+      },
+      "permissions": {
+        "training_permission": false,
+        "commercial_use_allowed": false,
+        "checkpoint_distribution_permission": false,
+        "legal_reviewed": false
+      }
+    }
+  ],
+  "gate": {
+    "all_candidates_are_quarantined": true,
+    "all_training_permissions_false": true,
+    "active_corpus_modified": false,
+    "pretraining_started": false,
+    "sft_started": false,
+    "weights_modified": false,
+    "checkpoints_modified": false,
+    "publication_approved": false,
+    "character_concentration_recalculated": false,
+    "note": "Somente após recebimento dos arquivos exatos, revisão documental independente, extração/limpeza, hashes recalculados e auditorias de duplicação/contaminação os candidatos poderão entrar no cálculo de escala e diversidade. Esta fila não comprova que o limite de concentração de Machado de Assis foi resolvido."
+  }
+}
