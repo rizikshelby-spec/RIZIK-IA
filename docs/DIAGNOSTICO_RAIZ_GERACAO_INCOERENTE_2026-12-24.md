@@ -92,3 +92,27 @@ O diagnóstico agregado de autoria, ainda **apenas uma análise de sensibilidade
 - Limite exploratório de 2 árvores: 34 árvores, 28 autores, 42 mensagens-alvo e 20 componentes.
 
 Esses números expõem um conflito entre volume supervisionado e independência de autoria: reduzir a concentração também reduz fortemente os exemplos assistant disponíveis. Não se deve escolher um limite só para fazer o split passar. A preparação seguinte deve preservar componentes de autoria/famílias inteiros entre treino, validação e teste e ampliar fontes licenciadas e revisadas antes de considerar qualquer SFT. O pacote OASST continua bloqueado; nenhuma revisão independente foi presumida a partir da licença Apache-2.0 ou da aprovação do proprietário.
+
+## Adendo — auditoria quantitativa do candidato histórico e gate atual (24/12/2026)
+
+O artefato histórico bachgpt-v2-oasst-candidate (Actions artifact 17445900135, workflow de origem 50815117936, de 21/12/2026) foi inspecionado sem carregar ou alterar seus pesos.
+
+**Base de pré-treino preservada:**
+- 2.215.296 parâmetros; 23 documentos no total, dos quais 17 treino, 3 validação e 3 teste.
+- 920.103 bytes no split de treino.
+- Exportação ONNX validada por comparação PyTorch × ONNX em CPU, incluindo passo incremental com KV cache (atol=1e-4, rtol=1e-4). Isso valida a equivalência numérica da exportação, não a qualidade das respostas.
+
+**Candidato SFT histórico:**
+- 497 conversas de treino, 66 de validação e 61 de teste.
+- 246.932 tokens-alvo assistant no treino; 48.005 na validação e 28.561 no teste.
+- O melhor resultado de validação ocorreu na época 1 (4,48410, melhoria de 1,16% sobre a linha de base). Nas épocas 2–5, a loss de validação subiu continuamente (4,48681, 4,48958, 4,49043, 4,49165), enquanto a loss de treino caiu de 4,60504 para 4,38838. O padrão é consistente com sobreajuste após a primeira época; não prova, isoladamente, uma causa única.
+- O artefato não registra sft_preflight_status nem os campos de mínimos atuais. Ele antecede o gate estrito que está no código presente.
+- O benchmark histórico registrou 0/31 casos aprovados, 7/83 verificações (8,43%), EOS em 1/31 casos e EOS em 0/10 prévias. O candidato ficou preservado e não publicado.
+
+O gate atual em treinar_conversas.py exige, antes da criação do otimizador, no mínimo **500 conversas de treino**, **500.000 tokens-alvo assistant**, 5 categorias, 2 fontes e holdouts internos mínimos. Portanto, esse candidato histórico fica abaixo dos mínimos atuais em 3 conversas e 253.068 tokens assistant. Não deve ser retomado como candidato de publicação.
+
+**Preparação OASST executada na main (51624654944):** o manifesto preparacao.json registra 411 conversas-base e 779 pares de preferência, mas estado blocked_pending_independent_reviews. Há seis bloqueadores: revisão independente de conteúdo, direitos e escopo comercial para cada uma das duas fontes. O relatório exige três revisões humanas independentes por fonte, vinculadas ao SHA-256 exato, antes de gerar SFT ou holdouts. A execução confirmou training_started=false, sft_started=false, sft_artifacts_created=false, holdout_artifacts_created=false e checkpoints_modified=false.
+
+A preparação OASST atual também não alcança, sozinha, o mínimo de 500 conversas de treino, mesmo antes de reservar validação/teste. Pares de preferência não devem ser contados como conversas SFT. A prioridade, portanto, é concluir as revisões independentes e ampliar dados humanos PT-BR autorizados com diversidade real de autoria e privacidade revisada. **Nenhum SFT novo deve começar** até os direitos, a diversidade, a escala e o preflight estrito passarem.
+
+Essa auditoria é diagnóstica. Não altera pesos, não cria holdouts, não libera o pacote OASST e não aprova a BACH neuralmente.
