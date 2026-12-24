@@ -76,3 +76,19 @@ A heurística de variedade não avalia correção semântica. A inspeção das r
 **CI do commit `7dc7604`:** `Validar BACH Generative Core` (`51623962045`), `Validar BACH AI` (`51623962046`) e `pages build and deployment` (`51623960822`) concluíram com sucesso. Os testes do avaliador segmentado e da auditoria de coortes passaram.
 
 Nenhum checkpoint foi alterado e nenhum treinamento foi iniciado durante essas medições. Os 31 casos congelados continuaram excluídos.
+
+## Adendo — quarentena OASST PT-BR e concentração de autoria (24/12/2026)
+
+A execução de importação `51624654944` concluiu com sucesso operacional e preservou dois artefatos:
+
+- Candidato bruto OASST1/OASST2 PT-BR: 411 caminhos de conversa elegíveis e 779 pares de preferência humana.
+- Relatório de preparação SFT: `blocked_pending_independent_reviews`, com seis bloqueadores — revisão de conteúdo, revisão independente de direitos e revisão comercial/escopo de checkpoint ainda pendentes para cada fonte.
+
+No manifesto exato do candidato, `training_permission=false`, `commercial_use_allowed=false`, `legal_reviewed=false` e `independent_reviews_complete=false`. O relatório declara `training_started=false`, `sft_started=false`, `sft_artifacts_created=false`, `holdout_artifacts_created=false` e `checkpoints_modified=false`. Portanto, importação bem-sucedida significa apenas preparação em quarentena; não significa dados liberados nem conversas humanas próprias coletadas para o plano v2.
+
+O diagnóstico agregado de autoria, ainda **apenas uma análise de sensibilidade e não um filtro aplicado**, mostra a concentração:
+- Limite exploratório de 20 árvores por autor: 113 árvores retidas, 54 autores, 215 mensagens-alvo assistant, 13 componentes independentes; o maior componente concentra 79 árvores (69,91%).
+- Limite exploratório de 10 árvores: 88 árvores, 51 autores, 148 mensagens-alvo e 15 componentes; o maior componente concentra 42 árvores (47,73%).
+- Limite exploratório de 2 árvores: 34 árvores, 28 autores, 42 mensagens-alvo e 20 componentes.
+
+Esses números expõem um conflito entre volume supervisionado e independência de autoria: reduzir a concentração também reduz fortemente os exemplos assistant disponíveis. Não se deve escolher um limite só para fazer o split passar. A preparação seguinte deve preservar componentes de autoria/famílias inteiros entre treino, validação e teste e ampliar fontes licenciadas e revisadas antes de considerar qualquer SFT. O pacote OASST continua bloqueado; nenhuma revisão independente foi presumida a partir da licença Apache-2.0 ou da aprovação do proprietário.
