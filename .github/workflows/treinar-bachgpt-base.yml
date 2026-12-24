@@ -4,11 +4,11 @@ on:
   workflow_dispatch:
     inputs:
       corpus_run_id:
-        description: "Run ID do artefato bach-approved-pretraining-corpus-candidate com fontes.json, documentos e token-budget.json"
+        description: "Run ID do artefato bach-approved-pretraining-corpus-candidate com preparação pendente do preflight estrito"
         required: true
         type: string
       approval_phrase:
-        description: "Digite exatamente AUTORIZO PRE-TREINO COM CORPUS APROVADO"
+        description: "Digite exatamente AUTORIZO PRÉ-TREINO APÓS PASSAR PELO PREFLIGHT E REVISÕES"
         required: true
         type: string
       context:
@@ -45,14 +45,14 @@ jobs:
         env:
           APPROVAL_PHRASE: ${{ inputs.approval_phrase }}
         run: |
-          test "$APPROVAL_PHRASE" = "AUTORIZO PRE-TREINO COM CORPUS APROVADO" || {
+          test "$APPROVAL_PHRASE" = "AUTORIZO PRÉ-TREINO APÓS PASSAR PELO PREFLIGHT E REVISÕES" || {
             echo "::error::Autorização ausente ou incorreta; nenhum pré-treinamento será iniciado."
             exit 1
           }
       - name: Baixar código
         uses: actions/checkout@v4
 
-      - name: Baixar corpus aprovado
+      - name: Baixar artefato candidato pendente do preflight estrito
         uses: actions/download-artifact@v4
         with:
           name: bach-approved-pretraining-corpus-candidate
@@ -70,6 +70,27 @@ jobs:
           test -s corpus/token-budget.json
           test "$(find corpus -type f -name '*.txt' | wc -l)" -ge 3
           echo "Documentos de texto: $(find corpus -type f -name '*.txt' | wc -l)"
+
+      - name: Confirmar que o artefato é apenas um candidato e não uma autorização
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root=Path("corpus")
+          manifest=json.loads((root/"fontes.json").read_text(encoding="utf-8"))
+          report=json.loads((root/"preparation-report.json").read_text(encoding="utf-8"))
+          assert report["status"]=="combined_candidate_pending_strict_preflight"
+          assert report["training_authorized_by_preparer"] is False
+          assert report["sft_authorized_by_preparer"] is False
+          assert report["strict_preflight_required"] is True
+          assert manifest["training_authorized_by_preparer"] is False
+          assert manifest["sft_authorized_by_preparer"] is False
+          assert manifest["strict_preflight_required"] is True
+          assert manifest["independent_review_verification"]=="not_performed_by_combiner"
+          assert report["training_started"] is False
+          assert report["checkpoint_modified"] is False
+          print("Artefato é candidato; somente o preflight estrito pode liberar treinamento.")
+          PY
 
       - name: Configurar Python
         uses: actions/setup-python@v5
