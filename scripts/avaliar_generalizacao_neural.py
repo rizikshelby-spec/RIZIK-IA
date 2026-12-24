@@ -106,7 +106,7 @@ def evaluate(model,tok):
         torch.manual_seed(SEED+i)
         ids=tok.encode("Usuário:\n")+tok.encode(prompt.strip()+"\n")+tok.encode("BACH:\n")
         with torch.inference_mode():
-            output=model.generate(torch.tensor([ids],dtype=torch.long),max_new_tokens=MAX_NEW_TOKENS,temperature=.7,top_k=40,
+            output=model.generate(torch.tensor([ids],dtype=torch.long),max_new_tokens=MAX_NEW,temperature=.7,top_k=40,
                 eos_token_id=tok.eos_token_id,repetition_penalty=1.12,repetition_window=64)
         gen=output[0,len(ids):].tolist(); eos=bool(gen and gen[-1]==tok.eos_token_id)
         response=tok.decode(gen[:-1] if eos else gen); q=score(task_id,response)
