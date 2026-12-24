@@ -112,7 +112,7 @@ class NeuralUpdateEvidenceTests(unittest.TestCase):
             onnx.write_bytes(b"validated-onnx")
             integrity = json.loads(integrity_path.read_text(encoding="utf-8"))
             integrity["onnx_sha256"] = sha(onnx)
-            integrity_path.write_text(json.dumps(integrity, indent=2) + "\\n", encoding="utf-8")
+            integrity_path.write_text(json.dumps(integrity, indent=2) + chr(10), encoding="utf-8")
             onnx.write_bytes(b"tampered-onnx")
             with self.assertRaisesRegex(ValueError, "ONNX diverge"):
                 validate(root)
