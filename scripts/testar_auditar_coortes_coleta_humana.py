@@ -202,7 +202,6 @@ class HumanCohortAuditTests(unittest.TestCase):
         first["messages"][0]["content"] = "Explique como funciona a fotossintese nas plantas usando exemplos claros e etapas simples."
         second["messages"][0]["content"] = "Descreva os fundamentos da programacao funcional com exemplos completamente distintos."
         records = [make_consent(first), make_consent(second)]
-        with tempfile.TemporaryDirectory() as tmp:
         registry = make_registry({
             "cohort-train-001": {"assistant": "assistant-author-001", "prompts": ["prompt-author-001", "prompt-author-003", "prompt-author-004"]},
             "cohort-validation-001": {"assistant": "assistant-author-002", "prompts": ["prompt-author-002", "prompt-author-005", "prompt-author-006"]}
