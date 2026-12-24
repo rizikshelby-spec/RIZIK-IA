@@ -130,7 +130,7 @@ def validate(
         raise ValueError("A evidência neural precisa identificar o SHA-256 exato do ONNX.")
     if neural.get("model_role") != "approved_conversational_checkpoint":
         raise ValueError("O checkpoint neural ainda não é um modelo conversacional aprovado.")
-    for field in ("published", "quality_gate_passed", "human_review_approved"):
+    for field in ("published", "quality_gate_passed", "human_review_approved", "weights_changed"):
         if neural.get(field) is not True:
             raise ValueError(f"{field} precisa ser true para liberar a avaliação congelada.")
     eos_rate = neural.get("eos_rate")
@@ -168,6 +168,7 @@ def validate(
         "neural_tokenizer_sha256": tokenizer_sha,
         "neural_manifest_sha256": manifest_sha,
         "neural_model_architecture": architecture,
+        "neural_weights_changed": neural.get("weights_changed") is True,
         "neural_tasks_total": len(neural_tasks),
         "benchmark31_excluded": True,
         "training_started": False,
