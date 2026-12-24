@@ -2,7 +2,7 @@
  * Alinhado com rede_neural.js?v=78, brain.js?v=79, fatos.js?v=78 e saberes_pro.js?v=78.
  */
 
-import { RedeNeural, INTENCOES } from "./rede_neural.js?v=84";
+import { RedeNeural, INTENCOES } from "./rede_neural.js?v=85";
 import { RizikBrain } from "./brain.js?v=79";
 import { Fatos } from "./fatos.js?v=78";
 import { SaberesPro } from "./saberes_pro.js?v=78";
@@ -133,20 +133,31 @@ function marcarFalha(texto) {
   enviarParaNuvem({ tipo: "falha", entrada: s, motivo: "nao-entendeu" });
 }
 
-function registrarSucessoAposFalha(textoAtual, intencaoCerta) {
-  if (!ultimaFalha) return false;
-  if ((Date.now() - ultimaFalha.at) > 3 * 60 * 1000) { ultimaFalha = null; return false; }
+function registrarSucessoAposFalha() {
+  // Compatibilidade: um turno posterior bem-sucedido não prova a intenção
+  // da mensagem que falhou antes. Rótulos só entram por correção explícita.
+  return false;
+}
+
+function registrarCorrecaoExplicita(intencaoCerta) {
+  if (!ultimaFalha) return { ok: false, reason: "no_pending_failure" };
+  if ((Date.now() - ultimaFalha.at) > 3 * 60 * 1000) {
+    ultimaFalha = null;
+    return { ok: false, reason: "expired" };
+  }
+  if (!intencaoCerta || !INTENCOES.includes(intencaoCerta)) {
+    return { ok: false, reason: "invalid_intent" };
+  }
   const falhaTxt = ultimaFalha.texto;
-  ultimaFalha = null;
-
-  if (!intencaoCerta || !INTENCOES.includes(intencaoCerta)) return false;
-  if (ehEntradaSensivel(falhaTxt) || ehEntradaSensivel(textoAtual)) return false;
-  if (ehRuidoOuTeclaSolta(falhaTxt)) return false;
-  if (falhaTxt.toLowerCase() === String(textoAtual || "").trim().toLowerCase()) return false;
-
-  // Uma correção de conversa é apenas uma sugestão. Pesos não mudam sem aprovação explícita.
+  if (ehEntradaSensivel(falhaTxt) || ehRuidoOuTeclaSolta(falhaTxt)) {
+    ultimaFalha = null;
+    return { ok: false, reason: "invalid_or_sensitive" };
+  }
+  // A correção explícita só cria uma proposta local; pesos continuam intactos.
   const sugestao = RedeNeural.sugerirAprendizado?.(falhaTxt, intencaoCerta);
-  return Boolean(sugestao?.ok);
+  if (!sugestao?.ok) return sugestao || { ok: false, reason: "review_queue_unavailable" };
+  ultimaFalha = null;
+  return sugestao;
 }
 
 function normBasico(t) {
@@ -255,6 +266,21 @@ function decidir(texto, ctx = {}) {
 
 function comando(raw, isAdm) {
   const s = String(raw || "").trim();
+  const correction = s.match(/^\/nlu\s+corrigir\s+([a-z_]+)$/i);
+  if (correction) {
+    if (!isAdm) return "🔒 Ative o modo ADM para registrar uma correção de intenção.";
+    const intent = correction[1].toLowerCase();
+    const result = registrarCorrecaoExplicita(intent);
+    if (result.ok) {
+      return "📝 A mensagem que falhou foi adicionada à fila local como `" + intent +
+        "` (ID `" + result.id + "`). Nenhum peso foi alterado. Revise com `/neural revisar` e só então aprove.";
+    }
+    if (result.reason === "no_pending_failure") return "Não há uma falha recente aguardando correção.";
+    if (result.reason === "expired") return "A falha anterior expirou; registre uma nova falha antes de corrigi-la.";
+    return "Não foi possível registrar a correção (" + (result.reason || "erro") +
+      "). Intenções válidas: " + INTENCOES.join(", ") + ".";
+  }
+
   const m = s.match(/^\/nuvem(?:\s+([\s\S]+))?$/i);
   if (!m) return null;
 
@@ -283,6 +309,7 @@ export const NLUNeural = {
   decidir,
   marcarFalha,
   registrarSucessoAposFalha,
+  registrarCorrecaoExplicita,
   enviarParaNuvem,
   comando,
   getCloudUrl
