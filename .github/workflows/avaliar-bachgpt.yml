@@ -82,6 +82,7 @@ jobs:
           test -s artifacts/model/bach_core.pt
           test -s artifacts/model/tokenizer.json
           test -s artifacts/model/manifest.json
+          test -s artifacts/model/integrity.json
           test -s artifacts/model/bach_core.onnx
           test -s artifacts/model/post-sft-benchmark.json
 
@@ -91,6 +92,20 @@ jobs:
           import hashlib, json
           from pathlib import Path
           root=Path("artifacts/model")
+          integrity_path=root/"integrity.json"
+          integrity=json.loads(integrity_path.read_text(encoding="utf-8"))
+          integrity_sha={
+              "checkpoint":sha(root/"bach_core.pt"),
+              "tokenizer":sha(root/"tokenizer.json"),
+              "manifest":sha(manifest_path),
+              "onnx":sha(root/"bach_core.onnx"),
+              "post_sft_benchmark":sha(root/"post-sft-benchmark.json"),
+          }
+          assert integrity.get("checkpoint_sha256")==integrity_sha["checkpoint"]
+          assert integrity.get("tokenizer_sha256")==integrity_sha["tokenizer"]
+          assert integrity.get("manifest_sha256")==integrity_sha["manifest"]
+          assert integrity.get("onnx_sha256")==integrity_sha["onnx"]
+          assert integrity.get("post_sft_benchmark_sha256")==integrity_sha["post_sft_benchmark"]
           report=json.loads(Path("avaliacao/resultados/generalizacao-independente.json").read_text(encoding="utf-8"))
           neural=report["neural_generalization"]
           manifest_path=root/"manifest.json"
