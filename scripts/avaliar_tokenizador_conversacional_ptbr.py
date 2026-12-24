@@ -6,6 +6,7 @@ import argparse
 import json
 import re
 import statistics
+import unicodedata
 import sys
 from pathlib import Path
 from typing import Any
@@ -17,6 +18,25 @@ if str(REPOSITORY_ROOT) not in sys.path:
 from tokenizador_bpe import ByteBPETokenizer
 
 WORD_PATTERN = re.compile(r"[^\W\d_]+(?:['’][^\W\d_]+)*", re.UNICODE)
+
+def unicode_group(character: str) -> str:
+    """Group Unicode code points for coverage diagnostics; no text is emitted."""
+    category = unicodedata.category(character)
+    if category.startswith("L"):
+        return "letters"
+    if category.startswith("M"):
+        return "combining_marks"
+    if category.startswith("N"):
+        return "numbers"
+    if category.startswith("P"):
+        return "punctuation"
+    if category.startswith("S"):
+        return "symbols"
+    if category.startswith("Z"):
+        return "separators"
+    if category in {"Cc", "Cf", "Cs", "Co", "Cn"}:
+        return "controls_formats_private_or_unassigned"
+    return "other"
 
 
 def audit_tokenizer_holdout(
@@ -48,6 +68,14 @@ def audit_tokenizer_holdout(
     round_trip_failures = 0
     word_piece_counts: list[int] = []
     accented_piece_counts: list[int] = []
+    unicode_profile = {
+        name: {"codepoints": 0, "standalone_token_pieces": 0}
+        for name in (
+            "letters", "combining_marks", "numbers", "punctuation",
+            "symbols", "separators", "controls_formats_private_or_unassigned", "other",
+        )
+    }
+    character_piece_cache: dict[str, int] = {}
 
     for row in rows:
         messages = row.get("messages")
@@ -66,6 +94,12 @@ def audit_tokenizer_holdout(
             if not text:
                 continue
             message_count += 1
+            for character in text:
+                group = unicode_group(character)
+                unicode_profile[group]["codepoints"] += 1
+                if character not in character_piece_cache:
+                    character_piece_cache[character] = len(tokenizer.encode(character, add_eos=False))
+                unicode_profile[group]["standalone_token_pieces"] += character_piece_cache[character]
             raw_bytes = len(text.encode("utf-8"))
             ids = tokenizer.encode(text)
             total_bytes += raw_bytes
@@ -104,6 +138,17 @@ def audit_tokenizer_holdout(
         "accented_words": len(accented_piece_counts),
         "accented_word_mean_tokens": round(statistics.mean(accented_piece_counts), 6) if accented_piece_counts else None,
         "accented_word_single_token_share": round(one_piece_accented / len(accented_piece_counts), 6) if accented_piece_counts else None,
+        "unicode_character_profile": {
+            "method": "Unicode general-category counts; standalone_token_pieces encodes each code point by itself, not a word or semantic measure.",
+            "classes": {
+                name: {
+                    "codepoints": values["codepoints"],
+                    "standalone_token_pieces": values["standalone_token_pieces"],
+                    "mean_pieces_per_codepoint": round(values["standalone_token_pieces"] / values["codepoints"], 6) if values["codepoints"] else None,
+                }
+                for name, values in unicode_profile.items()
+            },
+        },
         "round_trip_failures": round_trip_failures,
         "round_trip_passed": round_trip_failures == 0,
         "used_for_training": False,
