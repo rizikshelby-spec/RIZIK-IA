@@ -55,37 +55,6 @@ function findCurrency(text) {
   return null;
 }
 
-function solvePriceChange(text) {
-  const raw = String(text);
-  const n = normalize(raw);
-  const value = findCurrency(raw);
-  const rateMatch = raw.match(/(\d+(?:[.,]\d+)?)\s*%/);
-  if (value === null || !rateMatch) return null;
-  const rate = parseNumber(rateMatch[1]);
-  if (rate === null || rate < 0 || rate > 100) return null;
-
-  if (/\b(desconto|descontar|reducao|reduzir)\b/.test(n)) {
-    const reduction = value * rate / 100;
-    const finalValue = value - reduction;
-    return answer(
-      "Desconto: " + money(reduction) + " (" + fmt(rate) + "% de " + money(value) + "). " +
-      "Preço final: " + money(finalValue) + ". " +
-      "Cálculo: " + money(value) + " − " + money(reduction) + " = " + money(finalValue) + ".",
-      "calculo_de_desconto"
-    );
-  }
-  if (/\b(aumento|aumentar|reajuste|acrescimo)\b/.test(n)) {
-    const increase = value * rate / 100;
-    const finalValue = value + increase;
-    return answer(
-      "Aumento: " + money(increase) + " (" + fmt(rate) + "% de " + money(value) + "). " +
-      "Novo valor: " + money(finalValue) + ". " +
-      "Cálculo: " + money(value) + " + " + money(increase) + " = " + money(finalValue) + ".",
-      "calculo_de_aumento"
-    );
-  }
-  return null;
-}
 
 function solveGroupedQuantity(text) {
   const raw = String(text);
@@ -134,6 +103,7 @@ function solveGroupedQuantity(text) {
 
 function solveFractionOf(text) {
   const raw = normalize(text);
+  if (!/\b(quanto|calcule|calcular|resolva|resultado|valor)\b/.test(raw)) return null;
   const numeric = raw.match(/\b(\d+)\s*\/\s*(\d+)\s+de\s+(\d+(?:[.,]\d+)?)\b/);
   const words = new Map([
     ["metade", [1,2]], ["um quarto", [1,4]], ["uma quarta parte", [1,4]],
@@ -402,8 +372,8 @@ function solveProgramming(text) {
   if (fn && /\b(dois\s+n[uú]meros|dois\s+valores)\b/i.test(raw) &&
       /\b(soma|somar|multiplic|produto|subtra|diferen[cç]a)\b/i.test(raw)) {
     const n = normalize(raw);
-    const operator = /\b(multiplic|produto)\b/.test(n) ? "*" :
-      /\b(subtra|diferenca)\b/.test(n) ? "-" : "+";
+    const operator = /\b(?:multiplic\w*|produto)\b/.test(n) ? "*" :
+      /\b(?:subtra\w*|diferenca)\b/.test(n) ? "-" : "+";
     const name = fn[1];
     const a = 13, b = 5;
     const expected = operator === "*" ? a * b : operator === "-" ? a - b : a + b;
