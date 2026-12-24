@@ -159,8 +159,9 @@ class PrepareOASSTV2Tests(unittest.TestCase):
             self.assertEqual(report["pretraining_status"], "blocked_same_oasst_source_reserved_for_sft_only")
             self.assertEqual(report["preference_data"]["preference_examples_added"], 0)
             self.assertEqual(report["status"], "prepared_and_validated")
-            self.assertGreaterEqual(report["partition_summary"]["validation"]["conversations"], 10)
-            self.assertGreaterEqual(report["partition_summary"]["test"]["conversations"], 10)
+            self.assertGreaterEqual(report["partition_summary"]["validation"]["conversations"], 26)
+            self.assertGreaterEqual(report["partition_summary"]["test"]["conversations"], 26)
+            self.assertEqual(report["minimum_external_holdout_conversations"], 26)
             self.assertGreaterEqual(report["partition_summary"]["validation"]["families"]["authorship"], 3)
             self.assertGreaterEqual(report["partition_summary"]["test"]["families"]["authorship"], 3)
             self.assertFalse((output / "corpus").exists())
@@ -343,8 +344,8 @@ class PrepareOASSTV2Tests(unittest.TestCase):
             )
             self.assertTrue(report["training_blockers"])
             if report["status"] == "blocked_external_holdout_too_small":
-                self.assertLess(report["partition_summary"]["validation"]["conversations"], 10)
-                self.assertLess(report["partition_summary"]["test"]["conversations"], 10)
+                self.assertLess(report["partition_summary"]["validation"]["conversations"], 26)
+                self.assertLess(report["partition_summary"]["test"]["conversations"], 26)
             self.assertFalse(report["training_started"])
             self.assertFalse(report["sft_started"])
             self.assertTrue((output / "preparacao.json").is_file())
@@ -422,16 +423,16 @@ class PrepareOASSTV2Tests(unittest.TestCase):
             self.assertFalse((output / "sft").exists())
             self.assertFalse((output / "holdout").exists())
 
-    def test_small_external_holdouts_block_sft_before_creating_any_split_files(self):
+    def test_25_conversations_in_a_holdout_block_sft_before_any_split_files(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
             candidate = root / "candidate"
             candidate.mkdir()
-            rows = fixture_rows(23)
+            rows = fixture_rows(80)
             for index, row in enumerate(rows):
                 row["families"] = {
                     "origin": f"origin-{index}",
-                    "authorship": "one-large-author" if index < 15 else f"author-{index}",
+                    "authorship": f"author-{index}",
                     "task": f"task-{index}",
                     "structure": f"structure-{index}",
                 }
@@ -440,20 +441,21 @@ class PrepareOASSTV2Tests(unittest.TestCase):
                 encoding="utf-8"
             )
             (candidate / "conversas.jsonl").write_text(
-                "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows),
+                "".join(json.dumps(row, ensure_ascii=False) + "\\n" for row in rows),
                 encoding="utf-8"
             )
             output = root / "prepared"
-            report = prepare(candidate, output, seed=20261223)
-            self.assertIn(
-                report["status"],
-                {"blocked_insufficient_author_clusters", "blocked_external_holdout_too_small"},
-            )
+            with patch(
+                "scripts.preparar_oasst_v2.split_conversations",
+                return_value=(rows[:28], rows[28:53], rows[53:80]),
+            ):
+                report = prepare(candidate, output, seed=20261223)
+            self.assertEqual(report["status"], "blocked_external_holdout_too_small")
+            self.assertEqual(report["minimum_holdout_conversations"], 26)
+            self.assertEqual(report["partition_summary"]["validation"]["conversations"], 25)
+            self.assertEqual(report["partition_summary"]["test"]["conversations"], 27)
             self.assertTrue(report["training_blockers"])
-            if report["status"] == "blocked_external_holdout_too_small":
-                self.assertGreaterEqual(report["partition_summary"]["train"]["conversations"], 10)
-                self.assertLess(report["partition_summary"]["validation"]["conversations"], 10)
-                self.assertLess(report["partition_summary"]["test"]["conversations"], 10)
+            self.assertTrue(any("mínimo operacional 26" in item for item in report["training_blockers"]))
             self.assertFalse(report["training_started"])
             self.assertFalse(report["sft_started"])
             self.assertTrue((output / "preparacao.json").is_file())
