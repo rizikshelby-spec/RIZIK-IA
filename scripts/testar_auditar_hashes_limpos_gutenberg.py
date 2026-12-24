@@ -38,7 +38,7 @@ class CleanHashesGutenbergTests(unittest.TestCase):
         report=build_clean_hash_report(candidate,clean,imported)
         self.assertEqual(report["status"],"clean_hashes_pinned_pending_human_review")
         self.assertEqual(report["records_count"],5)
-        self.assertEqual(report["review_hash_binding"],"Reviewers must examine the exact NFC-normalized cleaned text identified by clean_text_sha256. The raw/body hashes are provenance links only.")
+        self.assertEqual(report["review_hash_binding"],"Only review_ready records can be reviewed for approval, and reviewers must examine the exact NFC-normalized cleaned text identified by clean_text_sha256. Raw/body hashes are provenance links only.")
         self.assertTrue(all(x["review_hash_binding"]=="clean_text_sha256" for x in report["records"]))
         self.assertTrue(all(x["training_permission"] is False and x["split"] is None for x in report["records"]))
         self.assertEqual({x["family"] for x in report["records"] if x["ebook_id"] in {"30341","28691","29161"}},{"author:joao"})
