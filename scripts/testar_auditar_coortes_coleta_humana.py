@@ -230,5 +230,27 @@ class HumanCohortAuditTests(unittest.TestCase):
         self.assertTrue(any("SHA-256 não corresponde" in x for x in report["blockers"]))
 
 
+    def test_registry_cohort_id_must_match_declared_split(self):
+        registry = make_registry()
+        registry["cohorts"][0]["cohort_id"] = "cohort-validation-999"
+        with tempfile.TemporaryDirectory() as tmp:
+            report = run_audit(Path(tmp), [], [], registry)
+        self.assertTrue(any("não corresponde ao outer_split" in x for x in report["blockers"]))
+
+    def test_every_cohort_must_be_reserved_before_collection(self):
+        registry = make_registry()
+        registry["cohorts"][0]["split_reserved_before_collection"] = False
+        with tempfile.TemporaryDirectory() as tmp:
+            report = run_audit(Path(tmp), [], [], registry)
+        self.assertTrue(any("reservado antes da coleta" in x for x in report["blockers"]))
+
+    def test_registry_rejects_unknown_cohort_status(self):
+        registry = make_registry()
+        registry["cohorts"][0]["status"] = "approved"
+        with tempfile.TemporaryDirectory() as tmp:
+            report = run_audit(Path(tmp), [], [], registry)
+        self.assertTrue(any("status de coorte inválido" in x for x in report["blockers"]))
+
+
 if __name__ == "__main__":
     unittest.main()
