@@ -4,12 +4,31 @@ from scripts.auditar_candidatos_gutenberg_hashes import (
     body_tokens,
     compare_records,
     extract_metadata_and_body,
+    load_discoveries,
     normalize,
     shingles,
 )
 
 
 class GutenbergAuditTests(unittest.TestCase):
+    def test_only_hash_pinned_quarantined_sources_enter_audit(self):
+        record = {
+            "source_id": "PG-12345",
+            "status": "triage_only_hash_pinned_diagnostic_only",
+            "source_sha256": "a" * 64,
+            "body_sha256": "b" * 64,
+            "training_permission": False,
+            "commercial_use_allowed": False,
+            "imported": False,
+            "split": None,
+        }
+        self.assertEqual(load_discoveries({"additional_discoveries_quarantined": [record] * 5})[0], record)
+        with self.assertRaises(ValueError):
+            load_discoveries({"additional_discoveries_not_downloaded": [record] * 5})
+        bad = dict(record, training_permission=True)
+        with self.assertRaises(ValueError):
+            load_discoveries({"additional_discoveries_quarantined": [bad] * 5})
+
     def test_extracts_metadata_body_and_ebook_id(self):
         text = (
             "Title: Obra de Teste\n"
