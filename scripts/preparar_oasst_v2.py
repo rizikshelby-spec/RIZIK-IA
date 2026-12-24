@@ -23,7 +23,7 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 if str(REPOSITORY_ROOT) not in sys.path:
     sys.path.insert(0, str(REPOSITORY_ROOT))
 
-from treinar_conversas import load_conversations, split_conversations
+from treinar_conversas import build_training_provenance, load_conversations, split_conversations
 from validar_corpus import audit_conversation_corpus, validate_conversation_corpus
 from scripts.importar_oasst_ptbr import infer_category
 
@@ -286,15 +286,65 @@ def prepare(
     sources = source_manifest.get("sources")
     if not isinstance(sources, list) or len(sources) < 2:
         raise ValueError("Esperadas fontes OASST1 e OASST2 no manifesto.")
+    source_blockers = []
     for source in sources:
         if source.get("license") != "Apache-2.0":
-            raise ValueError(f"Licença não suportada: {source.get('id')}")
-        if source.get("training_permission") is not True:
-            raise ValueError(f"Fonte sem permissão de treino: {source.get('id')}")
-        if source.get("commercial_use_allowed") is not True:
-            raise ValueError(f"Fonte sem uso comercial: {source.get('id')}")
-        if source.get("legal_reviewed") is not True:
-            raise ValueError(f"Fonte sem revisão de licença: {source.get('id')}")
+            source_blockers.append(
+                f"Licença não suportada para {source.get('id')}: {source.get('license')!r}."
+            )
+
+    # Autorização do proprietário e licença declarada não liberam treinamento
+    # enquanto faltarem as três revisões humanas independentes do arquivo exato.
+    # O bloqueio é registrado como resultado válido do preflight: não se cria
+    # SFT/holdout e a CI pode confirmar a decisão sem alterar permissões.
+    try:
+        build_training_provenance(data_path)
+    except ValueError as exc:
+        source_blockers.append(str(exc))
+
+    if source_blockers:
+        output.mkdir(parents=True, exist_ok=True)
+        input_conversations = sum(
+            1 for line in data_path.read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        )
+        report = {
+            "schema_version": 1,
+            "status": "blocked_source_rights_review_pending",
+            "seed": seed,
+            "base_conversations": input_conversations,
+            "input_conversations": input_conversations,
+            "preference_examples_added_to_candidate": 0,
+            "preference_data": {
+                "preference_pairs_seen": 0,
+                "preference_human_rank_pairs": 0,
+                "preference_examples_added": 0,
+                "preference_examples_deduplicated": 0,
+                "preference_examples_rejected": 0,
+            },
+            "training_blockers": list(dict.fromkeys(source_blockers)),
+            "source_manifest_sha256": hashlib.sha256(
+                source_manifest_path.read_bytes()
+            ).hexdigest(),
+            "base_dataset_sha256": hashlib.sha256(data_path.read_bytes()).hexdigest(),
+            "no_external_holdout_in_training": True,
+            "preference_holdouts_split_with_conversations": False,
+            "pretraining_status": "blocked_same_oasst_source_reserved_for_sft_only",
+            "pretraining_documents": 0,
+            "sft_started": False,
+            "training_started": False,
+            "checkpoints_modified": False,
+            "next_required_action": (
+                "Obter três revisões humanas independentes, distintas e aprovadas "
+                "para cada arquivo-fonte exato, vinculadas ao SHA-256, antes de "
+                "qualquer SFT. Não marcar permissões como true automaticamente."
+            ),
+        }
+        (output / "preparacao.json").write_text(
+            json.dumps(report, ensure_ascii=False, indent=2) + "\\n",
+            encoding="utf-8",
+        )
+        return report
 
     # A base humana e o arquivo de preferências possuem hashes imutáveis.
     # Respostas rank-0 entram como exemplos SFT somente depois de dedupe e
