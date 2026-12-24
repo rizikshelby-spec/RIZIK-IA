@@ -19,11 +19,27 @@ def candidate_metrics(report: dict, manifest: dict, expected_training_run_id: st
     neural = report.get("neural_generalization") or {}
     if report.get("status") != "passed" or neural.get("passed") is not True:
         raise ValueError("Candidato não passou a prova neural completa.")
-    if neural.get("tasks_total") != 23 or not isinstance(neural.get("tasks_passed"), int):
+    tasks = neural.get("tasks")
+    if neural.get("tasks_total") != 23 or not isinstance(tasks, list) or len(tasks) != 23:
         raise ValueError("A prova precisa conter exatamente 23 tarefas.")
-    if neural["tasks_passed"] < 20:
+    passed_count = 0
+    eos_count = 0
+    for index, task in enumerate(tasks):
+        if not isinstance(task, dict) or not all(isinstance(task.get(key), bool)
+                for key in ("passed", "content_passed", "eos_reached")):
+            raise ValueError(f"Métricas booleanas ausentes na tarefa neural {index}.")
+        if task["passed"] is not (task["content_passed"] and task["eos_reached"]):
+            raise ValueError(f"Resultado da tarefa neural {index} diverge de conteúdo/EOS.")
+        passed_count += int(task["passed"])
+        eos_count += int(task["eos_reached"])
+    if neural.get("tasks_passed") != passed_count:
+        raise ValueError("Contagem de tarefas aprovadas diverge dos resultados individuais.")
+    observed_eos_rate = eos_count / 23
+    if not isinstance(neural.get("eos_rate"), (int, float)) or abs(float(neural["eos_rate"]) - observed_eos_rate) > 1e-9:
+        raise ValueError("Taxa EOS declarada diverge dos resultados individuais.")
+    if passed_count < 20:
         raise ValueError("Candidato abaixo do mínimo de 20/23.")
-    if neural.get("eos_rate", 0) < 0.50:
+    if observed_eos_rate < 0.50:
         raise ValueError("Taxa EOS abaixo de 50%.")
     if neural.get("benchmark31_excluded") is not True or report.get("benchmark31_excluded") is not True:
         raise ValueError("A prova neural precisa excluir os 31 casos congelados.")
