@@ -59,4 +59,20 @@ Uma inspeção posterior encontrou que `scripts/diagnosticar_transformer_indepen
 
 Como Byte-BPE pode mesclar bytes através dessas fronteiras, o relatório anterior de 20 tarefas não deve ser tratado como uma comparação plenamente alinhada ao SFT. A função `prompt_ids()` foi corrigida para reproduzir a serialização do treino; um teste com merge BPE que atravessa a fronteira foi adicionado e incluído na CI. O workflow de diagnóstico foi habilitado também para push em `main`, usando o artefato imutável já preservado.
 
-**Aguardando nova execução:** os resultados corrigidos das 20 tarefas ainda não foram medidos. Os resultados independentes de 23 tarefas de turno único usam codificação segmentada e não são invalidados por este achado. Nenhum checkpoint foi alterado e nenhum treinamento foi iniciado.
+**Execução corrigida concluída:** workflow `51623535385` (commit `84a037d2d6908854b46786801b9ed2daeb407719`) executou as 20 tarefas sobre os checkpoints preservados, com a serialização corrigida.
+
+| Métrica | Base preservada | Candidato SFT reprovado |
+|---|---:|---:|
+| Respostas não vazias | 20/20 | 20/20 |
+| Heurística superficial de variedade | 20/20 | 20/20 |
+| EOS alcançado | 0/20 | 0/20 |
+| Marcadores lexicais encontrados | 0/57 | 1/57 |
+| Razão média de tokens únicos | 0,8725 | 0,8820 |
+
+A heurística de variedade não avalia correção semântica. A inspeção das respostas mostrou texto desconexo e sem relação confiável com os pedidos. Portanto, 20/20 respostas não vazias não representam 20 respostas corretas; os marcadores lexicais também são apenas sinais fracos. Essa execução não aprova nenhum checkpoint.
+
+**Reexecução oficial das 23 tarefas:** workflow `51623962046` no commit `7dc760442eae0ca3f5f0e018dd8e396e5749a8dc` concluiu com sucesso operacional e preservou o relatório independente. O runtime determinístico permaneceu 23/23, mas a inferência direta do Transformer permaneceu em **0/23 na base e 0/23 no candidato SFT**. O EOS foi alcançado em 0/23 na base e 2/23 no candidato (8,70%). Os pesos do candidato diferem da base em 53/53 tensores e 2.608.511 valores, mas a pontuação neural não melhorou. O candidato segue não publicado, sem quality gate e sem aprovação humana.
+
+**CI do commit `7dc7604`:** `Validar BACH Generative Core` (`51623962045`), `Validar BACH AI` (`51623962046`) e `pages build and deployment` (`51623960822`) concluíram com sucesso. Os testes do avaliador segmentado e da auditoria de coortes passaram.
+
+Nenhum checkpoint foi alterado e nenhum treinamento foi iniciado durante essas medições. Os 31 casos congelados continuaram excluídos.
