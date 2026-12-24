@@ -8,29 +8,31 @@ O lote presente em `conversas.jsonl` foi gerado por IA. O manifesto em `fontes.j
 
 Não remova esse bloqueio para fazer o treino passar. Substitua o lote por material humano próprio ou por fontes com autorização verificável, registre a origem e faça revisão factual, linguística e de segurança. Só então a equipe pode atualizar o manifesto.
 
-## Fonte conversacional OASST PT-BR (candidato autorizado para SFT)
+## Fonte conversacional OASST PT-BR (quarentena; treinamento bloqueado)
 
 O importador reúne duas exportações humanas do OpenAssistant, fixadas por revisão imutável e SHA-256:
 
 - OASST1: revisão `fdf72ae0827c1cda404aff25b6603abec9e3399b`.
 - OASST2: revisão `2816f8648c217d06f500f6033da32a8d643433c8`.
-- Licença declarada pelas fontes: Apache-2.0, com atribuição e avisos preservados.
+- Licença declarada pelas fontes: Apache-2.0, sujeita às condições de atribuição e avisos.
 
-O pacote candidato produzido em 21/12/2026 contém 411 caminhos de conversa e 1.038 mensagens elegíveis, após filtros de idioma pt-BR, revisão positiva, exclusão, conteúdo sintético, moderação, integridade e dados de contato. IDs individuais de usuários não são exportados. Três e-mails foram redigidos.
+A execução mais recente de importação registrada nesta documentação é o workflow GitHub Actions `51627249839`, no commit `3cc8c544b89d9065e525461fd7ef79d8f2f3cf99`. O artefato agregado contém 411 caminhos de conversa elegíveis, 1.038 mensagens elegíveis e 779 pares de preferência humana. Os pares de preferência permanecem separados e não são, por si só, conversas SFT.
 
-O mesmo pacote contém 779 pares de preferência humana, derivados de respostas irmãs com rank explícito; os pares correspondem a 538 perguntas únicas. Na preparação do SFT, entram somente os textos `chosen` com rank 0, depois da deduplicação contra conversas existentes. A resposta `rejected` serve apenas para auditoria da preferência e nunca é copiada para o dataset de treino. Uma análise offline preliminar identificou 146 pares pergunta/resposta potencialmente novos depois da deduplicação; o total definitivo deve ser recalculado pelo preparador e registrado com SHA-256.
+**Estado efetivo de autorização: BLOQUEADO.** O manifesto produzido nessa execução registra `training_permission: false`, `commercial_use_allowed: false`, `legal_reviewed: false` e `independent_reviews_complete: false`. A licença Apache-2.0 identificada e a autorização do proprietário não substituem as três revisões independentes obrigatórias para cada arquivo de origem exato.
 
-A preparação cria clusters opacos usando os autores das mensagens `assistant` que serão alvos supervisionados. O mesmo autor de respostas não pode aparecer em mais de um split. Autores de mensagens `prompter` não formam a identidade do split: essas mensagens são apenas contexto de entrada, e incluí-las no grafo conectava artificialmente quase todas as árvores. Os IDs originais ficam apenas em memória e não aparecem no JSONL exportado. Conversas e preferências são reunidas antes da divisão treino/validação/teste; origem, autoria das respostas, tarefa e estrutura permanecem disjuntas.
+O relatório `preparacao.json` registra seis bloqueadores pendentes: revisão independente de conteúdo, revisão independente de direitos e revisão comercial para OASST1 e OASST2. São necessárias três revisões humanas independentes por fonte, vinculadas ao SHA-256 exato. Até a conclusão e aprovação dessas revisões, o corpus permanece em quarentena.
 
-O lote OASST fica reservado ao SFT. Não deve ser reutilizado como pré-treinamento, nem misturado a material sintético.
+A execução `51627249839` confirmou explicitamente:
 
-O manifesto desse pacote registra `training_permission: true`, `commercial_use_allowed: true` e `legal_reviewed: true`, com autorização explícita do proprietário em 21/12/2026 para as duas revisões fixadas. A licença Apache-2.0 e as condições de atribuição/aviso foram verificadas para esse escopo. Esse registro é a revisão interna do projeto, não um parecer jurídico independente; não deve ser estendido a outras revisões ou fontes automaticamente.
+- `training_started: false`;
+- `sft_started: false`;
+- `sft_artifacts_created: false`;
+- `holdout_artifacts_created: false`;
+- `checkpoints_modified: false`.
 
-O artefato `bach-openassistant-ptbr-candidate` foi salvo na execução do GitHub Actions `50837345500`. O workflow de SFT deve consumir esse artefato existente, não rebaixar os datasets nem reexecutar a importação. O preparador gera divisões separadas por pergunta, árvore, autoria, tarefa e estrutura; só a partição de treino alimenta o SFT, com validação e teste externos preservados.
+A importação bem-sucedida comprova apenas a extração e a preparação do candidato em quarentena. Não significa autorização de treinamento, aprovação comercial, aprovação jurídica independente ou liberação para SFT. Não consumir o artefato no treinamento enquanto os bloqueadores permanecerem.
 
-**Limite de qualidade:** 411 caminhos ainda formam um corpus relativamente pequeno para um modelo geral. Ele é um primeiro conjunto humano de SFT, não evidência de que o modelo já domina português, raciocínio, fatos ou código. O checkpoint só pode ser promovido após benchmark independente, inspeção das respostas e validação técnica.
-
-O lote legado em `conversas.jsonl` continua bloqueado porque foi gerado por IA. Não misture esse arquivo ao candidato OASST. A importação Dataseek de pré-treinamento continua em quarentena, sem permissão de treino até concluir a revisão individual de direitos e amostras.
+O lote legado em `conversas.jsonl` continua bloqueado porque foi gerado por IA. Não misture esse arquivo ao candidato OASST. A importação Dataseek de pré-treinamento também continua em quarentena, sem permissão de treino até concluir a revisão individual de direitos e amostras.
 
 Veja a comparação de fontes, licenças e limitações em CATALOGO_FONTES_PUBLICAS.md.
 
