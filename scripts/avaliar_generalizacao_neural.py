@@ -208,6 +208,8 @@ def main():
         "base_tasks_passed":base_result["tasks_passed"],"candidate_tasks_passed":sft_result["tasks_passed"],
         "delta_tasks_passed":sft_result["tasks_passed"]-base_result["tasks_passed"],
         "base_eos_rate":base_result["eos_rate"],"candidate_eos_rate":sft_result["eos_rate"]}
+    report["training_started"]=False
+    report["weights_modified"]=False
     report["publication_approved"]=False
     report["status"]="passed" if runtime_ok and neural_pass else "blocked_neural_generalization"
     report.setdefault("limitations",[]).extend([
