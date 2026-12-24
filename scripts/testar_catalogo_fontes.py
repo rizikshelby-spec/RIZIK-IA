@@ -91,6 +91,9 @@ class TestCatalogoFontes(unittest.TestCase):
         self.assertTrue(source["purchase_requires_owner_approval"])
         self.assertIn("português", source["reported_scope"].casefold())
         self.assertIn("pt-BR", source["acceptance_rule"])
+        self.assertIn("sentences_detailed", source["acceptance_rule"])
+        self.assertIn("sentences_base", source["acceptance_rule"])
+        self.assertIn("base=0", source["acceptance_rule"])
         self.assertIn("SHA-256", source["acceptance_rule"])
 
 
@@ -172,13 +175,13 @@ class TestCatalogoFontes(unittest.TestCase):
     def test_tatoeba_sentence_level_license_remains_quarantined(self):
         data = json.loads(CATALOG.read_text(encoding="utf-8"))
         source = next(x for x in data["candidates"] if x["id"] == "TATOEBA-PT-LEXICAL-SENTENCES")
-        self.assertEqual(source["license_default"], "CC-BY-2.0-France for text; verify individual sentence license")
+        self.assertIn("CC0-1.0", source["license_default"])
         self.assertNotEqual(source["status"], "approved")
         self.assertFalse(source["training_permission"])
         self.assertFalse(source["commercial_use_allowed"])
         self.assertFalse(source["legal_reviewed"])
         self.assertFalse(source["checkpoint_distribution_permission"])
-        self.assertIn("atribuição", source["license_claim"].casefold())
+        self.assertIn("sentences_CC0", source["license_claim"])
         self.assertIn("pt-BR", source["acceptance_rule"])
         self.assertIn("user/assistant", source["acceptance_rule"])
         self.assertIn("SHA-256", source["acceptance_rule"])
