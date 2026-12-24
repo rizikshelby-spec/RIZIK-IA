@@ -185,6 +185,8 @@ def audit_collection(
     prompt_authors_by_cohort: dict[str, set[str]] = defaultdict(set)
     prompt_counts_by_cohort: dict[str, Counter[str]] = defaultdict(Counter)
     category_counts_by_cohort: dict[str, Counter[str]] = defaultdict(Counter)
+    task_families_by_cohort: dict[str, set[str]] = defaultdict(set)
+    structure_families_by_cohort: dict[str, set[str]] = defaultdict(set)
     conversation_counts_by_cohort: Counter[str] = Counter()
     pending_consents = 0
     approved_consents = 0
@@ -297,6 +299,10 @@ def audit_collection(
                 blockers.append(f"{conversation_id}: task family precisa estar no namespace exclusivo da coorte.")
             if not isinstance(families.get("structure"), str) or not families["structure"].startswith(structure_prefix) or not structure_prefix:
                 blockers.append(f"{conversation_id}: structure family precisa estar no namespace exclusivo da coorte.")
+            else:
+                structure_families_by_cohort[cohort_id].add(families["structure"])
+            if isinstance(families.get("task"), str) and families["task"].startswith(task_prefix) and task_prefix:
+                task_families_by_cohort[cohort_id].add(families["task"])
 
         expected_hash = str(record.get("content_sha256", "")).casefold()
         actual_hash = _canonical_messages_hash(row["messages"])
@@ -356,6 +362,10 @@ def audit_collection(
         "unique_prompt_authors_observed": len(contributor_cohort) - len(assistant_author_by_cohort),
         "unique_contributors_observed": len(contributor_cohort),
         "categories_expected_per_cohort": len(category_set),
+        "unique_task_families_observed": sum(len(values) for values in task_families_by_cohort.values()),
+        "unique_structure_families_observed": sum(len(values) for values in structure_families_by_cohort.values()),
+        "cohorts_with_task_family_diversity": sum(bool(values) for values in task_families_by_cohort.values()),
+        "cohorts_with_structure_family_diversity": sum(bool(values) for values in structure_families_by_cohort.values()),
         "strict_complete_requested": strict_complete,
         "all_consents_approved_required": require_approved,
     }
