@@ -193,6 +193,7 @@ def audit_collection(
 
     category_set = set(plan.get("categories", []))
     seen_message_text: dict[tuple[str, str], tuple[str, str]] = {}
+    seen_conversation_hashes: dict[str, tuple[str, str]] = {}
     for row in conversations:
         conversation_id = str(row.get("conversation_id", "")).strip()
         cohort_id = str(row.get("cohort_id", "")).strip()
@@ -211,6 +212,22 @@ def audit_collection(
         if message_error:
             blockers.append(f"{conversation_id}: {message_error}")
             continue
+
+        normalized_sequence = [
+            {"role": message["role"], "content": _normalize_message_for_duplicate_check(message["content"])}
+            for message in row["messages"]
+        ]
+        normalized_payload = json.dumps(normalized_sequence, ensure_ascii=False, separators=(",", ":"))
+        normalized_hash = hashlib.sha256(normalized_payload.encode("utf-8")).hexdigest()
+        previous_conversation = seen_conversation_hashes.setdefault(
+            normalized_hash, (conversation_id, outer_split)
+        )
+        if previous_conversation[0] != conversation_id:
+            blockers.append(
+                f"{conversation_id}: conversa completa normalizada duplicada "
+                f"({previous_conversation[0]} em {previous_conversation[1]} e "
+                f"{conversation_id} em {outer_split}); quarentena e revisão humana obrigatórias."
+            )
 
         for message in row["messages"]:
             role = message["role"]
@@ -295,10 +312,20 @@ def audit_collection(
             namespace = cohort.get("families_namespace", {})
             task_prefix = str(namespace.get("task", ""))
             structure_prefix = str(namespace.get("structure", ""))
-            if not isinstance(families.get("task"), str) or not families["task"].startswith(task_prefix) or not task_prefix:
-                blockers.append(f"{conversation_id}: task family precisa estar no namespace exclusivo da coorte.")
-            if not isinstance(families.get("structure"), str) or not families["structure"].startswith(structure_prefix) or not structure_prefix:
-                blockers.append(f"{conversation_id}: structure family precisa estar no namespace exclusivo da coorte.")
+            if (
+                not isinstance(families.get("task"), str)
+                or not task_prefix
+                or not families["task"].startswith(task_prefix)
+                or not families["task"][len(task_prefix):].strip()
+            ):
+                blockers.append(f"{conversation_id}: task family precisa ter ID não vazio no namespace exclusivo da coorte.")
+            if (
+                not isinstance(families.get("structure"), str)
+                or not structure_prefix
+                or not families["structure"].startswith(structure_prefix)
+                or not families["structure"][len(structure_prefix):].strip()
+            ):
+                blockers.append(f"{conversation_id}: structure family precisa ter ID não vazio no namespace exclusivo da coorte.")
             else:
                 structure_families_by_cohort[cohort_id].add(families["structure"])
             if isinstance(families.get("task"), str) and families["task"].startswith(task_prefix) and task_prefix:
