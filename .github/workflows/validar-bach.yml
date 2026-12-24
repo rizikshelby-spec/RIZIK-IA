@@ -6,6 +6,12 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      training_run_id:
+        description: "Run ID do workflow manual de SFT bem-sucedido na main"
+        required: false
+        default: ""
+        type: string
 
 concurrency:
   group: bach-validation-${{ github.ref }}
@@ -92,14 +98,28 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple -r requirements-motor.txt
 
-      - name: Baixar pacote experimental preservado para inferência somente leitura
-        uses: actions/download-artifact@v4
-        with:
-          name: bachgpt-v2-oasst-candidate
-          repository: ${{ github.repository }}
-          run-id: 50815117936
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          path: artifacts/preserved-neural-candidate
+      - name: Baixar candidato SFT selecionado ou candidato histórico bloqueado
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TRAINING_RUN_ID: ${{ inputs.training_run_id || '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf artifacts/preserved-neural-candidate
+          mkdir -p artifacts/preserved-neural-candidate
+          if [[ -n "$TRAINING_RUN_ID" ]]; then
+            run_json="$(gh run view "$TRAINING_RUN_ID" --repo "$GITHUB_REPOSITORY" --json workflowName,status,conclusion,event,headBranch)"
+            echo "$run_json" | jq -e '.workflowName == "Treinar conversação própria da BACH" and .status == "completed" and .conclusion == "success" and .event == "workflow_dispatch" and .headBranch == "main"' >/dev/null
+            gh run download "$TRAINING_RUN_ID" --repo "$GITHUB_REPOSITORY" --name bach-chat-sft-candidate --dir artifacts/preserved-neural-candidate
+            test -s artifacts/preserved-neural-candidate/bach-chat/integrity.json
+            test -s artifacts/preserved-neural-candidate/bach-core/bach_core.pt
+            python scripts/validar_evidencia_neural_sft.py --candidate-dir artifacts/preserved-neural-candidate/bach-chat
+          else
+            gh run download 50815117936 --repo "$GITHUB_REPOSITORY" --name bachgpt-v2-oasst-candidate --dir artifacts/preserved-neural-candidate
+          fi
+          test -s artifacts/preserved-neural-candidate/bach-core/bach_core.pt
+          test -s artifacts/preserved-neural-candidate/bach-chat/bach_core.pt
+
 
       - name: Testar critérios das 23 tarefas neurais independentes
         run: |
