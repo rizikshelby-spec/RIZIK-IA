@@ -76,7 +76,7 @@ class PrepareBachGutenbergTests(unittest.TestCase):
             self.registry[f"gutenberg-{work['ebook_id']}"],
             self.manifest["evidence"],
         )
-        self.assertEqual(source["review_status"], "independent_review_pending_until_all_three_roles_approved")
+        self.assertEqual(source["review_status"], "owner_confirmed_item_level_rights_review")
         self.assertEqual(source["content_review"]["document_sha256"], "")
         self.assertEqual(source["independent_rights_review"]["document_sha256"], "")
         self.assertEqual(source["commercial_review"]["document_sha256"], "")
