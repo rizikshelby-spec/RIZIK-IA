@@ -54,6 +54,19 @@ assert.ok(sft.indexOf("Vincular prova neural ao checkpoint, tokenizer e manifest
 assert.match(sft, /model_onnx_sha256/,
   "o ONNX precisa corresponder ao checkpoint avaliado");
 
+const experimentalActivation = read("ativar-bachgpt-v2-experimental.yml");
+const activationTriggers = triggerBlock(experimentalActivation);
+assert.match(activationTriggers, /workflow_dispatch:/,
+  "a ativação experimental precisa ser manual");
+assert.doesNotMatch(activationTriggers, /^\\s+(?:push|pull_request|workflow_run):/m,
+  "a ativação experimental não pode ser disparada por push");
+assert.match(experimentalActivation, /AUTORIZO ATIVAR BACHGPT V2 COMO NÚCLEO EXPERIMENTAL/,
+  "a ativação experimental precisa de autorização humana explícita");
+assert.match(experimentalActivation, /"production_approved":False/,
+  "a ativação experimental não pode aprovar produção");
+assert.match(experimentalActivation, /"public_chat_model_published":False/,
+  "a ativação experimental não pode publicar o chat conversacional");
+
 const ia1 = read("avaliar-bach-ia1-31-e2e.yml");
 assertManualOnly("E2E IA 1", ia1, false);
 assert.ok(ia1.indexOf("Validar evidência neural independente antes dos 31 casos") <
