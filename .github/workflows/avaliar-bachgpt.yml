@@ -48,6 +48,11 @@ jobs:
           echo "$run_json" | jq -e '.workflowName == "Validar BACH AI" and .status == "completed" and .conclusion == "success" and .headBranch == "main" and (.event == "push" or .event == "workflow_dispatch")' >/dev/null
           expected_commit_sha="$(echo "$run_json" | jq -r '.headSha')"
           [[ "$expected_commit_sha" =~ ^[0-9a-f]{40}$ ]]
+          current_commit="$(git rev-parse HEAD)"
+          [[ "$current_commit" == "$expected_commit_sha" ]] || {
+            echo "::error::A main mudou desde a prova neural; gere um novo relatório na main atual."
+            exit 1
+          }
           mkdir -p /tmp/bach-generalization avaliacao/resultados
           gh run download "$GENERALIZATION_RUN_ID" --repo "$GITHUB_REPOSITORY" --name bach-independent-generalization-report --dir /tmp/bach-generalization
           test -s /tmp/bach-generalization/generalizacao-independente.json
@@ -68,6 +73,11 @@ jobs:
           training_json="$(gh run view "$TRAINING_RUN_ID" --repo "$GITHUB_REPOSITORY" --json workflowName,status,conclusion,event,headSha,headBranch)"
           echo "$training_json"
           echo "$training_json" | jq -e '.workflowName == "Treinar conversação própria da BACH" and .status == "completed" and .conclusion == "success" and .headBranch == "main" and .event == "workflow_dispatch"' >/dev/null
+          training_commit_sha="$(echo "$training_json" | jq -r '.headSha')"
+          [[ "$training_commit_sha" == "$current_commit" ]] || {
+            echo "::error::O SFT informado não foi produzido pelo mesmo commit da prova neural."
+            exit 1
+          }
           gh run download "$TRAINING_RUN_ID" --repo "$GITHUB_REPOSITORY" --name bach-chat-sft-candidate --dir artifacts/model
           test -s artifacts/model/bach_core.pt
           test -s artifacts/model/tokenizer.json
