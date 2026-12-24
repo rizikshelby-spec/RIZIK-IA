@@ -22,7 +22,8 @@ def fixtures(block_two=False):
             "source_ebook_id":ebook_id,"download_url":f"https://www.gutenberg.org/cache/epub/{ebook_id}/pg{ebook_id}.txt",
             "source_sha256":f"{int(ebook_id):064x}","clean_sha256":f"{int(ebook_id)+2:064x}",
             "raw_bytes":100000,"clean_characters":80000,"letter_characters":60000,
-            "figure_markers_removed":2,"training_permission":False,"commercial_use_allowed":False,
+            "figure_markers_removed":2,"gutenberg_end_credit_lines_removed":1,
+            "training_permission":False,"commercial_use_allowed":False,
             "checkpoint_distribution_permission":False,"legal_reviewed":False,
         })
         documents.append({"source_id":f"GUTENBERG-CANDIDATE-{ebook_id}","sha256":f"{int(ebook_id)+2:064x}","split":"unassigned_quarantine","family":"author:joao" if ebook_id in {"30341","28691","29161"} else f"work:{ebook_id}"})
