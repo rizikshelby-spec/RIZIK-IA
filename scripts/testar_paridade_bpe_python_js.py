@@ -39,17 +39,17 @@ class PythonJavaScriptBPEParityTests(unittest.TestCase):
 
         # The first merge is deliberately newline + 'p'. It makes a joined
         # marker/body string tokenize differently from the SFT's separate segments.
-        tokenizer = ByteBPETokenizer.train(["\\np" * 40], vocab_size=300)
+        tokenizer = ByteBPETokenizer.train(["\np" * 40], vocab_size=300)
         self.assertIn((10, 112), tokenizer.merges)
 
         texts = [
             "ação, coração, inteligência e português brasileiro.",
             "não está; crianças; programação; informação.",
             "🙂 emoji, acentos e caracteres UTF-8.",
-            "linha\\tcom espaços  repetidos\\ne tabulação.",
-            "\\x00byte nulo\\x7f",
+            "linha\tcom espaços  repetidos\ne tabulação.",
+            "\x00byte nulo\x7f",
         ]
-        segments = ["Usuário:\\n", "pergunta sobre programação\\n", "BACH:\\n"]
+        segments = ["Usuário:\n", "pergunta sobre programação\n", "BACH:\n"]
 
         tokenizer_payload = {
             "type": tokenizer.format_type,
