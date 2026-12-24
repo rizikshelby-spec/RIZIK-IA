@@ -454,7 +454,7 @@ class ConversationalTrainingTests(unittest.TestCase):
             root=Path(td)
             data=root/"conversas.jsonl"
             sources=root/"fontes.json"
-            data.write_text(json.dumps({"source_id":"S1","user":"Pergunta","assistant":"Resposta"})+"\\n",encoding="utf-8")
+            data.write_text(json.dumps({"source_id":"S1","user":"Pergunta","assistant":"Resposta"})+"\n",encoding="utf-8")
             sources.write_text(json.dumps({
                 "schema_version":1,
                 "sources":[{
@@ -473,7 +473,7 @@ class ConversationalTrainingTests(unittest.TestCase):
             root=Path(td)
             data=root/"conversas.jsonl"
             sources=root/"fontes.json"
-            data.write_text(json.dumps({"source_id":"S1","user":"Pergunta","assistant":"Resposta"})+"\\n",encoding="utf-8")
+            data.write_text(json.dumps({"source_id":"S1","user":"Pergunta","assistant":"Resposta"})+"\n",encoding="utf-8")
             digest=hashlib.sha256(b"source-document-v1").hexdigest()
             wrong="0"*64
             source={
@@ -509,7 +509,7 @@ class ConversationalTrainingTests(unittest.TestCase):
             root=Path(td)
             data=root/"conversas.jsonl"
             sources=root/"fontes.json"
-            data.write_text(json.dumps({"source_id":"S1","user":"Pergunta","assistant":"Resposta"})+"\\n",encoding="utf-8")
+            data.write_text(json.dumps({"source_id":"S1","user":"Pergunta","assistant":"Resposta"})+"\n",encoding="utf-8")
             digest=hashlib.sha256(b"source-document-v1").hexdigest()
             source={
                 "id":"S1","title":"Fonte","author":"Equipe","license":"Original-Author",

@@ -71,64 +71,54 @@ jobs:
         run: |
           python -m pip install --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple -r requirements-motor.txt
 
-      - name: Preparar SFT humano, famílias independentes e holdouts
+      - name: Registrar bloqueio de preparação até revisão humana independente
         run: |
           set -euo pipefail
           python -m py_compile scripts/preparar_oasst_v2.py treinar_conversas.py validar_corpus.py
-          python scripts/preparar_oasst_v2.py \
-            --candidate-dir corpus_conversas/candidatos/openassistant_ptbr \
-            --output-dir artifacts/oasst-v2-training-candidate \
-            --seed 20261223
           python - <<'PY'
           import json
           from pathlib import Path
+          candidate=Path("corpus_conversas/candidatos/openassistant_ptbr")
+          manifest=json.loads((candidate/"fontes.json").read_text(encoding="utf-8"))
+          import_report=json.loads((candidate/"relatorio_importacao.json").read_text(encoding="utf-8"))
+          assert manifest["status"]=="pending_three_independent_reviews"
+          assert manifest["training_permission"] is False
+          assert manifest["commercial_use_allowed"] is False
+          assert manifest["legal_reviewed"] is False
+          assert manifest["independent_reviews_complete"] is False
+          assert import_report["training_permission"] is False
+          assert import_report["commercial_use_allowed"] is False
+          assert import_report["legal_reviewed"] is False
+          blockers=[]
+          for source in manifest["sources"]:
+              assert source["reviewed_document_sha256"]==source["dataset_file_sha256"]
+              for role in ("content_review","independent_rights_review","commercial_review"):
+                  review=source[role]
+                  assert review["decision"]=="pending"
+                  assert review["document_sha256"]==source["dataset_file_sha256"]
+                  assert review["reviewer_pseudonym"]==""
+                  blockers.append(f"{source['id']}: revisão independente {role} pendente.")
           root=Path("artifacts/oasst-v2-training-candidate")
-          report=json.loads((root/"preparacao.json").read_text(encoding="utf-8"))
-          if report["status"].startswith("blocked_"):
-              assert report["training_started"] is False
-              assert report["sft_started"] is False
-              assert report["no_external_holdout_in_training"] is True
-              assert report["training_blockers"]
-              assert not (root/"sft").exists()
-              assert not (root/"holdout").exists()
-              print(json.dumps({
-                  "status":report["status"],
-                  "input_conversations":report["input_conversations"],
-                  "preference_data":report.get("preference_data",{}),
-                  "independent_family_counts":report.get("independent_family_counts",{}),
-                  "partition_summary":report.get("partition_summary",{}),
-                  "training_blockers":report["training_blockers"],
-                  "training_started":False,
-                  "decision":"blocked_without_creating_sft_or_holdouts"
-              },ensure_ascii=False,indent=2))
-              raise SystemExit(0)
-          assert report["status"]=="prepared_and_validated"
-          train=[json.loads(line) for line in (root/"sft/conversas.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
-          val=[json.loads(line) for line in (root/"holdout/validation.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
-          test=[json.loads(line) for line in (root/"holdout/test.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
-          assert report["preference_data"]["preference_examples_added"]>=100
-          assert report["input_conversations"]==len(train)+len(val)+len(test)
-          assert report["no_external_holdout_in_training"] is True
-          assert report["training_started"] is False
-          for field in ("origin","authorship","task","structure"):
-              groups=[{row["families"][field] for row in part} for part in (train,val,test)]
-              assert groups[0].isdisjoint(groups[1]),field
-              assert groups[0].isdisjoint(groups[2]),field
-              assert groups[1].isdisjoint(groups[2]),field
-          preference_rows=[row for row in train if row.get("training_signal")=="human_rank_0"]
-          assert len(preference_rows)>=100
-          assert all(len(row.get("source_record_ids",[]))==2 for row in preference_rows)
-          assert all(row["source_record_ids"][0] and row["source_record_ids"][1] for row in preference_rows)
-          assert all(row.get("families",{}).get("authorship") for row in train)
-          print(json.dumps({
-              "status":report["status"],
-              "input_conversations":report["input_conversations"],
-              "preference_data":report["preference_data"],
-              "train":len(train),"validation":len(val),"test":len(test),
-              "categories_train":report["categories_train"],
-              "split_families_disjoint":True,
-              "training_started":False
-          },ensure_ascii=False,indent=2))
+          root.mkdir(parents=True,exist_ok=True)
+          report={
+              "schema_version":1,
+              "status":"blocked_pending_independent_reviews",
+              "base_conversations":import_report["eligible_conversation_paths"],
+              "human_preference_pairs":import_report["human_preference_pairs"],
+              "training_blockers":blockers,
+              "training_started":False,
+              "sft_started":False,
+              "no_external_holdout_in_training":True,
+              "sft_artifacts_created":False,
+              "holdout_artifacts_created":False,
+              "checkpoints_modified":False,
+              "source_manifest_sha256":import_report["source_manifest_sha256"],
+              "next_required_action":"Obter três revisões humanas independentes por fonte, vinculadas ao SHA-256 exato, antes de gerar SFT ou holdouts."
+          }
+          (root/"preparacao.json").write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+          assert not (root/"sft").exists()
+          assert not (root/"holdout").exists()
+          print(json.dumps(report,ensure_ascii=False,indent=2))
           PY
 
       - name: Mostrar resumo agregado sem expor dados de usuários

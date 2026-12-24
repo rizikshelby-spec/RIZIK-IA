@@ -38,6 +38,60 @@ def fixture_rows(count=60):
     return rows
 
 
+def approved_source_manifest_for_test():
+    """Fixture sintético de teste; nunca usado pela importação real."""
+    manifest = approved_source_manifest_for_test()
+    for index, source in enumerate(manifest["sources"], 1):
+        digest = source["dataset_file_sha256"]
+        source["training_permission"] = True
+        source["commercial_use_allowed"] = True
+        source["legal_reviewed"] = True
+        source["review_status"] = "approved_test_fixture_only"
+        source["reviewed_document_sha256"] = digest
+        source["content_review"] = {
+            "reviewer_pseudonym": f"test-content-{index}",
+            "decision": "approved",
+            "review_date": "2026-12-23",
+            "evidence_ref": f"test-content-evidence-{index}",
+            "independent_from_project_owner": True,
+            "document_sha256": digest,
+            "edition_integrity_verified": True,
+            "third_party_materials_reviewed": True,
+            "privacy_reviewed": True,
+        }
+        source["independent_rights_review"] = {
+            "reviewer_pseudonym": f"test-rights-{index}",
+            "decision": "approved",
+            "review_date": "2026-12-23",
+            "evidence_ref": f"test-rights-evidence-{index}",
+            "independent_from_project_owner": True,
+            "document_sha256": digest,
+            "jurisdiction_brazil": True,
+            "rights_verified": True,
+            "training_permitted": True,
+            "adaptation_permitted": True,
+        }
+        source["commercial_review"] = {
+            "reviewer_pseudonym": f"test-commercial-{index}",
+            "decision": "approved",
+            "review_date": "2026-12-23",
+            "evidence_ref": f"test-commercial-evidence-{index}",
+            "independent_from_project_owner": True,
+            "document_sha256": digest,
+            "model_training_permitted": True,
+            "commercial_use_permitted": True,
+            "checkpoint_distribution_permitted": True,
+        }
+    manifest.update({
+        "status": "approved_test_fixture_only",
+        "training_permission": True,
+        "commercial_use_allowed": True,
+        "legal_reviewed": True,
+        "independent_reviews_complete": True,
+    })
+    return manifest
+
+
 class PrepareOASSTV2Tests(unittest.TestCase):
     def test_cli_resolves_project_modules_when_run_as_script(self):
         script = Path(__file__).resolve().with_name("preparar_oasst_v2.py")
@@ -58,7 +112,7 @@ class PrepareOASSTV2Tests(unittest.TestCase):
             candidate = root / "candidate"
             candidate.mkdir()
             (candidate / "fontes.json").write_text(
-                json.dumps(make_source_manifest(), ensure_ascii=False),
+                json.dumps(approved_source_manifest_for_test(), ensure_ascii=False),
                 encoding="utf-8"
             )
             (candidate / "conversas.jsonl").write_text(
@@ -116,7 +170,7 @@ class PrepareOASSTV2Tests(unittest.TestCase):
             candidate=Path(td)/"candidate"
             candidate.mkdir()
             conversations=fixture_rows(30)
-            candidate_manifest=make_source_manifest()
+            candidate_manifest=approved_source_manifest_for_test()
             data_path=candidate/"conversas.jsonl"
             manifest_path=candidate/"fontes.json"
             preferences_path=candidate/"preferencias.jsonl"
@@ -204,7 +258,7 @@ class PrepareOASSTV2Tests(unittest.TestCase):
             for row in rows:
                 row["families"]["authorship"] = "one-assistant-author"
             (candidate / "fontes.json").write_text(
-                json.dumps(make_source_manifest(), ensure_ascii=False),
+                json.dumps(approved_source_manifest_for_test(), ensure_ascii=False),
                 encoding="utf-8"
             )
             (candidate / "conversas.jsonl").write_text(
@@ -236,7 +290,7 @@ class PrepareOASSTV2Tests(unittest.TestCase):
                     "structure": f"structure-{index}",
                 }
             (candidate / "fontes.json").write_text(
-                json.dumps(make_source_manifest(), ensure_ascii=False),
+                json.dumps(approved_source_manifest_for_test(), ensure_ascii=False),
                 encoding="utf-8"
             )
             (candidate / "conversas.jsonl").write_text(
@@ -274,7 +328,7 @@ class PrepareOASSTV2Tests(unittest.TestCase):
                     "structure": f"structure-{family}",
                 }
             (candidate / "fontes.json").write_text(
-                json.dumps(make_source_manifest(), ensure_ascii=False),
+                json.dumps(approved_source_manifest_for_test(), ensure_ascii=False),
                 encoding="utf-8"
             )
             (candidate / "conversas.jsonl").write_text(
@@ -317,7 +371,7 @@ class PrepareOASSTV2Tests(unittest.TestCase):
                     "structure": f"structure-{index}",
                 }
             (candidate / "fontes.json").write_text(
-                json.dumps(make_source_manifest(), ensure_ascii=False),
+                json.dumps(approved_source_manifest_for_test(), ensure_ascii=False),
                 encoding="utf-8"
             )
             (candidate / "conversas.jsonl").write_text(
@@ -350,7 +404,7 @@ class PrepareOASSTV2Tests(unittest.TestCase):
             for index, row in enumerate(rows):
                 row["families"]["authorship"] = f"openassistant:unselected-tree:{index}"
             (candidate / "fontes.json").write_text(
-                json.dumps(make_source_manifest(), ensure_ascii=False),
+                json.dumps(approved_source_manifest_for_test(), ensure_ascii=False),
                 encoding="utf-8"
             )
             (candidate / "conversas.jsonl").write_text(
@@ -382,7 +436,7 @@ class PrepareOASSTV2Tests(unittest.TestCase):
                     "structure": f"structure-{index}",
                 }
             (candidate / "fontes.json").write_text(
-                json.dumps(make_source_manifest(), ensure_ascii=False),
+                json.dumps(approved_source_manifest_for_test(), ensure_ascii=False),
                 encoding="utf-8"
             )
             (candidate / "conversas.jsonl").write_text(
@@ -411,7 +465,7 @@ class PrepareOASSTV2Tests(unittest.TestCase):
             root = Path(td)
             candidate = root / "candidate"
             candidate.mkdir()
-            manifest = make_source_manifest()
+            manifest = approved_source_manifest_for_test()
             manifest["sources"][0]["training_permission"] = False
             (candidate / "fontes.json").write_text(json.dumps(manifest), encoding="utf-8")
             (candidate / "conversas.jsonl").write_text(
