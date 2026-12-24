@@ -489,7 +489,7 @@ console.log('BPE JS/Python compatível');"""
 
         # Merge proposital entre o newline do marcador e a primeira letra do
         # corpo: codificar tudo junto gera IDs diferentes dos vistos no SFT.
-        tokens = [bytes([i]) for i in range(256)] + [b"\\np"]
+        tokens = [bytes([i]) for i in range(256)] + [b"\np"]
         tok = ByteBPETokenizer(tokens, [(10, 112)])
         task = (
             "unit-continuity",
@@ -501,21 +501,21 @@ console.log('BPE JS/Python compatível');"""
 
         actual = prompt_ids(task, tok, 256)
         expected = (
-            tok.encode("Usuário:\\n")
-            + tok.encode("anterior\\n")
-            + tok.encode("BACH:\\n")
-            + tok.encode("resposta\\n")
+            tok.encode("Usuário:\n")
+            + tok.encode("anterior\n")
+            + tok.encode("BACH:\n")
+            + tok.encode("resposta\n")
             + [tok.eos_token_id]
-            + tok.encode("Usuário:\\n")
-            + tok.encode("pergunta\\n")
-            + tok.encode("BACH:\\n")
+            + tok.encode("Usuário:\n")
+            + tok.encode("pergunta\n")
+            + tok.encode("BACH:\n")
         )
         self.assertEqual(actual, expected)
 
         previously_unsegmented = (
-            tok.encode("Usuário:\\nanterior\\n")
-            + tok.encode("BACH:\\nresposta\\n", add_eos=True)
-            + tok.encode("Usuário:\\npergunta\\nBACH:\\n")
+            tok.encode("Usuário:\nanterior\n")
+            + tok.encode("BACH:\nresposta\n", add_eos=True)
+            + tok.encode("Usuário:\npergunta\nBACH:\n")
         )
         self.assertNotEqual(
             actual,
