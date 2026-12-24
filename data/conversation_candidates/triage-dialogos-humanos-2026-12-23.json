@@ -147,6 +147,38 @@
         "Complete distinct independent reviews for content/privacy, rights and Brazilian law, commercial/checkpoint scope, and source/provenance; bind all decisions to exact file hashes."
       ],
       "note": "Promising text-only human-human dialogue candidate, but not explicitly pt-BR-only. Page states 15K+ chats and 200 contributors across Portuguese-speaking countries, written consent and commercial licensing; no sample is publicly available yet. No sample was requested, no purchase/contact was made, and no data was imported or approved."
+    },
+    {
+      "id": "FUTUREBEEAI-PTBR-GENERAL-CONVERSATION-TRANSCRIPTS",
+      "provider": "FutureBeeAI",
+      "url": "https://www.futurebeeai.com/dataset/speech-dataset/general-conversation-portuguese-brazil",
+      "license_url": "https://www.futurebeeai.com/policies/ai-data-license-agreement",
+      "status": "hold_sample_and_signed_text_llm_sft_checkpoint_terms_required",
+      "modality": "audio_with_human_verified_speaker_segmented_text_transcripts",
+      "reported": {
+        "pt_br": true,
+        "volume": "50 speech hours",
+        "participants": 70,
+        "structure": "unscripted spontaneous two-speaker peer-to-peer conversations",
+        "duration": "15-60 minutes per recording",
+        "transcription": "human-verified verbatim JSON; speaker-segmented and time-coded; two QA passes; average WER below 5%",
+        "regions": "multiple Brazilian regions and accents, including Carioca, Paulistano, Bahia, Pernambuco, Ceará, Rio Grande do Sul, Paraná, Santa Catarina, Amazonas and Pará",
+        "consent_claim": "provider states collection follows privacy, consent and ethical guidelines",
+        "privacy_claim": "provider states no personally identifiable information is included in recordings or transcripts",
+        "commercial_license_claim": "provider states available for commercial licensing",
+        "last_updated": "2025-06",
+        "sample_availability": "no public samples; provider says samples available upon contact"
+      },
+      "blockers": [
+        "Owner budget and explicit approval required before asking for sample or quote.",
+        "Obtain exact sample, data dictionary, collection instrument, contributor consent and signed rights grant.",
+        "Written agreement must explicitly include text-only generative LLM pretraining and SFT, commercial use, adaptations, retention/deletion and distribution of BACH checkpoints.",
+        "Review transcript text for PII, sensitive personal content, third-party names and consent scope; do not rely only on provider summary.",
+        "Keep audio and text rights/modalities separate; do not use the audio in the text-only model without a separate design and authorization.",
+        "Preserve speaker segmentation; do not map speaker IDs to user/assistant without a reviewed task protocol.",
+        "Pin exact data release and file hashes; complete independent content/privacy, rights, commercial/checkpoint and provenance reviews."
+      ],
+      "note": "Potentially strong source for human-authored PT-BR dialogue and colloquial language. No sample was requested, no quote or purchase was made, no files were downloaded/imported and no rights were approved."
     }
   ],
   "next_actions": [
@@ -155,7 +187,8 @@
     "Do not relax OASST moderation, language, deleted-message, synthetic-data or branch-integrity filters merely to increase row count.",
     "Do not import ReDial, DEBISS, ASR-BPCSC or TalkEx into SFT under their currently documented status.",
     "Keep the 31 frozen benchmark prompts completely outside training, retrieval and tuning.",
-    "Keep FutureBeeAI as a quarantined candidate until a Brazil-only subset, per-message authorship, sample inspection and signed text-LLM/SFT/checkpoint terms are verified; obtain owner budget approval before any sample request or quote."
+    "Keep FutureBeeAI as a quarantined candidate until a Brazil-only subset, per-message authorship, sample inspection and signed text-LLM/SFT/checkpoint terms are verified; obtain owner budget approval before any sample request or quote.",
+    "Audit the explicit FutureBeeAI pt-BR speech/transcript offer separately from the general Portuguese text dataset; request no sample or quote until owner approves budget, then verify transcript rights for textual LLM pretraining/SFT and checkpoint distribution."
   ],
   "training_started": false,
   "sft_started": false,

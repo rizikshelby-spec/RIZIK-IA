@@ -93,6 +93,20 @@ class TestCatalogoFontes(unittest.TestCase):
         self.assertIn("pt-BR", source["acceptance_rule"])
         self.assertIn("SHA-256", source["acceptance_rule"])
 
+
+    def test_futurebeeai_ptbr_speech_transcripts_remain_quarantined_until_text_llm_rights_are_proven(self):
+        data = json.loads(CATALOG.read_text(encoding="utf-8"))
+        source = next(x for x in data["candidates"] if x["id"] == "FUTUREBEEAI-PTBR-GENERAL-CONVERSATION-TRANSCRIPTS")
+        self.assertNotEqual(source["status"], "approved")
+        self.assertFalse(source["training_permission"])
+        self.assertFalse(source["commercial_use_allowed"])
+        self.assertFalse(source["legal_reviewed"])
+        self.assertFalse(source["checkpoint_distribution_permission"])
+        self.assertTrue(source["purchase_requires_owner_approval"])
+        self.assertIn("pt-BR", source["reported_scope"])
+        self.assertIn("pré-treinamento textual de LLM", source["acceptance_rule"])
+        self.assertIn("SHA-256", source["acceptance_rule"])
+
     def test_noncommercial_dialog_corpora_are_excluded_from_commercial_sft(self):
         data = json.loads(CATALOG.read_text(encoding="utf-8"))
         excluded = {x["id"]: x for x in data["excluded_sources"]}

@@ -453,6 +453,35 @@
       "checkpoint_distribution_permission": false,
       "purchase_requires_owner_approval": true,
       "note": "Candidato relevante de texto conversacional humano, ainda sem amostra inspecionada, recorte pt-BR provado, cotação aprovada ou contrato específico. Nenhuma solicitação, compra ou importação foi feita."
+    },
+    {
+      "id": "FUTUREBEEAI-PTBR-GENERAL-CONVERSATION-TRANSCRIPTS",
+      "name": "FutureBeeAI — Portuguese (Brazil) General Conversation Speech Dataset (transcrições)",
+      "url": "https://www.futurebeeai.com/dataset/speech-dataset/general-conversation-portuguese-brazil",
+      "license_url": "https://www.futurebeeai.com/policies/ai-data-license-agreement",
+      "recommended_for": [
+        "ptbr_human_transcript_pretraining_candidate",
+        "human_dialogue_provenance_review",
+        "ptbr_multiturn_dialogue_candidate"
+      ],
+      "status": "candidate_requires_sample_consent_and_text_llm_checkpoint_contract_review",
+      "license_claim": "A página específica declara licença comercial, consentimento e coleta ética, e anuncia transcrições humanas para conversas brasileiras. A política padrão FutureBeeAI (fevereiro de 2025) permite treinamento/teste de modelos e desenvolvimento de produtos sob licença não exclusiva, intransferível e não sublicenciável, sem redistribuição do dataset. O uso dos arquivos de transcrição em pré-treinamento/SFT de LLM exclusivamente textual e a distribuição de checkpoints derivados devem ser especificados em acordo escrito assinado.",
+      "reported_scope": "Página específica atualizada em junho de 2025: 50 horas, 70 falantes nativos de português brasileiro (pt-BR), conversas espontâneas pessoa-pessoa de dois falantes, duração de 15–60 minutos, áudio estéreo com canais separados. A página descreve transcrição literal em JSON, segmentada por falante e com timestamps, verificada por humanos com duas etapas de QA e WER médio abaixo de 5%. Indica faixa etária 18–70 anos, variedade de regiões/sotaques brasileiros e afirma não incluir PII. A amostra pública ainda não está disponível; a página pede contato para obter amostras.",
+      "authors": "Dois participantes humanos por conversa; exigir identificadores pseudonimizados por falante e autoria por segmento no lote exato. Não converter automaticamente participante A/B em papéis user/assistant.",
+      "acceptance_rule": "Não solicitar amostra, cotação nem comprar sem autorização expressa do proprietário e aprovação de orçamento. Obter amostra redigida, dicionário de dados e inventário do lote. Confirmar por contrato assinado que consentimentos dos participantes cobrem áudio e transcrição, tratamento no Brasil, pré-treinamento textual de LLM, eventual SFT conversacional, operação comercial, adaptação, retenção/remoção e distribuição de checkpoints/weights BACH. Exigir licença e cadeia de direitos do texto transcrito, metadados e gravações. Inspecionar PII, conteúdo sensível, fala de terceiros e fidelidade da transcrição; separar os canais/turnos sem inventar papéis; revisar proveniência, consentimento, SHA-256 de cada arquivo e quatro revisões independentes por função. Até isso ocorrer, manter tudo em quarentena.",
+      "exclusions": [
+        "não ingerir áudio no modelo textual BACH sem autorização separada para modalidade de áudio",
+        "não tratar alegação genérica de licença comercial como permissão automática para SFT de LLM textual ou distribuição de checkpoints",
+        "não mapear automaticamente falante 1 como user e falante 2 como assistant",
+        "não expor nem redistribuir as gravações ou transcrições originais",
+        "não usar amostras, transcrições ou metadados antes de autorização, inspeção de privacidade e hash exato"
+      ],
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "legal_reviewed": false,
+      "checkpoint_distribution_permission": false,
+      "purchase_requires_owner_approval": true,
+      "note": "Candidato de alta relevância por ser explicitamente pt-BR e incluir transcrições humanas segmentadas por falante; ainda sem amostra inspecionada, contrato de LLM textual/checkpoint ou autorização de orçamento. Nenhum contato, pedido, compra, download ou importação foi feito."
     }
   ],
   "training_gate": {
