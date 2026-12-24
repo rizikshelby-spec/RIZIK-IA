@@ -69,9 +69,17 @@ O manifesto OASST agora deixa as três funções explicitamente pendentes e o c�
 
 ## Avaliação dos 31 casos congelados
 
-A execução BPE corrigida dos 31 casos terminou com sucesso como **baseline de avaliação independente**, usando o mesmo checkpoint-base preservado e a mesma semente. Não é uma avaliação pós-SFT: nenhum SFT foi executado. Os casos continuam fora de treino, RAG, embeddings e tuning; a comparação literal de prompts só é usada como gate para detectar vazamento.
+A execução BPE corrigida dos 31 casos terminou como **baseline de avaliação independente**, usando o mesmo checkpoint-base, o mesmo ONNX, o mesmo tokenizer e a mesma semente. Não é uma avaliação pós-SFT: nenhum SFT foi executado.
 
-Após um futuro SFT aprovado, o conjunto deverá ser executado novamente como teste externo e os resultados comparados com o baseline, sem ensinar respostas específicas.
+O artefato de comparação (bachgpt-bpe-fixed-baseline-31) registra:
+- Antes da correção: **0/31 casos** aprovados e 8/83 verificações automáticas aprovadas (9,64%).
+- Depois da correção: **0/31 casos** aprovados e 6/83 verificações automáticas aprovadas (7,23%).
+- Delta: nenhum caso melhorou ou regrediu; as verificações automáticas aprovadas diminuíram em duas.
+- O checkpoint e os pesos permaneceram idênticos; não houve treino, troca de ONNX nem publicação.
+
+Portanto, a consistência das fronteiras BPE foi corrigida no pipeline, mas **não gerou melhoria demonstrável na qualidade das respostas**. A geração ainda falha qualitativamente e requer novas melhorias gerais de linguagem, interpretação, estrutura de resposta e raciocínio determinístico. Os 31 casos continuam fora de treino, RAG, embeddings, ajuste de prompt e criação de exemplos.
+
+Após um futuro SFT aprovado, o conjunto deverá ser executado novamente como teste externo e os resultados comparados com este baseline, sem ensinar respostas específicas.
 
 ## Gate para iniciar SFT
 
