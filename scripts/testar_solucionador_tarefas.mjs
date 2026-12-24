@@ -198,7 +198,7 @@ assert.match(grammarIrregular.texto, /Os meninos vão para casa/);
 console.log(JSON.stringify({
   status: "passed",
   suite: "solucionadores determinísticos generalizáveis",
-  cases: 36,
+  cases: 37,
   benchmark31: "não importado, não lido e não modificado",
   training: false,
   weights: "inalterados"
