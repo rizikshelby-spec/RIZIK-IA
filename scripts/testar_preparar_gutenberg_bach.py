@@ -8,6 +8,7 @@ from pathlib import Path
 
 from scripts.preparar_gutenberg_bach import (
     EXPECTED_HELDOUT,
+    PREPARATION_STATUS,
     read_registry,
     validate_approved_batch,
     resolve_source_revision,
@@ -120,6 +121,11 @@ class PrepareBachGutenbergTests(unittest.TestCase):
         record = reviewed[f"gutenberg-{work['ebook_id']}"]
         source = build_source_record(work, record, self.manifest["evidence"])
         self.assertEqual(source["review_status"], "three_independent_item_level_reviews_approved")
+        self.assertEqual(source["independent_review_verification"], "validated_by_preparer_against_exact_text_sha256")
+        self.assertFalse(source["training_authorized_by_preparer"])
+        self.assertFalse(source["sft_authorized_by_preparer"])
+        self.assertTrue(source["strict_preflight_required"])
+        self.assertEqual(PREPARATION_STATUS, "CANDIDATE_PREPARED_PENDING_STRICT_PREFLIGHT")
         self.assertEqual(source["content_review"]["document_sha256"], work["clean_sha256"])
         self.assertTrue(source["content_review"]["independent_from_project_owner"])
         self.assertTrue(source["independent_rights_review"]["rights_verified"])

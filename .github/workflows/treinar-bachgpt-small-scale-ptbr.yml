@@ -53,7 +53,7 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple -r requirements-motor.txt
 
-      - name: Validar código e preparar exclusivamente o corpus aprovado
+      - name: Validar código e preparar apenas o corpus candidato pendente do preflight
         run: |
           python -m py_compile motor_generativo.py tokenizador_bpe.py exportar_motor_onnx.py validar_corpus.py scripts/preparar_gutenberg_bach.py scripts/preparar_oasst_v2.py scripts/avaliar_tokenizador_conversacional_ptbr.py scripts/testar_avaliar_tokenizador_conversacional_ptbr.py
           python -m unittest scripts.testar_motor_generativo scripts.testar_validar_corpus scripts.testar_preparar_gutenberg_bach scripts.testar_avaliar_tokenizador_conversacional_ptbr -v
@@ -69,7 +69,7 @@ jobs:
           import json
           from pathlib import Path
           report=json.loads(Path("/tmp/bach-gutenberg-corpus/preparation-report.json").read_text(encoding="utf-8"))
-          assert report["status"]=="AUTHORIZED_CORPUS_PREPARED"
+          assert report["status"]=="CANDIDATE_PREPARED_PENDING_STRICT_PREFLIGHT"
           assert report["work_count"]==12
           assert report["train_works"]==10
           assert report["validation_works"]==1
@@ -77,6 +77,9 @@ jobs:
           assert report["split_is_by_whole_work"] is True
           assert report["text_hashes_verified"] is True
           assert report["training_started"] is False
+          assert report["training_authorized_by_preparer"] is False
+          assert report["sft_authorized_by_preparer"] is False
+          assert report["strict_preflight_required"] is True
           print(json.dumps({k:report[k] for k in (
               "status","work_count","train_works","validation_works","test_works",
               "train_characters","validation_characters","test_characters"
@@ -149,7 +152,7 @@ jobs:
               --seed 20261221 \
               --eval-interval 100 \
               --eval-batches 64 \
-              --min-train-tokens-per-parameter 15
+              --min-train-tokens-per-parameter 20
 
             python - <<PY
           import json
@@ -160,7 +163,7 @@ jobs:
           assert meta["width"]==24 and meta["layers"]==2 and meta["heads"]==3
           assert meta["vocab_size"]<=int("$VOCAB")
           assert meta["minimum_train_scale_gate_passed"] is True
-          assert meta["train_tokens_per_parameter"]>=15.0
+          assert meta["train_tokens_per_parameter"]>=20.0
           assert len(curve["points"])>=2
           assert all(p["evaluation_method"]=="deterministic_fixed_windows_same_method" for p in curve["points"])
           assert all(p["train_bits_per_byte"]>0 and p["validation_bits_per_byte"]>0 for p in curve["points"])
