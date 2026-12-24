@@ -55,15 +55,15 @@ class SFTReadinessRegressionTests(unittest.TestCase):
     def test_validation_uses_same_eos_weight_as_training(self):
         model = Mock()
         model.training = True
-        loss = torch.tensor(4.0)
-        count = torch.tensor(2.0)
+        loss = torch.tensor(9.0)
+        count = torch.tensor(2.5)
         with patch("treinar_conversas.batch_examples", return_value=("x", "y", "mask")), \
              patch("treinar_conversas.masked_loss_components", return_value=(loss, count)) as objective:
             result = evaluate_masked_loss(
                 model, [object()], 1, "cpu", eos_token_id=2047, eos_loss_weight=4.5
             )
 
-        self.assertEqual(result, 2.0)
+        self.assertAlmostEqual(result, 3.6, places=6)
         objective.assert_called_once_with(model, "x", "y", "mask", 2047, 4.5)
         model.train.assert_called_once_with(True)
 
