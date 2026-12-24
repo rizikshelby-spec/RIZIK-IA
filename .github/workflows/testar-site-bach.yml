@@ -31,6 +31,10 @@ on:
     branches: [main]
     paths:
       - "index.html"
+      - "solucionador_tarefas.js"
+      - "scripts/avaliar_bach_ia1_31_e2e.mjs"
+      - "avaliacao/casos.jsonl"
+      - "avaliacao/criterios.json"
       - "fontes_ui.js"
       - "interface_viva.css"
       - "bach_cognition.js"
@@ -191,6 +195,8 @@ jobs:
           }, ensure_ascii=False, indent=2))
           if report.get('fatal_error') or len(results) != 31:
               raise SystemExit('Avaliação end-to-end incompleta; resultado não pode aprovar a versão.')
+          if quality['cases_passed'] != 31 or quality['checks_passed'] != quality['checks_total']:
+              raise SystemExit('Gate dos 31 casos reprovado: é necessário 31/31 casos e 100% das verificações.')
           PY
       - name: Preservar relatório integrado dos 31 casos
         if: always()
