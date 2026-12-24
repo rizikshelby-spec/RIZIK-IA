@@ -571,6 +571,36 @@
       "legal_reviewed": false,
       "checkpoint_distribution_permission": false,
       "note": "Candidato lexical preferencial pela subcoleção CC0 1.0. O CC0 reduz a restrição autoral, mas não elimina revisão de privacidade, proveniência, qualidade, variantes, concentração de autores e integridade. Não baixar, importar ou treinar até revisão humana."
+    },
+    {
+      "id": "PIRA-PTBR-QA-LICENSE-SCOPE-CONFLICT",
+      "name": "Pirá 2.0 — QA humano PT-BR/EN sobre oceano, costa brasileira e clima",
+      "url": "https://huggingface.co/datasets/paulopirozelli/pira",
+      "upstream_repository": "https://github.com/C4AI/Pira",
+      "source_revision": "756f73c8a52e2b0fbdc8f42569e1e8c6f3865a49",
+      "recommended_for": [
+        "human_qa_research_review",
+        "audit_only_candidate"
+      ],
+      "status": "quarantined_license_scope_conflict_and_contributor_authorship_unresolved",
+      "license_claim": "O cartão de dados do Hugging Face e o README do projeto declaram CC BY 4.0 para o dataset. Porém, o arquivo LICENSE na raiz do repositório upstream contém CC0 1.0. O escopo de cada declaração e sua aplicação às tabelas Parquet, perguntas, respostas validadas e contribuições dos participantes não está reconciliado. Não escolher uma licença por inferência nem presumir que ambas cubram os mesmos materiais.",
+      "reported_scope": "2.258 conjuntos de QA bilíngues, com splits train/validation/test; aproximadamente 90% têm avaliações humanas. A metodologia declara que voluntários criaram perguntas em português e inglês com base em 3.891 abstracts Scopus e 189 excertos de relatórios da ONU. A amostra inclui campos de paráfrase, traduções automáticas e textos de apoio. O schema publicado não expõe identificadores estáveis por colaborador.",
+      "authorship": "Perguntas e avaliações criadas por voluntários; o schema publicado não fornece IDs estáveis de colaboradores para criar famílias de autoria individuais. Não declarar diversidade de autores nem dividir por pessoa sem evidência adicional.",
+      "acceptance_rule": "Manter em quarentena. Antes de qualquer uso, obter do responsável do dataset esclarecimento escrito sobre a divergência CC BY 4.0 (cartão Hugging Face/README) versus CC0 1.0 (LICENSE upstream), identificando arquivos, campos, titulares e versão exata cobertos por cada licença. Exigir prova de que a licença alcança as perguntas e respostas produzidas pelos colaboradores, com direitos suficientes para treinamento comercial de modelos e distribuição de checkpoints derivados. Revisar separadamente a relação com os abstracts Scopus e excertos de relatórios ONU; não usar, copiar ou exportar abstracts, excertos, traduções ou paráfrases. Como o schema não identifica autores individuais, não usar como SFT nem fingir split independente por colaborador. Só considerar um conjunto de QA isolado depois de autorização e revisão item a item.",
+      "exclusions": [
+        "abstracts Scopus e qualquer texto integral, parcial ou traduzido de apoio",
+        "excertos de relatórios da ONU até comprovação de direitos para cada trecho",
+        "paráfrases automáticas e manuais não especificamente revisadas",
+        "campos em inglês, traduções automáticas e materiais de benchmark não selecionados",
+        "uso como conversa SFT user/assistant ou divisão independente por autor sem IDs de colaborador comprovados",
+        "treinamento comercial e distribuição de checkpoints enquanto escopo e direitos não forem esclarecidos"
+      ],
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "legal_reviewed": false,
+      "checkpoint_distribution_permission": false,
+      "sft_eligible": false,
+      "note": "Candidato apenas para auditoria documental/QA. Nenhum arquivo foi baixado pelo pipeline da BACH, importado ou usado em treino. O importador experimental da PR #157 mantém a saída em quarentena e usa somente pergunta original em português e resposta validada; esse filtro técnico não resolve direitos nem autoria."
     }
   ],
   "training_gate": {
