@@ -63,6 +63,15 @@ class HumanCollectionPlanTests(unittest.TestCase):
         self.assertIn("derived_checkpoint_distribution", reviews["required_author_rights_scopes"])
         self.assertIn("rights_and_license", reviews["independent_reviews"])
 
+    def test_separate_rights_grant_template_is_present_and_not_ready_to_sign(self):
+        grant_path = ROOT / "corpus_conversas" / "contribuicoes_humanas" / "CONCESSAO_DIREITOS_AUTORAIS_RASCUNHO.md"
+        text = grant_path.read_text(encoding="utf-8")
+        self.assertIn("não aprovado para assinatura", text)
+        self.assertIn("Checkpoint derivado", text)
+        self.assertIn("Direitos morais", text)
+        self.assertIn("revisão jurídica", text)
+        self.assertIn("[REMUNERAÇÃO/CONTRAPRESTAÇÃO]", text)
+
     def test_plan_never_claims_collection_or_approval(self):
         self.assertEqual(self.plan["status"], "planning_only_no_conversations_collected_no_outreach_or_purchase_authorized")
         self.assertTrue(self.plan["execution_gates"]["owner_budget_approval_required_before_paid_collection"])
