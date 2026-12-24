@@ -2,6 +2,16 @@
 
 **Atualização de estado: 24/12/2026.** Este documento contém registros históricos de 21/12; qualquer afirmação histórica de autorização, aprovação ou execução abaixo foi supersedida pelos diagnósticos e manifestos atuais descritos nesta atualização. O histórico técnico detalhado está em `docs/BACH_SFT_ROOT_CAUSE_AND_REPAIRED_PIPELINE_2026-12-21.md`.
 
+## Verificação mais recente de generalização — 24/12/2026
+
+- A execução [Validar BACH AI #51683272849](https://github.com/rizikshelby-spec/RIZIK-IA/actions/runs/51683272849) terminou com sucesso no commit `7bb547143a128c577cbf08a8f19eea78a31e3b60`. O relatório foi preservado no artefato [bach-independent-generalization-report #17807986409](https://github.com/rizikshelby-spec/RIZIK-IA/actions/runs/51683272849/artifacts/17807986409).
+- **Resultado determinístico:** 23/23 tarefas passaram para os módulos determinísticos, parser, português e roteamento. Isso não mede aprendizagem neural nem valida a qualidade conversacional dos pesos.
+- **Resultado neural independente:** o Transformer candidato passou **0/23 tarefas de conteúdo**; o controle-base também passou 0/23. O candidato alcançou EOS em 2/23 tarefas (8,70%); o controle-base, 0/23. As 23 tarefas usaram inferência direta e foram marcadas como independentes dos 31 casos congelados.
+- O candidato histórico continua com SHA-256 `47b5e071a3631ddac03c6fa544477d8ddb851ef5d35910146612db15e85d4dd9`; tokenizer `762b857ae484d4ba08ab3434b53c293b8a217e4dbfe77730c3ad73317fb99117`; ONNX `799f5f6d297d3e51cca7d9c32545af74b061f3421b81d08c68965c3514740ed7`; manifesto `6183d4eca69457a39d5cd88fffc206ff473e4c0227e5dcf9613f127f3a4022f7`.
+- O gate neural permanece bloqueado: `neural_generalization.passed=false`, `integrity_verified=false` por ausência de `integrity.json`, `learning_signal_verified=false`, `validation_improved=false`, `optimizer_steps=0`, sem aprovação humana ou de publicação. A diferença histórica candidato/base é 53/53 tensores; isso não significa que esta execução tenha treinado ou alterado pesos. O próprio relatório marca `training_started=false` e `weights_modified=false`.
+- O preflight real independente [run #51683181455](https://github.com/rizikshelby-spec/RIZIK-IA/actions/runs/51683181455) continua **blocked**: 1.676.586 tokens / 2.215.296 parâmetros (0,756823), concentração dominante 88,2578%, somente 2 autores no treino, nenhuma autoria inédita em validation/test e 69 revisões independentes ausentes nas 23 fontes.
+- Portanto, o sucesso de CI confirma a execução dos testes e dos gates, não a aprovação neural. Não houve novo pré-treino, SFT, alteração de checkpoint ou publicação.
+
 ## Núcleo próprio
 
 - A BACH usa um Transformer decoder-only próprio, Byte-Level BPE v2, treinado do zero em PyTorch e exportado para ONNX Runtime Web/WASM.
