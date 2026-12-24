@@ -69,6 +69,17 @@ class PrepareBachGutenbergTests(unittest.TestCase):
         works = validate_approved_batch(self.manifest, self.registry)
         self.assertEqual(len(works), 12)
         self.assertEqual(sum(row["split"] == "train" for row in works), 10)
+        work = works[0]
+        source = build_source_record(
+            work,
+            self.registry[f"gutenberg-{work['ebook_id']}"],
+            self.manifest["evidence"],
+        )
+        self.assertEqual(source["review_status"], "independent_review_pending_until_all_three_roles_approved")
+        self.assertEqual(source["content_review"]["document_sha256"], "")
+        self.assertEqual(source["independent_rights_review"]["document_sha256"], "")
+        self.assertEqual(source["commercial_review"]["document_sha256"], "")
+        self.assertFalse(source["content_review"]["independent_from_project_owner"])
         self.assertEqual(
             {str(row["ebook_id"]) for row in works if row["split"] in {"validation", "test"}},
             EXPECTED_HELDOUT,
