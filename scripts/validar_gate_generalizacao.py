@@ -139,22 +139,36 @@ def validate(
     if isinstance(eos_rate, bool) or not isinstance(eos_rate, (int, float)) or eos_rate < 0.50:
         raise ValueError("A taxa de EOS da avaliação neural precisa ser de pelo menos 50%.")
     neural_tasks = neural.get("tasks")
-    if not isinstance(neural_tasks, list) or len(neural_tasks) < 20:
-        raise ValueError("A avaliação neural independente precisa conter ao menos 20 tarefas novas.")
+    if not isinstance(neural_tasks, list) or len(neural_tasks) != 23:
+        raise ValueError("A avaliação neural independente precisa conter exatamente 23 tarefas novas.")
     neural_ids = []
+    neural_passed_count = 0
+    neural_eos_count = 0
     for index, task in enumerate(neural_tasks):
         if not isinstance(task, dict):
             raise ValueError(f"Tarefa neural {index} precisa ser um objeto.")
         task_id = str(task.get("id", "")).strip()
-        if not task_id or task.get("passed") is not True:
-            raise ValueError(f"Tarefa neural reprovada ou sem ID: {task_id or index}.")
+        passed = task.get("passed")
+        content_passed = task.get("content_passed")
+        eos_reached = task.get("eos_reached")
+        if not task_id or not all(isinstance(value, bool) for value in (passed, content_passed, eos_reached)):
+            raise ValueError(f"Tarefa neural sem ID ou métricas booleanas: {task_id or index}.")
+        if passed is not (content_passed and eos_reached):
+            raise ValueError(f"Resultado da tarefa neural {task_id} diverge de conteúdo/EOS.")
+        neural_passed_count += int(passed)
+        neural_eos_count += int(eos_reached)
         if task.get("derived_from_benchmark31") is True or task.get("source") == "benchmark31":
             raise ValueError(f"Tarefa neural {task_id} deriva dos 31 casos congelados.")
         neural_ids.append(task_id)
     if len(neural_ids) != len(set(neural_ids)):
         raise ValueError("IDs das tarefas neurais precisam ser únicos.")
-    if neural.get("tasks_total") != len(neural_tasks) or neural.get("tasks_passed") != len(neural_tasks):
-        raise ValueError("Contagens da avaliação neural não correspondem às tarefas aprovadas.")
+    observed_eos_rate = neural_eos_count / 23
+    if neural.get("tasks_total") != 23 or neural.get("tasks_passed") != neural_passed_count:
+        raise ValueError("Contagens da avaliação neural não correspondem aos 23 resultados booleanos.")
+    if not isinstance(neural.get("eos_rate"), (int, float)) or abs(float(neural["eos_rate"]) - observed_eos_rate) > 1e-9:
+        raise ValueError("Taxa EOS declarada não corresponde aos 23 resultados individuais.")
+    if neural_passed_count < 20:
+        raise ValueError("Generalização neural precisa aprovar pelo menos 20/23 tarefas.")
     if neural.get("benchmark31_excluded") is not True:
         raise ValueError("A avaliação neural precisa comprovar a exclusão dos 31 casos.")
 
