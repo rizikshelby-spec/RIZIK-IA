@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "index.html"
+      - "solucionador_tarefas.js"
       - "pesquisador_catalogos.js"
       - "fontes_ui.js"
       - "interface_viva.css"
@@ -27,6 +28,7 @@ on:
     branches: [main]
     paths:
       - "index.html"
+      - "solucionador_tarefas.js"
       - "fontes_ui.js"
       - "interface_viva.css"
       - "bach_cognition.js"
