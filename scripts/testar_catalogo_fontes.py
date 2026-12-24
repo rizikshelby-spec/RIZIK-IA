@@ -151,7 +151,7 @@ class TestCatalogoFontes(unittest.TestCase):
         source = next(x for x in data["candidates"] if x["id"] == "SPEECHDATAAI-PTBR-CUSTOM-COMMERCIAL")
         self.assertIn("não há dataset brasileiro disponível hoje", source["license_claim"])
         self.assertIn("US$ 65/hora", source["license_claim"])
-        self.assertNotIn("2.000 horas", source["reported_scope"])
+        self.assertIn("não são evidência de disponibilidade atual", source["reported_scope"])
         self.assertFalse(source["training_permission"])
         self.assertFalse(source["commercial_use_allowed"])
         self.assertFalse(source["checkpoint_distribution_permission"])
