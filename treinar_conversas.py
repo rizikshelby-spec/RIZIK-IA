@@ -699,7 +699,7 @@ def plan_context_budget(prompt_token_count, context_size, requested_new_tokens, 
         prompt_budget = context
         max_new_tokens = requested
     else:
-        minimum_reply = min(requested, max(1, min(32, math.floor(context / 8))))
+        minimum_reply = min(requested, max(1, min(32, js_floor(context / 8))))
         available_reply = context - min(prompt_tokens, context - minimum_reply)
         max_new_tokens = min(requested, max(minimum_reply, available_reply))
         prompt_budget = max(1, context - max_new_tokens)
