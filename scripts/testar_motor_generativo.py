@@ -58,6 +58,18 @@ class MotorGenerativoTests(unittest.TestCase):
         self.assertEqual(supervised,expected)
         self.assertEqual(supervised.count(tok.eos_token_id),1)
 
+    def test_sft_prompt_prefix_uses_same_user_and_assistant_separators(self):
+        from treinar_conversas import encode_conversation
+        tok=ByteBPETokenizer.train(["Usuário: pergunta simples. BACH: resposta correta. "*8],vocab_size=360)
+        user="pergunta simples."
+        row={"user":user,"assistant":"resposta correta.",
+             "messages":[{"role":"user","content":user},
+                         {"role":"assistant","content":"resposta correta."}]}
+        windows=encode_conversation(row,tok,context=96)
+        expected=(tok.encode("Usuário:\n")+tok.encode(user+"\n")+tok.encode("BACH:\n"))
+        actual=windows[0][0][:len(expected)]
+        self.assertEqual(actual,expected)
+
     def test_generation_stops_at_eos(self):
         model=BACHGPT(vocab_size=18,context=8,width=16,layers=1,heads=2,dropout=0).eval()
         prompt=torch.tensor([[1,2,3]],dtype=torch.long)
