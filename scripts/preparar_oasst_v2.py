@@ -23,7 +23,7 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 if str(REPOSITORY_ROOT) not in sys.path:
     sys.path.insert(0, str(REPOSITORY_ROOT))
 
-from treinar_conversas import build_training_provenance, load_conversations, split_conversations
+from treinar_conversas import MIN_EXTERNAL_HOLDOUT_EXAMPLES, build_training_provenance, load_conversations, split_conversations
 from validar_corpus import audit_conversation_corpus, validate_conversation_corpus
 from scripts.importar_oasst_ptbr import infer_category
 
@@ -491,7 +491,7 @@ def prepare(
 
     # Holdouts muito pequenos não permitem medir generalização fora do treino.
     # Bloquear antes de criar qualquer arquivo de SFT ou de validação/teste.
-    minimum_holdout_conversations = 10
+    minimum_holdout_conversations = MIN_EXTERNAL_HOLDOUT_EXAMPLES
     undersized_holdouts = {
         name: {
             "conversations": summary["conversations"],
@@ -541,7 +541,7 @@ def prepare(
             "checkpoints_modified": False,
             "next_required_action": (
                 "Ampliar diálogos humanos e grupos de autoria independentes até "
-                "validation e test terem pelo menos dez conversas cada. Não reduzir "
+                f"validation e test terem pelo menos {MIN_EXTERNAL_HOLDOUT_EXAMPLES} conversas cada. Não reduzir "
                 "o mínimo para liberar o SFT."
             ),
         }
@@ -598,15 +598,16 @@ def prepare(
     train_preflight_path.unlink()
     train_preflight_path.parent.rmdir()
 
-    # Holdouts minúsculos não constituem evidência útil de generalização.
-    # Exigimos pelo menos dez conversas e três componentes independentes de
+    # Holdouts pequenos não constituem evidência útil de generalização.
+    # Exigimos pelo menos 26 conversas e três componentes independentes de
     # autoria em cada holdout externo, sem dividir famílias para atingir o piso.
     holdout_blockers = []
     for split_name in ("validation", "test"):
         summary = partition_summary[split_name]
-        if summary["conversations"] < 10:
+        if summary["conversations"] < MIN_EXTERNAL_HOLDOUT_EXAMPLES:
             holdout_blockers.append(
-                f"{split_name} tem {summary['conversations']} conversas; mínimo operacional 10."
+                f"{split_name} tem {summary['conversations']} conversas; "
+                f"mínimo operacional {MIN_EXTERNAL_HOLDOUT_EXAMPLES}."
             )
         if summary["families"]["authorship"] < 3:
             holdout_blockers.append(
@@ -678,6 +679,7 @@ def prepare(
         "pretrain_and_sft_train_partition": len(train_rows),
         "external_validation_holdout": len(validation_rows),
         "external_test_holdout": len(test_rows),
+        "minimum_external_holdout_conversations": MIN_EXTERNAL_HOLDOUT_EXAMPLES,
         "sft_dataset_sha256": sft_hash,
         "validation_holdout_sha256": validation_hash,
         "test_holdout_sha256": test_hash,
