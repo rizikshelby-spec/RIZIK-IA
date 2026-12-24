@@ -339,22 +339,26 @@
         "human_dialogue_candidate_review",
         "ptbr_dialogue_research"
       ],
-      "status": "candidate_requires_recording_level_permission_and_talkbank_terms_review",
-      "license_claim": "A página TalkBank descreve o acesso e exige citação, mas não declara uma licença geral de reutilização comercial para treinamento de modelos. No subcorpus de mídia há 101 gravações; 51 da Rede Globo têm autorização de publicação e 50 não têm autorização dos titulares.",
+      "status": "blocked_by_talkbank_noncommercial_default_pending_explicit_written_exception_and_item_level_rights_review",
+      "license_claim": "As regras gerais atuais do TalkBank estabelecem CC BY-NC-SA 4.0 por padrão, salvo indicação expressa em contrário, e vedam incorporar os dados em produtos comerciais, inclusive LLMs. O guia também diz que empresas registradas podem receber acesso para desenvolver algoritmos, mas os dados não podem ser incluídos nos modelos. A página específica do C-ORAL-BRASIL II informa que 51/101 gravações de mídia da Rede Globo têm autorização de publicação e que as outras 50 não têm permissão; a autorização de publicação das 51 não documenta exceção à restrição de treinamento comercial.",
       "reported_scope": "Três subconjuntos: interações naturais em contexto formal, mídia e conversas telefônicas. No subconjunto de mídia, 51/101 gravações foram autorizadas pela Rede Globo; as outras 50 não têm permissão informada.",
       "authors": "Participantes humanos em conversas espontâneas; metadados por gravação devem ser inspecionados localmente.",
-      "acceptance_rule": "Não baixar nem importar em lote. Primeiro obter os termos TalkBank vigentes e uma matriz de direitos por gravação/subcorpus. A autorização de publicação de 51 gravações não prova, sozinha, permissão para mineração, treinamento generativo/SFT, uso comercial do modelo ou distribuição de checkpoints. Usar somente gravações e transcrições com licença/consentimento escrito compatível, atribuição, proveniência e SHA-256 exatos; excluir integralmente qualquer item sem autorização individual comprovada.",
+      "acceptance_rule": "Manter bloqueado para qualquer treino comercial/LLM enquanto não houver exceção escrita, específica e verificável ao padrão CC BY-NC-SA 4.0 do TalkBank. Uma eventual exceção deve vir dos titulares competentes e do responsável pelo corpus, cobrir expressamente inclusão em modelos de linguagem, treinamento comercial, transcrições, retenção e distribuição de checkpoints, e identificar cada gravação/subcorpus, participantes, consentimentos, proveniência e SHA-256. A autorização de publicação das 51 gravações não basta. As 50 sem autorização permanecem excluídas. Não baixar nem importar em lote; não converter diálogo pessoa-pessoa em pares user/assistant.",
       "exclusions": [
         "todas as 50 gravações de mídia sem autorização expressa",
-        "qualquer gravação sem licença/consentimento escrito para treinamento generativo e uso comercial",
-        "não presumir que citação acadêmica autoriza reutilização comercial",
+        "padrão TalkBank CC BY-NC-SA 4.0: não incorporar dados em produtos comerciais ou LLMs sem exceção escrita aplicável",
+        "autorização de publicação das 51 gravações não equivale a autorização de treinamento comercial nem de distribuição de checkpoints",
+        "qualquer gravação sem autorização individual e direitos compatíveis para treinamento generativo, uso comercial e checkpoint derivado",
+        "não presumir que acesso de empresa registrada para desenvolvimento de algoritmos permita incluir dados nos modelos",
         "não converter falas pessoa-pessoa em SFT assistant sem auditoria de autoria, privacidade e consentimento"
       ],
       "training_permission": false,
       "commercial_use_allowed": false,
       "legal_reviewed": false,
       "checkpoint_distribution_permission": false,
-      "note": "Candidato relevante por conter diálogos espontâneos brasileiros; permanece bloqueado até confirmação de termos e direitos item a item."
+      "note": "Candidato para pesquisa documental; não é elegível para o corpus comercial da BACH sob a licença padrão do TalkBank. Só reavaliar mediante exceção escrita e itemizada que cubra explicitamente uso em LLM comercial e checkpoints.",
+      "license_default": "CC BY-NC-SA 4.0",
+      "license_terms_url": "https://talkbank.org/0share/rules.html"
     },
     {
       "id": "SPEECHDATAAI-PTBR-CUSTOM-COMMERCIAL",
@@ -366,9 +370,9 @@
         "ptbr_spontaneous_dialogue"
       ],
       "status": "paid_custom_recording_requires_owner_approval_pilot_and_written_contract",
-      "license_claim": "A ficha de dataset usa o rótulo speechdata-commercial e declara consentimento comercial assinado e transcrições humanas verificadas. A página comercial atual informa que PT-BR é gravado sob encomenda, que não há estoque de amostra pronta e que a contratação começa com piloto. O cartão do Hugging Face é apenas uma ficha; não hospeda os áudios.",
-      "reported_scope": "O cartão descreve 2.000 horas/200 falantes; a página comercial atual informa gravação customizada em conversas espontâneas de duas pessoas. A disponibilidade efetiva, volume, preço e escopo do produto dependem de cotação/piloto.",
-      "acceptance_rule": "Não comprar, reservar, baixar nem assumir disponibilidade sem autorização expressa do proprietário do projeto. Antes de qualquer contratação, exigir amostra, cotação e contrato que autorizem explicitamente transcrições para pré-treinamento/SFT de LLM, uso comercial do modelo, adaptação, retenção, privacidade/LGPD e distribuição de checkpoints derivados. Confirmar consentimento individual de cada participante, direitos do fornecedor, metodologia de transcrição humana, exclusões de PII, revisão independente, atribuição e hashes do lote exato.",
+      "license_claim": "A ficha do dataset usa o rótulo speechdata-commercial e declara consentimento comercial assinado por falante e transcrições humanas verificadas. A página comercial atual informa gravação PT-BR sob encomenda, piloto inicial e preço publicado a partir de US$ 65 por hora de áudio. A página descreve licença comercial para treinamento/avaliação de ASR, TTS e voice AI, e menciona speech-LLM/audio-understanding fine-tuning; isso não substitui contrato que especifique o uso das transcrições em SFT de um LLM conversacional apenas textual e a distribuição de seus checkpoints. O cartão do Hugging Face é somente uma ficha; não hospeda os áudios.",
+      "reported_scope": "O cartão descreve 2.000 horas/200 falantes; a página comercial informa que PT-BR é gravado sob encomenda, sem estoque pronto, e que o trabalho começa por piloto. A página publica preço inicial de US$ 65/hora de áudio; cotação, disponibilidade, volume, transcrição e escopo finais dependem do projeto.",
+      "acceptance_rule": "Não comprar, reservar, solicitar amostra nem assumir disponibilidade sem autorização expressa do proprietário do projeto. Antes de qualquer contratação, exigir cotação, piloto e contrato que autorizem explicitamente (a) uso das transcrições para pré-treinamento/SFT de LLM textual conversacional, não apenas ASR/TTS/voice AI ou speech-LLM de áudio, (b) uso comercial do modelo, adaptação, retenção e distribuição de checkpoints derivados, (c) consentimento individual de cada participante e direitos do fornecedor, e (d) tratamento de PII/LGPD, revisão independente, atribuição e hashes do lote exato.",
       "exclusions": [
         "não presumir que licença comercial para ASR/TTS cobre automaticamente SFT textual de LLM",
         "não considerar o cartão sem arquivos como dados disponíveis",
