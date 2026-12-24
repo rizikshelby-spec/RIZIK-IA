@@ -46,7 +46,7 @@ def valid_report():
             "model_architecture": "BACHGPT-test-v2",
             "tasks_total": 23,
             "tasks_passed": 20,
-            "eos_rate": 0.75,
+            "eos_rate": 1.0,
             "published": False,
             "quality_gate_passed": False,
             "human_review_approved": False,
@@ -57,7 +57,7 @@ def valid_report():
             "optimizer_steps": 735,
             "benchmark31_excluded": True,
             "tasks": [
-                {"id": f"NEURAL-{index:02d}", "passed": index <= 20, "source": "independent", "derived_from_benchmark31": False}
+                {"id": f"NEURAL-{index:02d}", "content_passed": index <= 20, "eos_reached": True, "passed": index <= 20, "source": "independent", "derived_from_benchmark31": False}
                 for index in range(1, 24)
             ],
         },
@@ -297,6 +297,36 @@ class IndependentGeneralizationGateTests(unittest.TestCase):
                 import os
                 os.chdir(root)
                 with self.assertRaisesRegex(ValueError, "exatamente 23"):
+                    validate(path.name, digest, "12345")
+            finally:
+                os.chdir(old_cwd)
+
+    def test_rejects_neural_eos_rate_that_disagrees_with_task_results(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            report = valid_report()
+            report["neural_generalization"]["eos_rate"] = 0.50
+            path, digest = self._write(root, report)
+            old_cwd = Path.cwd()
+            try:
+                import os
+                os.chdir(root)
+                with self.assertRaisesRegex(ValueError, "Taxa EOS declarada"):
+                    validate(path.name, digest, "12345")
+            finally:
+                os.chdir(old_cwd)
+
+    def test_rejects_neural_pass_flag_inconsistent_with_content_and_eos(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            report = valid_report()
+            report["neural_generalization"]["tasks"][0]["content_passed"] = False
+            path, digest = self._write(root, report)
+            old_cwd = Path.cwd()
+            try:
+                import os
+                os.chdir(root)
+                with self.assertRaisesRegex(ValueError, "diverge de conteúdo/EOS"):
                     validate(path.name, digest, "12345")
             finally:
                 os.chdir(old_cwd)
