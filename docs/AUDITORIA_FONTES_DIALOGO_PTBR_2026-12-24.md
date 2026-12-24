@@ -82,3 +82,16 @@ Fontes oficiais:
 - Nenhuma autorização foi inferida a partir de acesso público ou licença de publicação.
 - Nenhum SFT foi iniciado e nenhum checkpoint foi modificado.
 - Os 31 casos congelados não foram consultados, usados em treinamento, RAG, embeddings ou criação de exemplos.
+
+
+## Atualização de pesquisa externa — FutureBeeAI (24/12/2026)
+
+Foi identificado um candidato adicional de diálogo humano em texto: [Portuguese General Conversational Text Dataset](https://www.futurebeeai.com/dataset/text-dataset/portuguese-general-domain-conversation-text-dataset). A página do fornecedor descreve 15K+ chats entre duas pessoas nativas em português, 200 participantes, até 50 turnos e 300–700 palavras por conversa; declara consentimento informado por escrito e PII anonimizada ou simulada. O fornecedor diz que os participantes vêm de múltiplos países lusófonos e oferece metadados de país/região e dialeto, mas **não publica a quantidade de conversas ou autores exclusivamente do Brasil**. A página de dados indica última atualização em julho de 2025 e informa que amostras devem ser solicitadas.
+
+A política padrão de licenciamento do fornecedor (atualizada em fevereiro de 2025) descreve licença comercial não exclusiva, intransferível e não sublicenciável. Ela permite treinamento/teste de modelos e desenvolvimento de produtos, proíbe compartilhar/revender/redistribuir o dataset e afirma que modelos/produtos derivados pertencem ao comprador desde que não exponham o conjunto original. Isso **não é suficiente para presumir** que a BACH possa distribuir seus checkpoints: esse escopo precisa constar expressamente em contrato escrito, junto com texto-only LLM/SFT, uso comercial, retenção, adaptação e privacidade/LGPD.
+
+**Decisão:** manter `FUTUREBEEAI-PORTUGUESE-HUMAN-CHAT` em quarentena. Antes de qualquer importação, exigir prova do recorte pt-BR, autoria por mensagem, revisão de amostra redigida para PII/conteúdo sensível, termos de consentimento, contrato específico e hashes do lote final. O proprietário ainda precisa aprovar expressamente qualquer orçamento ou pedido de amostras. Nenhum contato, pedido, compra, download ou importação foi feito; todas as permissões permanecem `false`.
+
+Fontes consultadas:
+- https://www.futurebeeai.com/dataset/text-dataset/portuguese-general-domain-conversation-text-dataset
+- https://www.futurebeeai.com/policies/ai-data-license-agreement
