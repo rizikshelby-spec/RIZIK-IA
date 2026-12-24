@@ -3,7 +3,7 @@ from pathlib import Path
 import torch
 from motor_generativo import CharTokenizer, BACHGPT
 from tokenizador_bpe import ByteBPETokenizer
-from treinar_conversas import split_conversations, encode_conversation, load_conversations, load_base_model, build_training_provenance, generate_validation_previews, masked_token_weights, effective_example_target_count, masked_loss_components
+from treinar_conversas import split_conversations, encode_conversation, load_conversations, load_base_model, build_training_provenance, generate_validation_previews, masked_token_weights, effective_example_target_count, masked_loss_components, validate_base_pretraining_approval, audit_sft_readiness
 
 def families(i):
     return {
@@ -22,8 +22,8 @@ class ConversationalTrainingTests(unittest.TestCase):
         ]
 
     def test_split_is_disjoint_and_complete(self):
-        a=split_conversations(self.rows,123)
-        b=split_conversations(self.rows,123)
+        a=split_conversations(self.rows,123,minimum_holdout_examples=10)
+        b=split_conversations(self.rows,123,minimum_holdout_examples=10)
         self.assertEqual(a,b)
         sets=[{x["user"] for x in part} for part in a]
         self.assertEqual(sum(map(len,sets)),30)
@@ -49,7 +49,7 @@ class ConversationalTrainingTests(unittest.TestCase):
                 },
             })
 
-        train, validation, test = split_conversations(rows, seed=123)
+        train, validation, test = split_conversations(rows, seed=123, minimum_holdout_examples=10)
         self.assertGreaterEqual(len(train), 20)
         self.assertGreaterEqual(len(validation), 10)
         self.assertGreaterEqual(len(test), 10)
@@ -76,13 +76,13 @@ class ConversationalTrainingTests(unittest.TestCase):
             }
             rows.append(row)
         with self.assertRaisesRegex(ValueError, "pelo menos 9"):
-            split_conversations(rows, seed=123)
+            split_conversations(rows, seed=123, minimum_holdout_examples=10)
 
     def test_same_question_never_leaks_between_splits(self):
         duplicate=dict(self.rows[0])
         duplicate["assistant"]="segunda resposta"
         rows=self.rows+[duplicate]
-        parts=split_conversations(rows,42)
+        parts=split_conversations(rows,42,minimum_holdout_examples=10)
         owners={}
         for label,part in enumerate(parts):
             for row in part:
@@ -105,7 +105,7 @@ class ConversationalTrainingTests(unittest.TestCase):
         extra["families"]=families(99)
         rows.append(extra)
         rows[1]["families"]["origin"]=rows[0]["families"]["origin"]
-        parts=split_conversations(rows,7)
+        parts=split_conversations(rows,7,minimum_holdout_examples=10)
         owner={}
         for label,part in enumerate(parts):
             for row in part:
@@ -120,7 +120,7 @@ class ConversationalTrainingTests(unittest.TestCase):
         rows=[dict(row,families={field:"single-source" for field in ("origin","authorship","task","structure")})
               for row in self.rows]
         with self.assertRaisesRegex(ValueError,"Isolamento independente bloqueado"):
-            split_conversations(rows,42)
+            split_conversations(rows,42,minimum_holdout_examples=10)
 
     def test_duplicate_pairs_are_removed_without_losing_distinct_provenance(self):
         with tempfile.TemporaryDirectory() as td:
@@ -591,6 +591,106 @@ class ConversationalTrainingTests(unittest.TestCase):
                         "o modelo descartável deve reduzir a loss do texto assistant repetido")
         self.assertEqual(tokenizer.format_type, "byte-bpe-v2")
         self.assertIsNotNone(tokenizer.eos_token_id)
+
+
+    def test_default_split_requires_26_examples_in_each_holdout(self):
+        rows = [{
+            "user": f"Pergunta inédita de split {i}.",
+            "assistant": f"Resposta inédita de split {i}.",
+            "source_id": "source-a" if i % 2 == 0 else "source-b",
+            "category": ["ciencias", "matematica", "programacao", "escrita", "geral"][i % 5],
+            "families": {"origin":f"origin-{i}","authorship":f"author-{i}","task":f"task-{i}","structure":f"structure-{i}"},
+        } for i in range(70)]
+        train, validation, test = split_conversations(rows, seed=123)
+        self.assertGreaterEqual(len(validation), 26)
+        self.assertGreaterEqual(len(test), 26)
+        self.assertGreaterEqual(len(train), 10)
+        self.assertEqual(len(train) + len(validation) + len(test), 70)
+
+    def test_base_pretraining_approval_requires_matching_hashes_and_passed_preflight(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)
+            checkpoint=root/"bach_core.pt"; tokenizer=root/"tokenizer.json"
+            sources=root/"fontes.json"; preflight=root/"preflight-strict-pretraining.json"
+            checkpoint.write_bytes(b"checkpoint bytes"); tokenizer.write_bytes(b"tokenizer bytes")
+            sources.write_text(json.dumps({"sources":[]}),encoding="utf-8")
+            sources_hash=hashlib.sha256(sources.read_bytes()).hexdigest()
+            checkpoint_hash=hashlib.sha256(checkpoint.read_bytes()).hexdigest()
+            tokenizer_hash=hashlib.sha256(tokenizer.read_bytes()).hexdigest()
+            report={"status":"passed","source_manifest_sha256":sources_hash,
+              "training_started":False,"sft_started":False,"checkpoint_modified":False,
+              "summary":{"train_tokens":3000,"parameter_count":100,"tokens_per_parameter":30.0}}
+            preflight.write_text(json.dumps(report),encoding="utf-8")
+            preflight_hash=hashlib.sha256(preflight.read_bytes()).hexdigest()
+            manifest={"strict_preflight_status":"passed","strict_preflight_sha256":preflight_hash,
+              "strict_preflight_source_manifest_sha256":sources_hash,"split_manifest_sha256":sources_hash,
+              "checkpoint_sha256":checkpoint_hash,"tokenizer_sha256":tokenizer_hash,
+              "minimum_train_scale_gate_passed":True,"train_tokens_per_parameter":30.0,
+              "train_tokens":3000,"parameters":100}
+            (root/"manifest.json").write_text(json.dumps(manifest),encoding="utf-8")
+            result=validate_base_pretraining_approval(root)
+            self.assertEqual(result["status"],"passed")
+            self.assertEqual(result["strict_preflight_sha256"],preflight_hash)
+            checkpoint.write_bytes(b"tampered checkpoint")
+            with self.assertRaisesRegex(ValueError,"checkpoint_sha256"):
+                validate_base_pretraining_approval(root)
+
+    def test_sft_readiness_blocks_below_500_conversations_and_500k_tokens(self):
+        with tempfile.TemporaryDirectory() as td:
+            frozen=Path(td)/"casos.jsonl"
+            frozen.write_text("".join(json.dumps({"id":f"C{i:02d}","prompt":f"Prompt congelado {i}"})+"\\n" for i in range(31)),encoding="utf-8")
+            def row(index,source,category):
+                return {"user":f"Pergunta humana {index}","messages":[{"role":"user","content":f"Pergunta humana {index}"}],
+                  "source_id":source,"category":category,
+                  "families":{"origin":f"origin-{index}","authorship":f"author-{index}","task":f"task-{index}","structure":f"structure-{index}"}}
+            train=[row(i,"OASST1" if i%2==0 else "OASST2",["ciencias","matematica","programacao","escrita","geral"][i%5]) for i in range(266)]
+            validation=[row(300+i,"OASST1","geral") for i in range(33)]
+            test=[row(400+i,"OASST2","geral") for i in range(34)]
+            windows=[([1,2],[2,3],[1.0,1.0]) for _ in range(100)]
+            report=audit_sft_readiness(train,validation,test,windows,frozen)
+            self.assertEqual(report["status"],"blocked")
+            self.assertEqual(report["train_conversations"],266)
+            self.assertEqual(report["train_assistant_tokens"],200)
+            self.assertEqual(report["frozen_case_count"],31)
+            self.assertEqual(report["frozen_prompt_collisions"],0)
+            self.assertTrue(any("mínimo 500" in item for item in report["blockers"]))
+            self.assertTrue(any("mínimo 500000" in item for item in report["blockers"]))
+            self.assertFalse(report["training_started"])
+            self.assertFalse(report["optimizer_created"])
+
+    def test_sft_readiness_requires_26_examples_per_holdout(self):
+        with tempfile.TemporaryDirectory() as td:
+            frozen=Path(td)/"casos.jsonl"
+            frozen.write_text("".join(json.dumps({"id":f"C{i:02d}","prompt":f"Prompt selado {i}"})+"\\n" for i in range(31)),encoding="utf-8")
+            categories=["ciencias","matematica","programacao","escrita","geral"]
+            def row(index,source):
+                return {"id":f"R{index}","user":f"Pergunta inédita {index}",
+                  "messages":[{"role":"user","content":f"Pergunta inédita {index}"}],"source_id":source,
+                  "category":categories[index%5],
+                  "families":{"origin":f"origin-{index}","authorship":f"author-{index}","task":f"task-{index}","structure":f"structure-{index}"}}
+            train=[row(i,"OASST1" if i%2==0 else "OASST2") for i in range(500)]
+            validation=[row(1000+i,"OASST1") for i in range(26)]
+            test=[row(2000+i,"OASST2") for i in range(26)]
+            windows=[([1],[1],[1.0]*5000) for _ in range(100)]
+            passed=audit_sft_readiness(train,validation,test,windows,frozen)
+            self.assertEqual(passed["status"],"passed",passed["blockers"])
+            self.assertEqual(passed["validation_conversations"],26)
+            self.assertEqual(passed["test_conversations"],26)
+            blocked=audit_sft_readiness(train,validation[:-1],test,windows,frozen)
+            self.assertEqual(blocked["status"],"blocked")
+            self.assertTrue(any("Holdout interno de validação" in item and "mínimo 26" in item for item in blocked["blockers"]))
+
+    def test_sft_readiness_blocks_exact_collision_with_frozen_prompt(self):
+        with tempfile.TemporaryDirectory() as td:
+            frozen=Path(td)/"casos.jsonl"
+            frozen.write_text("".join(json.dumps({"id":f"C{i:02d}","prompt":"Pergunta congelada" if i==0 else f"Prompt congelado {i}"})+"\\n" for i in range(31)),encoding="utf-8")
+            row={"user":"Pergunta congelada","messages":[{"role":"user","content":"Pergunta congelada"}],
+              "source_id":"OASST1","category":"geral",
+              "families":{"origin":"o","authorship":"a","task":"t","structure":"s"}}
+            report=audit_sft_readiness([row],[dict(row,source_id="OASST2",families={"origin":"v","authorship":"v","task":"v","structure":"v"})],
+              [dict(row,source_id="OASST2",families={"origin":"x","authorship":"x","task":"x","structure":"x"})],[],frozen)
+            self.assertEqual(report["frozen_prompt_collisions"],1)
+            self.assertTrue(any("Colisões exatas" in item for item in report["blockers"]))
 
 if __name__=="__main__":
     unittest.main()
