@@ -163,7 +163,7 @@ class HumanCohortAuditTests(unittest.TestCase):
         first = make_conversation("conversation-shape-a", "cohort-train-001", "prompt-a", "assistant-a")
         second = make_conversation("conversation-shape-b", "cohort-train-002", "prompt-b", "assistant-b")
         first["messages"][0]["content"] = "Explique a fotossintese com exemplos práticos e linguagem acessível."
-        first["messages"][1]["content"] = "A fotossintese transforma luz em energia química nas plantas."
+        first["messages"][1]["content"] = "A fotossintese transforma luz em energia química nas plantas verdes."
         second["messages"][0]["content"] = "Descreva a gravidade com exemplos cotidianos e linguagem acessível."
         second["messages"][1]["content"] = "A gravidade atrai corpos com massa e influencia seus movimentos."
         candidates = _structural_similarity_candidates({
@@ -183,7 +183,7 @@ class HumanCohortAuditTests(unittest.TestCase):
             "conversation-struct-b": second,
         })
         self.assertEqual(len(candidates), 1)
-        self.assertNotIn("semantic_duplicate", candidates[0]["interpretation"])
+        self.assertNotEqual(candidates[0]["interpretation"], "semantic_duplicate")
         self.assertEqual(candidates[0]["interpretation"], "coarse_structure_match_not_semantic_duplicate")
 
     def test_lexical_overlap_queue_flags_near_copy_for_human_review_only(self):
@@ -203,8 +203,18 @@ class HumanCohortAuditTests(unittest.TestCase):
         first["messages"][0]["content"] = "Explique como funciona a fotossintese nas plantas usando exemplos claros e etapas simples."
         second["messages"][0]["content"] = "Descreva os fundamentos da programacao funcional com exemplos completamente distintos."
         records = [make_consent(first), make_consent(second)]
+        registry = make_registry({
+            "cohort-train-001": {
+                "assistant": "assistant-author-001",
+                "prompts": ["prompt-author-001", "prompt-author-003", "prompt-author-004"],
+            },
+            "cohort-train-002": {
+                "assistant": "assistant-author-002",
+                "prompts": ["prompt-author-002", "prompt-author-005", "prompt-author-006"],
+            },
+        })
         with tempfile.TemporaryDirectory() as tmp:
-            report = run_audit(Path(tmp), [first, second], records)
+            report = run_audit(Path(tmp), [first, second], records, registry)
         self.assertEqual(report["lexical_similarity_review_queue"], [])
         self.assertFalse(report["training_eligible"])
         self.assertEqual(report["status"], "collection_partial_audit_passed")
@@ -349,7 +359,10 @@ class HumanCohortAuditTests(unittest.TestCase):
         consent = make_consent(row)
         with tempfile.TemporaryDirectory() as tmp:
             report = run_audit(Path(tmp), [row], [consent])
-        self.assertTrue(any("task family precisa estar no namespace" in x for x in report["blockers"]))
+        self.assertTrue(any(
+            "task family precisa ter ID não vazio no namespace exclusivo da coorte" in x
+            for x in report["blockers"]
+        ))
 
     def test_partial_data_cannot_pass_strict_complete_gate(self):
         row = make_conversation("conversation-001", "cohort-train-001", "prompt-author-001", "assistant-author-001")
