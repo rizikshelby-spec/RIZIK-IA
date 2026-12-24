@@ -309,9 +309,14 @@ def audit_collection(
                 blockers.append(f"{conversation_id}: families.origin precisa ser único e igual a conversation_id.")
             if families.get("authorship") != assistant_author:
                 blockers.append(f"{conversation_id}: families.authorship não corresponde ao autor assistant.")
-            namespace = cohort.get("families_namespace", {})
-            task_prefix = str(namespace.get("task", ""))
-            structure_prefix = str(namespace.get("structure", ""))
+            namespace = cohort.get("families_namespace")
+            if not isinstance(namespace, dict):
+                namespace = {}
+                blockers.append(f"{conversation_id}: families_namespace ausente ou inválido no registro da coorte.")
+            task_prefix = namespace.get("task")
+            structure_prefix = namespace.get("structure")
+            task_prefix = task_prefix if isinstance(task_prefix, str) else ""
+            structure_prefix = structure_prefix if isinstance(structure_prefix, str) else ""
             if (
                 not isinstance(families.get("task"), str)
                 or not task_prefix
@@ -328,7 +333,12 @@ def audit_collection(
                 blockers.append(f"{conversation_id}: structure family precisa ter ID não vazio no namespace exclusivo da coorte.")
             else:
                 structure_families_by_cohort[cohort_id].add(families["structure"])
-            if isinstance(families.get("task"), str) and families["task"].startswith(task_prefix) and task_prefix:
+            if (
+                isinstance(families.get("task"), str)
+                and task_prefix
+                and families["task"].startswith(task_prefix)
+                and families["task"][len(task_prefix):].strip()
+            ):
                 task_families_by_cohort[cohort_id].add(families["task"])
 
         expected_hash = str(record.get("content_sha256", "")).casefold()
