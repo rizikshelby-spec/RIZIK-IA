@@ -90,6 +90,7 @@ jobs:
           python - <<'PY'
           import hashlib,json
           from pathlib import Path
+          manifest=json.loads(Path("base-model/bach-core/manifest.json").read_text(encoding="utf-8"))
           preflight=json.loads(Path("base-model/bach-core/preflight-strict-pretraining.json").read_text(encoding="utf-8"))
           source_rights=json.loads(Path("base-model/bach-core/preflight-source-rights.json").read_text(encoding="utf-8"))
           budget_path=Path("base-model/bach-core/preflight-token-budget.json")
@@ -104,7 +105,6 @@ jobs:
           assert manifest["strict_preflight_sha256"]==hashlib.sha256(Path("base-model/bach-core/preflight-strict-pretraining.json").read_bytes()).hexdigest()
           assert manifest["token_budget_sha256"]==budget_sha
           assert preflight.get("status") == "passed", "Preflight estrito não aprovado; SFT bloqueado."
-          manifest=json.loads(Path("base-model/bach-core/manifest.json").read_text(encoding="utf-8"))
           assert manifest.get("trained_from_scratch") is True, "O checkpoint selecionado não é o modelo-base próprio."
           assert manifest.get("architecture") == "BACHGPT-byte-bpe-decoder-v2", "O checkpoint-base precisa ser refeito com a arquitetura/tokenizer v2."
           assert manifest.get("tokenizer_type") == "byte-bpe-v2", "SFT bloqueado: tokenizer v2 com EOS obrigatório."
