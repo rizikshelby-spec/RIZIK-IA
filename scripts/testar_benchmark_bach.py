@@ -2,12 +2,26 @@ import json, tempfile, unittest, sys
 from pathlib import Path
 from unittest.mock import patch
 import avaliar_bach
-from avaliacao.quality_gate import load_criteria, score_response, evaluate_report
+from avaliacao.quality_gate import load_criteria, score_response, evaluate_report, normalize_lines
 from tokenizador_bpe import ByteBPETokenizer
 
 ROOT = Path(__file__).resolve().parents[1]
 
 class BenchmarkBachTests(unittest.TestCase):
+    def test_quality_normalization_preserves_letter_t_and_tabs(self):
+        value = "function\\tsomar(a, b) {\\r\\n  return a + b;\\r\\n}\\rconsole.assert(somar(2, 3) === 5);"
+        expected = "function somar(a, b) {\\n return a + b;\\n}\\nconsole.assert(somar(2, 3) === 5);"
+        self.assertEqual(normalize_lines(value), expected)
+
+    def test_quality_patterns_can_match_code_keywords_without_corrupting_t(self):
+        response = "function somar(a, b) {\\n  return a + b;\\n}\\nconsole.assert(somar(2, 3) === 5);"
+        rules = {"patterns": [
+            r"function\\s+somar\\s*\\(",
+            r"\\breturn\\b",
+            r"console\\.assert"
+        ]}
+        self.assertTrue(score_response(response, rules)["passed"])
+
     def test_prompt_uses_the_same_markers_as_conversation_training(self):
         self.assertEqual(
             avaliar_bach.format_prompt("  O que é cache?  "),
