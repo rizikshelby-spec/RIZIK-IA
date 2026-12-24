@@ -120,6 +120,11 @@ jobs:
           test -s artifacts/preserved-neural-candidate/bach-core/bach_core.pt
           test -s artifacts/preserved-neural-candidate/bach-chat/bach_core.pt
 
+      - name: Executar testes de regressão do treinamento e da inferência neural
+        run: |
+          python -m py_compile treinar_conversas.py motor_generativo.py tokenizador_bpe.py
+          python -m unittest scripts.testar_treino_conversas scripts.testar_motor_generativo -v
+
       - name: Testar critérios das 23 tarefas neurais independentes
         run: |
           python -m py_compile scripts/avaliar_generalizacao_neural.py scripts/testar_generalizacao_neural.py scripts/testar_prompt_context_neural.py
