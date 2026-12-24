@@ -224,11 +224,28 @@ BOOKS = (
         ],
     },
     {
+        "ebook_id": "30341",
+        "title": "Contos Paraenses",
+        "author": "João Marques de Carvalho",
+        "author_death_year": 1910,
+        "original_publication": "Pará: Pinto Barbosa & C., 1889.",
+        "family": "author:joao-marques-de-carvalho",
+        "source_url": "https://www.gutenberg.org/ebooks/30341",
+        "text_url": "https://www.gutenberg.org/cache/epub/30341/pg30341.txt",
+        "illustrator": "",
+        "review_flags": [
+            "A folha de rosto identifica Pará, Pinto Barbosa & C., 1889; confirmar exemplar e integridade da transcrição.",
+            "A transcrição informa digitalização a partir de scans do Google Books; conferir proveniência do scan separadamente da obra textual.",
+            "Verificar dedicatória, paratextos, poema em prosa, citações e eventuais contribuições editoriais."
+        ],
+    },
+    {
         "ebook_id": "28691",
         "title": "Contos do Norte",
         "author": "João Marques de Carvalho",
         "author_death_year": 1910,
-        "original_publication": "Belém do Pará; verificar ano e edição impressos no exemplar utilizado.",
+        "original_publication": "Belém do Pará: editor Alfredo Augusto Silva, Typographia Elzeviriana, 1907 (2.ª edição).",
+        "family": "author:joao-marques-de-carvalho",
         "source_url": "https://www.gutenberg.org/ebooks/28691",
         "text_url": "https://www.gutenberg.org/cache/epub/28691/pg28691.txt",
         "illustrator": "",
@@ -243,7 +260,8 @@ BOOKS = (
         "title": "Entre as Nymphéas",
         "author": "João Marques de Carvalho",
         "author_death_year": 1910,
-        "original_publication": "Edição e ano de publicação devem ser confirmados no exemplar digital.",
+        "original_publication": "Buenos Aires: Arnoldo Moen, editor, 1896; prefácio datado de 1895.",
+        "family": "author:joao-marques-de-carvalho",
         "source_url": "https://www.gutenberg.org/ebooks/29161",
         "text_url": "https://www.gutenberg.org/cache/epub/29161/pg29161.txt",
         "illustrator": "",
@@ -288,7 +306,7 @@ BOOKS = (
         "title": "Lupe",
         "author": "Conde de Affonso Celso (Affonso Celso de Assis Figueiredo)",
         "author_death_year": 1938,
-        "original_publication": "Edição original não identificada no cartão do eBook; confirmar data e local na folha de rosto.",
+        "original_publication": "Pernambuco: Hugo & C., 1895 (segunda edição corrigida, com prefácio novo).",
         "source_url": "https://www.gutenberg.org/ebooks/63606",
         "text_url": "https://www.gutenberg.org/cache/epub/63606/pg63606.txt",
         "illustrator": "",
@@ -296,6 +314,21 @@ BOOKS = (
             "A ficha identifica o autor como Affonso Celso de Assis Figueiredo (1860–1938); confirmar a data de falecimento em fonte biográfica independente.",
             "O cartão classifica a obra como ficção brasileira, mas não informa publicação original; não presumir a edição a partir da data do eBook.",
             "Conferir titularidade, edição, prefácios, notas, documentos citados, materiais de terceiros e integridade da transcrição."
+        ],
+    },
+    {
+        "ebook_id": "34750",
+        "title": "Mysterio do Natal",
+        "author": "Henrique Coelho Netto",
+        "author_death_year": 1934,
+        "original_publication": "Porto: Livraria Chardron / Lello & Irmão, 1911; impressão indicada como Imprensa Moderna.",
+        "source_url": "https://www.gutenberg.org/ebooks/34750",
+        "text_url": "https://www.gutenberg.org/cache/epub/34750/pg34750.txt",
+        "illustrator": "Fotografia do autor e logotipo editorial referidos no front matter; elementos visuais excluídos.",
+        "review_flags": [
+            "Conferir a folha de rosto e a edição de 1911, incluindo a declaração histórica de registro em bibliotecas.",
+            "A declaração histórica de registro e a página do Gutenberg não substituem análise de direitos no Brasil.",
+            "Fotografia do autor, logotipo, legendas e qualquer material editorial de terceiros exigem inspeção separada."
         ],
     },
     {
@@ -386,7 +419,19 @@ def clean_payload(payload: bytes, ebook_id: str, encoding: str = "utf-8") -> tup
         "clean_sha256": sha256(cleaned.encode("utf-8")),
     }
 
-def import_candidates(output_dir: Path) -> dict:
+def import_candidates(output_dir: Path, ebook_ids: list[str] | None = None) -> dict:
+    supplied_ids = list(ebook_ids or [])
+    if len(supplied_ids) != len(set(supplied_ids)):
+        raise ValueError("IDs Gutenberg selecionados contêm duplicatas.")
+    requested_ids = set(supplied_ids)
+    available_ids = {str(book["ebook_id"]) for book in BOOKS}
+    unknown_ids = requested_ids - available_ids
+    if unknown_ids:
+        raise ValueError(f"IDs desconhecidos: {', '.join(sorted(unknown_ids))}")
+    selected_books = [
+        book for book in BOOKS
+        if not requested_ids or str(book["ebook_id"]) in requested_ids
+    ]
     if output_dir.exists() and any(output_dir.iterdir()):
         raise FileExistsError(f"Diretório de saída já contém arquivos: {output_dir}")
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -396,7 +441,7 @@ def import_candidates(output_dir: Path) -> dict:
     documents = []
     rows = []
     rejected_books = []
-    for book in BOOKS:
+    for book in selected_books:
         try:
             payload, url = fetch_text(book)
             cleaned, stats = clean_payload(payload, book["ebook_id"], book.get("encoding", "utf-8"))
@@ -480,7 +525,7 @@ def import_candidates(output_dir: Path) -> dict:
     (output_dir / "fontes.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
     report = {
         "status": "quarantined_pending_human_review",
-        "works_requested": len(BOOKS),
+        "works_requested": len(selected_books),
         "works_processed": len(rows),
         "works_rejected": len(rejected_books),
         "rejected_books": rejected_books,
@@ -502,8 +547,14 @@ def import_candidates(output_dir: Path) -> dict:
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--output-dir", type=Path, default=Path("corpus_candidatos/gutenberg_ptbr_review"))
+    parser.add_argument(
+        "--ebook-ids",
+        nargs="+",
+        default=None,
+        help="IDs exatos para preparar uma fila menor; sem este argumento, processa BOOKS inteiro.",
+    )
     args = parser.parse_args()
-    print(json.dumps(import_candidates(args.output_dir), ensure_ascii=False, indent=2))
+    print(json.dumps(import_candidates(args.output_dir, args.ebook_ids), ensure_ascii=False, indent=2))
 
 if __name__ == "__main__":
     main()
