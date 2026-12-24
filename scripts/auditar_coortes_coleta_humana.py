@@ -103,6 +103,54 @@ def _lexical_similarity_candidates(
     return sorted(candidates, key=lambda item: (-item["trigram_jaccard"], item["conversation_id_a"], item["conversation_id_b"]))
 
 
+def _structural_signature(row: dict[str, Any]) -> tuple[Any, ...] | None:
+    """Coarse, content-light dialogue shape for human review; not a semantic label."""
+    messages = row.get("messages")
+    if not isinstance(messages, list) or _validate_messages(messages):
+        return None
+    shape = []
+    for message in messages:
+        normalized = _normalize_message_for_duplicate_check(message["content"])
+        tokens = normalized.split()
+        shape.append((
+            message["role"],
+            min(len(tokens) // 10, 20),
+            min(normalized.count("\\n") + 1, 10),
+            "?" in normalized,
+            any(mark in normalized for mark in ("def ", "function ", "const ", "SELECT ")),
+            any(mark in normalized for mark in ("- ", "* ", "1. ", "• ")),
+            any(character.isdigit() for character in normalized),
+        ))
+    return (str(row.get("category", "")), tuple(shape))
+
+
+def _structural_similarity_candidates(
+    conversations_by_id: dict[str, dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """Group exact coarse dialogue-shape matches for human review; never auto-block."""
+    grouped: dict[tuple[Any, ...], list[str]] = defaultdict(list)
+    for conversation_id, row in conversations_by_id.items():
+        signature = _structural_signature(row)
+        if signature is not None:
+            grouped[signature].append(conversation_id)
+    candidates = []
+    for signature, conversation_ids in grouped.items():
+        if len(conversation_ids) < 2:
+            continue
+        ordered_ids = sorted(conversation_ids)
+        for left_index, left_id in enumerate(ordered_ids):
+            for right_id in ordered_ids[left_index + 1:]:
+                candidates.append({
+                    "conversation_id_a": left_id,
+                    "conversation_id_b": right_id,
+                    "category": signature[0],
+                    "message_count": len(signature[1]),
+                    "review_required": True,
+                    "interpretation": "coarse_structure_match_not_semantic_duplicate",
+                })
+    return candidates
+
+
 def _validate_messages(messages: Any) -> str | None:
     if not isinstance(messages, list) or len(messages) < 2 or len(messages) % 2:
         return "messages precisa conter pelo menos dois turnos completos e alternados."
@@ -442,6 +490,7 @@ def audit_collection(
                 blockers.append(f"{cohort_id}: status precisa ser complete após revisão integral.")
 
     lexical_review_candidates = _lexical_similarity_candidates(conversation_by_id)
+    structural_review_candidates = _structural_similarity_candidates(conversation_by_id)
     summary = {
         "reserved_cohorts": len(cohort_by_id),
         "reserved_train_cohorts": split_counts["train"],
@@ -472,6 +521,7 @@ def audit_collection(
         "status": "blocked" if blockers else ("collection_complete_audit_passed" if strict_complete else "collection_partial_audit_passed"),
         "blockers": blockers,
         "lexical_similarity_review_queue": lexical_review_candidates,
+        "structural_similarity_review_queue": structural_review_candidates,
         "summary": summary,
         "training_eligible": False,
         "sft_started": False,
