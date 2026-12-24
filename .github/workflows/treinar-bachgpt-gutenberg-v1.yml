@@ -87,15 +87,6 @@ jobs:
           )},ensure_ascii=False,indent=2))
           PY
 
-      - name: Preservar auditoria de direitos anterior ao tokenizer
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: bach-source-rights-preflight
-          path: artifacts/bach-core/preflight-source-rights.json
-          if-no-files-found: ignore
-          retention-days: 30
-
       - name: Validar orçamento do experimento
         env:
           TRAIN_STEPS: ${{ inputs.steps || '3000' }}
@@ -163,7 +154,7 @@ jobs:
         with:
           name: bach-preflight-strict-pretraining
           path: |
-            artifacts/bach-core/preflight-source-readiness.json
+            artifacts/bach-core/preflight-source-rights.json
             artifacts/bach-core/preflight-source-readiness.json
             artifacts/bach-core/preflight-strict-pretraining.json
           if-no-files-found: warn
