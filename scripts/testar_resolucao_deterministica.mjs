@@ -18,6 +18,69 @@ assert.equal(Intelligence.compareFractions(1, -2, -1, 2), 0,
 assert.throws(() => Intelligence.compareFractions(1, 0, 2, 3), /denominador.*zero/i,
   "denominador zero deve ser rejeitado");
 
+const fractionArithmeticCases = [
+  { expression: "1 / 2 + 1 / 3", numerator: 5, denominator: 6 },
+  { expression: "3 / 4 - 1 / 2", numerator: 1, denominator: 4 },
+  { expression: "2 / 3 * 9 / 4", numerator: 3, denominator: 2 },
+  { expression: "5 / 6 / (10 / 9)", numerator: 3, denominator: 4 },
+  { expression: "(1 / 2 + 1 / 3) * 12", numerator: 10, denominator: 1 },
+  { expression: "1 / 3 + 1 / 6 * 2", numerator: 2, denominator: 3 }
+];
+// Oráculo: resultados racionais reduzidos por aritmética inteira, fora dos parsers.
+for (const item of fractionArithmeticCases) {
+  const expected = Number(item.numerator) / Number(item.denominator);
+  const result = RaciocinioIA.resolverCalculoDireto("Calcule " + item.expression);
+  assert.ok(result, "expressão fracionária não resolvida: " + item.expression);
+  assert.ok(Math.abs(result.value - expected) <= 1e-12,
+    "resultado racional divergente em " + item.expression);
+  assert.ok(Math.abs(Intelligence.calculate(item.expression) - expected) <= 1e-12,
+    "segundo motor divergiu do oráculo em " + item.expression);
+  assert.equal(result.verification?.status, "matched");
+}
+assert.equal(RaciocinioIA.resolverCalculoDireto("Calcule 1 / 0"), null,
+  "denominador zero deve bloquear a conta");
+
+const percentageCases = [
+  { prompt: "Calcule 18% de 250.", expected: 45 },
+  { prompt: "Calcule 12,5% de 80.", expected: 10 },
+  { prompt: "Calcule 25% de (80 + 20).", expected: 25 },
+  { prompt: "Calcule 1000 * 1,20 * 0,80.", expected: 960 }
+];
+for (const item of percentageCases) {
+  const result = RaciocinioIA.resolverCalculoDireto(item.prompt);
+  assert.ok(result, "porcentagem não resolvida: " + item.prompt);
+  assert.ok(Math.abs(result.value - item.expected) <= 1e-12,
+    "resultado percentual divergente em " + item.prompt);
+  assert.equal(result.verification?.status, "matched");
+}
+
+assert.match(Intelligence.handle("Compare as frações 1/2 e 2/3."), /2\/3 é maior que 1\/2/);
+assert.match(Intelligence.handle("Compare 3/4 e 6/8."), /frações equivalentes/);
+assert.match(Intelligence.handle("Compare 1/0 e 2/3."), /denominador.*zero/i);
+
+for (const prompt of [
+  "Calcule 1 / 2 + 1 / 3.",
+  "Compare as frações 1/2 e 2/3.",
+  "Quanto é 18% de 250?",
+  "Quanto é 12,5% de 80?",
+  "Calcule 25% de (80 + 20)."
+]) {
+  const plan = AgenteCognitivo.plan(prompt);
+  assert.equal(plan.execution.route, "deterministic",
+    "a pergunta matemática deve usar a rota determinística: " + prompt);
+  assert.equal(plan.shouldResearch, false,
+    "uma conta com dados fornecidos não deve acionar pesquisa: " + prompt);
+}
+
+const originalCalculate = Intelligence.calculate;
+try {
+  Intelligence.calculate = () => 999;
+  assert.equal(RaciocinioIA.resolverCalculoDireto("Calcule 2 + 2"), null,
+    "divergência entre motores deve bloquear a resposta");
+} finally {
+  Intelligence.calculate = originalCalculate;
+}
+
 const powerConventionCases = [
   { expression: "-2 ^ 2", expected: -4 },
   { expression: "(-2) ^ 2", expected: 4 },
