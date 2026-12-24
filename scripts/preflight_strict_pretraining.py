@@ -200,6 +200,61 @@ def audit_source_rights_before_tokenizer(
                         f"{source_id}: {review_field} não está vinculado ao SHA-256 "
                         f"do texto efetivamente carregado ({role})."
                     )
+    family_splits: dict[str, set[str]] = defaultdict(set)
+    train_author_chars: Counter[str] = Counter()
+    train_authors: set[str] = set()
+    validation_authors: set[str] = set()
+    test_authors: set[str] = set()
+    literary_chars = 0
+    for document in documents:
+        if not isinstance(document, dict):
+            continue
+        split = str(document.get("split", "")).strip()
+        families = document.get("families")
+        if isinstance(families, dict):
+            for family_key in ("origin", "authorship", "structure"):
+                family_value = str(families.get(family_key, "")).strip()
+                if family_value:
+                    family_splits[f"{family_key}:{family_value}"].add(split)
+        if str(document.get("content_family", "")) == "literature":
+            author = str(document.get("author", "")).strip()
+            characters = document.get("characters")
+            if not author or not isinstance(characters, int) or characters <= 0:
+                blockers.append(
+                    f"{document.get('path')}: literatura sem autoria/caracteres válidos."
+                )
+                continue
+            if split == "train":
+                train_authors.add(author)
+                train_author_chars[author] += characters
+                literary_chars += characters
+            elif split == "validation":
+                validation_authors.add(author)
+            elif split == "test":
+                test_authors.add(author)
+    for family, splits in family_splits.items():
+        if len(splits) > 1:
+            blockers.append(
+                f"Família atravessa partições antes do tokenizer: {family} -> {sorted(splits)}."
+            )
+    dominant_share = (
+        max(train_author_chars.values(), default=0) / literary_chars
+        if literary_chars else 1.0
+    )
+    if len(train_authors) < 4:
+        blockers.append(
+            f"Autores literários distintos no treino: {len(train_authors)}; mínimo 4 antes do tokenizer."
+        )
+    if dominant_share > 0.50:
+        blockers.append(
+            f"Concentração do autor dominante antes do tokenizer: {dominant_share:.6f}; máximo 0.50."
+        )
+    if not (validation_authors - train_authors):
+        blockers.append("Validation sem autoria literária inédita antes do tokenizer.")
+    if not (test_authors - train_authors):
+        blockers.append("Test sem autoria literária inédita antes do tokenizer.")
+
+    unused_sources = set(source_by_id) - referenced_sources
     unused_sources = set(source_by_id) - referenced_sources
     if unused_sources:
         blockers.append(
@@ -310,6 +365,16 @@ def audit_preflight(
         actual_hash = hashlib.sha256(file_path.read_bytes()).hexdigest()
         if actual_hash != expected_hash:
             blockers.append(f"{path_value}: SHA-256 real diverge do manifesto.")
+        source_reviews = source_by_id[source_id]
+        for review_field, role in REQUIRED_REVIEW_ROLES:
+            review = source_reviews.get(review_field)
+            if isinstance(review, dict):
+                review_hash = str(review.get("document_sha256", "")).strip().lower()
+                if review_hash != actual_hash:
+                    blockers.append(
+                        f"{source_id}: {review_field} não corresponde ao SHA-256 "
+                        f"do documento carregado ({role})."
+                    )
         if actual_hash in seen_hashes:
             blockers.append(f"{path_value}: conteúdo duplicado com {seen_hashes[actual_hash]}.")
         else:
