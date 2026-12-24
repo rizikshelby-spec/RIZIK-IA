@@ -76,6 +76,9 @@ NLUNeural.marcarFalha("Terceira pergunta de teste que falhou no roteamento da BA
 assert.equal(cloudEvents.length,1,"o envio só ocorre após opt-in explícito");
 const uploaded=JSON.parse(cloudEvents[0].options.body);
 assert.match(uploaded.entrada,/Terceira pergunta/);
+NLUNeural.marcarFalha("Tenho um diagnóstico médico que preciso discutir em privado.");
+NLUNeural.marcarFalha("Meu email pessoal teste@example.com apareceu na mensagem.");
+assert.equal(cloudEvents.length,1,"termos sensíveis e dados de contato nunca podem sair do aparelho");
 assert.match(NLUNeural.comando("/nuvem upload off",true),/DESATIVADO/);
 NLUNeural.marcarFalha("Quarta pergunta que falhou e deve permanecer no aparelho.");
 assert.equal(cloudEvents.length,1,"desativar o opt-in interrompe imediatamente novos envios");
