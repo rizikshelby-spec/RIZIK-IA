@@ -21,6 +21,13 @@ class MotorStrictPreflightIntegrationTests(unittest.TestCase):
         self.assertLess(tokenizer_train, optimizer_create)
         self.assertIn("preflight-source-rights.json", source)
         self.assertIn("source_rights_report[\"status\"]!=\"passed\"", source)
+        strict_call = source.index("audit_preflight(")
+        strict_block = source.index('if strict_preflight["status"] != "passed":')
+        optimizer_create = source.index("torch.optim.AdamW(")
+        self.assertLess(strict_call, strict_block)
+        self.assertLess(strict_block, optimizer_create)
+        self.assertIn("preflight-token-budget.json", source)
+        self.assertIn("preflight-strict-pretraining.json", source)
 
 
 if __name__ == "__main__":
