@@ -8,8 +8,12 @@ import re
 from pathlib import Path
 from typing import Any
 
-from scripts.auditar_candidatos_gutenberg_hashes import extract_metadata_and_body
-from scripts.importar_gutenberg_ptbr_review import BOOKS, fetch_text
+try:
+    from auditar_candidatos_gutenberg_hashes import extract_metadata_and_body
+    from importar_gutenberg_ptbr_review import BOOKS, fetch_text
+except ModuleNotFoundError:
+    from scripts.auditar_candidatos_gutenberg_hashes import extract_metadata_and_body
+    from scripts.importar_gutenberg_ptbr_review import BOOKS, fetch_text
 
 
 def find_wrapper_hits(body: str, max_preview_chars: int = 120) -> list[dict[str, Any]]:
