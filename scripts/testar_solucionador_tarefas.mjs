@@ -42,7 +42,7 @@ const excessiveDiscount = SolucionadorTarefas.responder(
 assert.equal(excessiveDiscount, null,
   "desconto acima de 100% deve ser recusado como entrada inconsistente");
 
-const ordering = run("Lara chegou depois de Hugo, mas antes de Paulo. Quem ficou no meio?");
+const ordering = run("Lara chegou depois de Hugo, mas antes de Paulo. Qual é a ordem e quem ficou no meio?");
 assert.match(ordering.texto, /Hugo ficou primeiro/i);
 assert.match(ordering.texto, /Lara veio depois/i);
 assert.match(ordering.texto, /Paulo ficou por último/i);
