@@ -13,7 +13,10 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from scripts.importar_gutenberg_ptbr_review import import_candidates
+try:
+    from importar_gutenberg_ptbr_review import import_candidates
+except ModuleNotFoundError:
+    from scripts.importar_gutenberg_ptbr_review import import_candidates
 
 EXPECTED_IDS = ("30341", "28691", "29161", "63606", "34750")
 
