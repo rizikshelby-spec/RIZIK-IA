@@ -175,7 +175,7 @@ class MotorStrictPreflightIntegrationTests(unittest.TestCase):
         rights_call = source.index("audit_source_rights_before_tokenizer(data_root,source_manifest_path)")
         rights_block = source.index('if source_rights_report["status"]!="passed":')
         tokenizer_train = source.index("ByteBPETokenizer.train(")
-        strict_call = source.index("execute_strict_pretraining_preflight(")
+        strict_call = source.index("strict_preflight=execute_strict_pretraining_preflight(")
         strict_block = source.index('if strict_preflight["status"]!="passed":')
         optimizer_create = source.index("torch.optim.AdamW(")
         self.assertLess(rights_call, rights_block)
