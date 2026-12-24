@@ -45,6 +45,14 @@ class NeuralPromptBudgetTests(unittest.TestCase):
         expected = full[:head] + full[-(budget["prompt_budget"] - head):]
         self.assertEqual(ids, expected)
 
+    def test_truncation_budget_of_one_returns_exactly_one_token(self):
+        from treinar_conversas import truncate_prompt_ids
+        self.assertEqual(truncate_prompt_ids([10, 20, 30], 1), [10])
+
+    def test_truncation_budget_of_two_returns_exactly_two_tokens(self):
+        from treinar_conversas import truncate_prompt_ids
+        self.assertEqual(truncate_prompt_ids([10, 20, 30, 40], 2), [10, 40])
+
     def test_20_task_evaluator_matches_sft_segments_eos_and_runtime_budget(self):
         task = (
             "new-memory-test",
