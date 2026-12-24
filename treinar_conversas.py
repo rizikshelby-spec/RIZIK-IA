@@ -404,7 +404,12 @@ def load_conversations(path):
     return rows
 
 def split_conversations(rows,seed=20261213):
-    """Separa componentes inteiros por pergunta e por todas as famílias de proveniência."""
+    """Separa componentes por cada turno user e por todas as famílias de proveniência.
+
+    Comparar apenas row["user"] (a concatenação dos turnos) deixa escapar
+    perguntas repetidas quando duas conversas têm históricos diferentes.
+    Cada turno user precisa pertencer a um único split.
+    """
     if not isinstance(rows,list) or len(rows)<3:
         raise ValueError("São necessárias pelo menos três conversas independentes.")
     parent=list(range(len(rows)))
@@ -428,10 +433,19 @@ def split_conversations(rows,seed=20261213):
 
     owners={}
     for index,row in enumerate(rows):
-        question=_normalize_key(row.get("user",""))
-        if not question:
+        messages=row.get("messages")
+        if isinstance(messages,list) and messages:
+            questions=[
+                _normalize_key(item.get("content",""))
+                for item in messages
+                if isinstance(item,dict) and item.get("role")=="user"
+            ]
+        else:
+            questions=[_normalize_key(row.get("user",""))]
+        questions=[question for question in questions if question]
+        if not questions:
             raise ValueError(f"Registro {index}: pergunta vazia não pode ser separada.")
-        keys=[("question",question)]
+        keys=[("question",question) for question in set(questions)]
         families=row.get("families")
         if not isinstance(families,dict):
             raise ValueError(f"Registro {index}: metadados families ausentes.")
@@ -595,6 +609,26 @@ def batch_examples(examples,indices,device):
     ys=torch.tensor([examples[i][1] for i in indices],dtype=torch.long,device=device)
     masks=torch.tensor([examples[i][2] for i in indices],dtype=torch.float32,device=device)
     return xs,ys,masks
+
+def evaluate_masked_loss(model,data,batch_size,device,eos_token_id,eos_loss_weight):
+    """Avalia com a mesma ponderação de EOS usada no objetivo de treino."""
+    was_training=model.training
+    model.eval()
+    loss_total=0.0
+    token_total=0.0
+    try:
+        with torch.no_grad():
+            for start in range(0,len(data),batch_size):
+                indices=list(range(start,min(start+batch_size,len(data))))
+                x,y,mask=batch_examples(data,indices,device)
+                loss_sum,token_count=masked_loss_components(
+                    model,x,y,mask,eos_token_id,eos_loss_weight
+                )
+                loss_total+=float(loss_sum.item())
+                token_total+=float(token_count.item())
+    finally:
+        model.train(was_training)
+    return loss_total/max(1,token_total)
 
 def load_base_model(base_dir,device,target_context=None):
     """Carrega pesos e BPE; amplia posições por interpolação apenas se solicitado."""
@@ -790,13 +824,43 @@ def measure_neural_update(base_state, candidate_state):
     }
 
 
+def select_validation_preview_rows(rows, count):
+    """Seleciona prompts distintos e bem formados, preservando a ordem."""
+    limit = max(0, int(count))
+    if limit == 0:
+        return []
+    selected = []
+    seen_prompts = set()
+    for index, row in enumerate(rows):
+        if not isinstance(row, dict):
+            continue
+        messages = row.get("messages") or [
+            {"role": "user", "content": row.get("user", "")}
+        ]
+        if not isinstance(messages, list):
+            continue
+        prompt = next(
+            (str(item.get("content", "")) for item in reversed(messages)
+             if isinstance(item, dict) and item.get("role") == "user"),
+            "",
+        )
+        key = _normalize_key(prompt)
+        if not key or key in seen_prompts:
+            continue
+        seen_prompts.add(key)
+        selected.append((index, row))
+        if len(selected) >= limit:
+            break
+    return selected
+
+
 def generate_validation_previews(model,rows,tokenizer,context,device,count=5,max_new_tokens=96):
-    """Gera amostras de prompts do split de validação para inspeção humana."""
+    """Gera amostras distintas do split de validação para inspeção humana."""
     previews=[]
     eos_id=getattr(tokenizer,"eos_token_id",None)
     was_training=model.training
     model.eval()
-    for index,row in enumerate(rows[:max(0,int(count))]):
+    for index,row in select_validation_preview_rows(rows, count):
         messages=row.get("messages") or [
             {"role":"user","content":row.get("user","")},
             {"role":"assistant","content":row.get("assistant","")}
@@ -917,16 +981,9 @@ def main():
     best=float("inf"); best_state=None; best_epoch=0; patience=0; history=[]
     out=Path(args.out_dir); out.mkdir(parents=True,exist_ok=True)
     def evaluate(data):
-        was_training=model.training
-        model.eval(); loss_total=0.0; token_total=0
-        with torch.no_grad():
-            for start in range(0,len(data),args.batch):
-                idx=list(range(start,min(start+args.batch,len(data))))
-                x,y,m=batch_examples(data,idx,device)
-                loss_sum,token_count=masked_loss_components(model,x,y,m)
-                loss_total+=float(loss_sum.item()); token_total+=int(token_count.item())
-        model.train(was_training)
-        return loss_total/max(1,token_total)
+        return evaluate_masked_loss(
+            model,data,args.batch,device,tokenizer.eos_token_id,args.eos_loss_weight
+        )
     baseline_validation_loss=evaluate(val)
     optimizer_steps=0
     total_train_assistant_tokens=sum(sum(window[2]) for window in train)
