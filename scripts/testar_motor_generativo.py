@@ -483,4 +483,44 @@ console.log('BPE JS/Python compatível');"""
         self.assertTrue(report["minimum_train_scale_gate_passed"])
         self.assertEqual(report["minimum_train_tokens_per_parameter"],0.0)
 
+
+    def test_independent_diagnostic_prompt_uses_sft_segment_boundaries(self):
+        from scripts.diagnosticar_transformer_independente import prompt_ids
+
+        # Merge proposital entre o newline do marcador e a primeira letra do
+        # corpo: codificar tudo junto gera IDs diferentes dos vistos no SFT.
+        tokens = [bytes([i]) for i in range(256)] + [b"\np"]
+        tok = ByteBPETokenizer(tokens, [(10, 112)])
+        task = (
+            "unit-continuity",
+            "continuity",
+            "pergunta",
+            [],
+            [("user", "anterior"), ("assistant", "resposta")],
+        )
+
+        actual = prompt_ids(task, tok, 256)
+        expected = (
+            tok.encode("Usuário:\n")
+            + tok.encode("anterior\n")
+            + tok.encode("BACH:\n")
+            + tok.encode("resposta\n")
+            + [tok.eos_token_id]
+            + tok.encode("Usuário:\n")
+            + tok.encode("pergunta\n")
+            + tok.encode("BACH:\n")
+        )
+        self.assertEqual(actual, expected)
+
+        previously_unsegmented = (
+            tok.encode("Usuário:\nanterior\n")
+            + tok.encode("BACH:\nresposta\n", add_eos=True)
+            + tok.encode("Usuário:\npergunta\nBACH:\n")
+        )
+        self.assertNotEqual(
+            actual,
+            previously_unsegmented,
+            "o teste precisa demonstrar que o merge atravessa a fronteira antiga",
+        )
+
 if __name__=="__main__": unittest.main()
