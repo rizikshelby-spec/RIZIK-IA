@@ -1,16 +1,16 @@
 name: BACHGPT — baseline pós-correção BPE nos 31 casos (somente avaliação)
 
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - ".github/workflows/avaliar-bachgpt-bpe-fixed-baseline.yml"
-      - "avaliar_bach.py"
-      - "tokenizador_bpe.py"
-      - "motor_generativo.py"
-      - "avaliacao/quality_gate.py"
-      - "avaliacao/criterios.json"
-      - "avaliacao/casos.jsonl"
+  workflow_dispatch:
+    inputs:
+      generalization_run_id:
+        description: "Run ID aprovado de Validar BACH AI, na main, com prova neural independente"
+        required: true
+        type: string
+      generalization_report_sha256:
+        description: "SHA-256 exato do relatório de generalização independente"
+        required: true
+        type: string
 
 permissions:
   actions: read
@@ -22,11 +22,50 @@ concurrency:
 
 jobs:
   fixed-bpe-baseline:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - name: Baixar código da correção BPE revisada
         uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Validar generalização neural antes dos 31 casos
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GENERALIZATION_RUN_ID: ${{ inputs.generalization_run_id }}
+          GENERALIZATION_REPORT_SHA256: ${{ inputs.generalization_report_sha256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          run_json="$(gh run view "$GENERALIZATION_RUN_ID" --repo "$GITHUB_REPOSITORY" --json workflowName,status,conclusion,event,headSha,headBranch)"
+          echo "$run_json"
+          echo "$run_json" | jq -e '.workflowName == "Validar BACH AI" and .status == "completed" and .conclusion == "success" and .headBranch == "main" and (.event == "push" or .event == "workflow_dispatch")' >/dev/null
+          expected_commit_sha="$(echo "$run_json" | jq -r '.headSha')"
+          [[ "$expected_commit_sha" =~ ^[0-9a-f]{40}$ ]]
+          current_commit="$(git rev-parse HEAD)"
+          [[ "$current_commit" == "$expected_commit_sha" ]] || {
+            echo "::error::A main mudou desde a prova neural; gere um novo relatório na main atual."
+            exit 1
+          }
+          mkdir -p /tmp/bach-generalization avaliacao/resultados
+          gh run download "$GENERALIZATION_RUN_ID" --repo "$GITHUB_REPOSITORY" --name bach-independent-generalization-report --dir /tmp/bach-generalization
+          test -s /tmp/bach-generalization/generalizacao-independente.json
+          cp /tmp/bach-generalization/generalizacao-independente.json avaliacao/resultados/generalizacao-independente.json
+          python3 scripts/validar_gate_generalizacao.py \
+            avaliacao/resultados/generalizacao-independente.json \
+            "$GENERALIZATION_REPORT_SHA256" \
+            "$GENERALIZATION_RUN_ID" \
+            "$expected_commit_sha"
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          report=json.loads(Path("avaliacao/resultados/generalizacao-independente.json").read_text(encoding="utf-8"))
+          expected="06928b5ee10334449ec5b0302f5d82597043a5e54a901478872daa91e92ce17c"
+          if report["neural_generalization"]["checkpoint_sha256"] != expected:
+              raise SystemExit("A prova neural não pertence ao checkpoint-base preservado do baseline BPE.")
+          PY
 
       - name: Baixar checkpoint-base exato já preservado (sem treinamento)
         uses: actions/download-artifact@v4
@@ -59,9 +98,16 @@ jobs:
           }
           actual={name:hashlib.sha256(path.read_bytes()).hexdigest() for name,path in files.items()}
           assert actual==expected, {"expected":expected,"actual":actual}
-          manifest=json.loads((core/"manifest.json").read_text(encoding="utf-8"))
+          manifest_path=core/"manifest.json"
+          manifest=json.loads(manifest_path.read_text(encoding="utf-8"))
           assert manifest["parameters"]==2215296 and manifest["vocab_size"]==2048
           assert manifest["context"]==220 and manifest["onnx_sha256"]==expected["onnx"]
+          proof=json.loads(Path("avaliacao/resultados/generalizacao-independente.json").read_text(encoding="utf-8"))["neural_generalization"]
+          manifest_hash=hashlib.sha256(manifest_path.read_bytes()).hexdigest()
+          assert proof["checkpoint_sha256"]==actual["checkpoint"]
+          assert proof["tokenizer_sha256"]==actual["tokenizer"]
+          assert proof["manifest_sha256"]==manifest_hash
+          assert proof["model_architecture"]==manifest["architecture"]
           old=json.loads((chat/"baseline-benchmark.json").read_text(encoding="utf-8"))
           assert old["status"]=="completed" and old["cases_total"]==31
           assert old["seed"]==20261219

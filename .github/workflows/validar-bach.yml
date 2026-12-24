@@ -57,6 +57,7 @@ jobs:
           node scripts/testar_compreensao_instrucoes.mjs
           node scripts/dev_suite_compreensao_geracao.mjs
           node scripts/testar_instrumentacao_ia1.mjs
+          node scripts/testar_gates_benchmark_31.mjs
           node --check scripts/avaliar_generalizacao_independente.mjs
           node scripts/avaliar_generalizacao_independente.mjs
           node --input-type=module --check < linguagem_ptbr.js

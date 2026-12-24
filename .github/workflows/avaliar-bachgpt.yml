@@ -1,18 +1,20 @@
 name: Avaliar BACHGPT após treinamento ou ajuste do avaliador
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "avaliar_bach.py"
-      - "avaliacao/quality_gate.py"
-      - "avaliacao/criterios.json"
-      - "scripts/testar_benchmark_bach.py"
-      - ".github/workflows/avaliar-bachgpt.yml"
-  workflow_run:
-    workflows: ["Treinar conversação própria da BACH"]
-    types: [completed]
-    branches: [main]
+  workflow_dispatch:
+    inputs:
+      generalization_run_id:
+        description: "Run ID aprovado de Validar BACH AI, na main, com prova neural independente"
+        required: true
+        type: string
+      generalization_report_sha256:
+        description: "SHA-256 exato do relatório de generalização independente"
+        required: true
+        type: string
+      training_run_id:
+        description: "Run ID bem-sucedido do SFT manual, na main, que produziu o checkpoint candidato"
+        required: true
+        type: string
 
 permissions:
   actions: read
@@ -24,7 +26,7 @@ concurrency:
 
 jobs:
   benchmark:
-    if: github.event_name == 'push' || github.event.workflow_run.conclusion == 'success'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -33,39 +35,87 @@ jobs:
         with:
           ref: main
 
-      - name: Selecionar execução do modelo conversacional
-        id: model
-        shell: bash
+      - name: Validar generalização neural antes dos 31 casos
         env:
-          EVENT_NAME: ${{ github.event_name }}
-          WORKFLOW_NAME: ${{ github.event.workflow_run.name }}
-          WORKFLOW_RUN_ID: ${{ github.event.workflow_run.id }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          GENERALIZATION_RUN_ID: ${{ inputs.generalization_run_id }}
+          GENERALIZATION_REPORT_SHA256: ${{ inputs.generalization_report_sha256 }}
+        shell: bash
         run: |
           set -euo pipefail
-          if [ "$EVENT_NAME" = "workflow_run" ]; then
-            if [ "$WORKFLOW_NAME" != "Treinar conversação própria da BACH" ]; then
-              echo "::error::O benchmark só aceita o artefato do ajuste conversacional próprio."
-              exit 1
-            fi
-            RUN_ID="$WORKFLOW_RUN_ID"
-          else
-            RUN_ID="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/treinar-bach-chat.yml/runs?branch=main&status=success&per_page=50" --jq '.workflow_runs | map(select(.conclusion == "success")) | sort_by(.created_at) | last | .id')"
-          fi
-          if [ -z "$RUN_ID" ] || [ "$RUN_ID" = "null" ]; then
-            echo "::error::Nenhuma execução bem-sucedida do treinamento conversacional foi encontrada."
+          run_json="$(gh run view "$GENERALIZATION_RUN_ID" --repo "$GITHUB_REPOSITORY" --json workflowName,status,conclusion,event,headSha,headBranch)"
+          echo "$run_json"
+          echo "$run_json" | jq -e '.workflowName == "Validar BACH AI" and .status == "completed" and .conclusion == "success" and .headBranch == "main" and (.event == "push" or .event == "workflow_dispatch")' >/dev/null
+          expected_commit_sha="$(echo "$run_json" | jq -r '.headSha')"
+          [[ "$expected_commit_sha" =~ ^[0-9a-f]{40}$ ]]
+          current_commit="$(git rev-parse HEAD)"
+          [[ "$current_commit" == "$expected_commit_sha" ]] || {
+            echo "::error::A main mudou desde a prova neural; gere um novo relatório na main atual."
             exit 1
-          fi
-          echo "run_id=$RUN_ID" >> "$GITHUB_OUTPUT"
-          echo "Usando bach-chat-model da execução $RUN_ID."
+          }
+          mkdir -p /tmp/bach-generalization avaliacao/resultados
+          gh run download "$GENERALIZATION_RUN_ID" --repo "$GITHUB_REPOSITORY" --name bach-independent-generalization-report --dir /tmp/bach-generalization
+          test -s /tmp/bach-generalization/generalizacao-independente.json
+          cp /tmp/bach-generalization/generalizacao-independente.json avaliacao/resultados/generalizacao-independente.json
+          python3 scripts/validar_gate_generalizacao.py \
+            avaliacao/resultados/generalizacao-independente.json \
+            "$GENERALIZATION_REPORT_SHA256" \
+            "$GENERALIZATION_RUN_ID" \
+            "$expected_commit_sha"
 
-      - name: Baixar modelo ajustado
-        uses: actions/download-artifact@v4
-        with:
-          name: bach-chat-model
-          path: artifacts/model
-          run-id: ${{ steps.model.outputs.run_id }}
-          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Validar execução SFT e baixar seu artefato
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TRAINING_RUN_ID: ${{ inputs.training_run_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          training_json="$(gh run view "$TRAINING_RUN_ID" --repo "$GITHUB_REPOSITORY" --json workflowName,status,conclusion,event,headSha,headBranch)"
+          echo "$training_json"
+          echo "$training_json" | jq -e '.workflowName == "Treinar conversação própria da BACH" and .status == "completed" and .conclusion == "success" and .headBranch == "main" and .event == "workflow_dispatch"' >/dev/null
+          training_commit_sha="$(echo "$training_json" | jq -r '.headSha')"
+          [[ "$training_commit_sha" == "$current_commit" ]] || {
+            echo "::error::O SFT informado não foi produzido pelo mesmo commit da prova neural."
+            exit 1
+          }
+          gh run download "$TRAINING_RUN_ID" --repo "$GITHUB_REPOSITORY" --name bach-chat-sft-candidate --dir artifacts/model
+          test -s artifacts/model/bach_core.pt
+          test -s artifacts/model/tokenizer.json
+          test -s artifacts/model/manifest.json
+          test -s artifacts/model/bach_core.onnx
+          test -s artifacts/model/post-sft-benchmark.json
+
+      - name: Vincular prova neural ao checkpoint, tokenizer e manifesto exatos
+        run: |
+          python3 - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          root=Path("artifacts/model")
+          report=json.loads(Path("avaliacao/resultados/generalizacao-independente.json").read_text(encoding="utf-8"))
+          neural=report["neural_generalization"]
+          manifest_path=root/"manifest.json"
+          manifest=json.loads(manifest_path.read_text(encoding="utf-8"))
+          sha=lambda path:hashlib.sha256(path.read_bytes()).hexdigest()
+          actual={
+              "checkpoint":sha(root/"bach_core.pt"),
+              "tokenizer":sha(root/"tokenizer.json"),
+              "manifest":sha(manifest_path),
+              "onnx":sha(root/"bach_core.onnx"),
+          }
+          expected={
+              "checkpoint":neural["checkpoint_sha256"],
+              "tokenizer":neural["tokenizer_sha256"],
+              "manifest":neural["manifest_sha256"],
+          }
+          assert {k:actual[k] for k in expected}==expected, {"expected":expected,"actual":actual}
+          assert neural["model_architecture"]==manifest["architecture"]
+          assert manifest.get("initialized_from_pretrained") is True
+          assert manifest.get("tokenizer_type")=="byte-bpe-v2"
+          post=json.loads((root/"post-sft-benchmark.json").read_text(encoding="utf-8"))
+          assert post.get("model_checkpoint_sha256")==actual["checkpoint"]
+          assert post.get("model_onnx_sha256")==actual["onnx"]
+          print(json.dumps({"checkpoint_sha256":actual["checkpoint"],"tokenizer_sha256":actual["tokenizer"],"manifest_sha256":actual["manifest"],"onnx_sha256":actual["onnx"],"neural_generalization":"passed","benchmark31_excluded":True},ensure_ascii=False,indent=2))
+          PY
 
       - name: Configurar Python
         uses: actions/setup-python@v5

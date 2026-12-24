@@ -114,8 +114,17 @@ def validate(
     if not isinstance(neural, dict) or neural.get("passed") is not True:
         raise ValueError("Generalização neural real ainda não foi aprovada.")
     checkpoint_sha = str(neural.get("checkpoint_sha256", "")).strip().lower()
+    tokenizer_sha = str(neural.get("tokenizer_sha256", "")).strip().lower()
+    manifest_sha = str(neural.get("manifest_sha256", "")).strip().lower()
+    architecture = str(neural.get("model_architecture", "")).strip()
     if not re.fullmatch(r"[0-9a-f]{64}", checkpoint_sha):
         raise ValueError("A evidência neural precisa identificar o SHA-256 exato do checkpoint.")
+    if not re.fullmatch(r"[0-9a-f]{64}", tokenizer_sha):
+        raise ValueError("A evidência neural precisa identificar o SHA-256 exato do tokenizer.")
+    if not re.fullmatch(r"[0-9a-f]{64}", manifest_sha):
+        raise ValueError("A evidência neural precisa identificar o SHA-256 exato do manifesto do modelo.")
+    if not architecture:
+        raise ValueError("A evidência neural precisa identificar a arquitetura exata do modelo.")
     neural_tasks = neural.get("tasks")
     if not isinstance(neural_tasks, list) or len(neural_tasks) < 20:
         raise ValueError("A avaliação neural independente precisa conter ao menos 20 tarefas novas.")
@@ -145,6 +154,9 @@ def validate(
         "categories": sorted(categories),
         "neural_generalization_passed": True,
         "neural_checkpoint_sha256": checkpoint_sha,
+        "neural_tokenizer_sha256": tokenizer_sha,
+        "neural_manifest_sha256": manifest_sha,
+        "neural_model_architecture": architecture,
         "neural_tasks_total": len(neural_tasks),
         "benchmark31_excluded": True,
         "training_started": False,
