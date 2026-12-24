@@ -168,7 +168,8 @@
     "all_cohorts_and_splits_reserved_before_collection": true,
     "no_sft_until_real_preflight_passes": true,
     "no_checkpoint_or_published_status_change_before_independent_evaluation": true,
-    "no_contact_or_sample_request_without_owner_approval": true
+    "no_contact_or_sample_request_without_owner_approval": true,
+    "global_cohort_audit_required_before_preflight": true
   },
   "notes": [
     "Plano v2 substitui a meta de 1.200 diálogos do v1; o v1 permanece como histórico e não deve ser tratado como plano vigente.",
@@ -177,6 +178,8 @@
     "A meta de 900.000 tokens assistant oferece margem sobre o mínimo de 500.000, mas não substitui o contador exato no corpus aprovado.",
     "Consentimento LGPD para tratamento de dados e concessão de direitos autorais sobre os textos são instrumentos diferentes. O segundo exige instrumento redigido/revisado por profissional jurídico; este plano não concede direitos.",
     "Não inventar diálogos de exemplo para treino, não preencher lacunas com modelos e não utilizar os 31 casos congelados como fonte de cartões.",
-    "Este arquivo é um plano de coleta, não prova de recrutamento, consentimento, contratação, coleta ou aprovação."
-  ]
+    "Este arquivo é um plano de coleta, não prova de recrutamento, consentimento, contratação, coleta ou aprovação.",
+    "O registro_coortes_v2.json reserva 30 IDs e outer splits antes da coleta. Cada consentimento v2 inclui cohort_id; auditoria global confere autores, reutilização, famílias, categorias, consentimentos e SHA-256 canônico das mensagens."
+  ],
+  "cohort_registry_path": "corpus_conversas/contribuicoes_humanas/registro_coortes_v2.json"
 }
