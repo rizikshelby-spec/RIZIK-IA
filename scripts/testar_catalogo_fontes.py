@@ -206,5 +206,23 @@ class TestCatalogoFontes(unittest.TestCase):
         self.assertFalse(source["sft_eligible"])
         self.assertIn("abstracts Scopus", source["exclusions"][0])
 
+
+    def test_tatoeba_sentence_level_license_remains_quarantined(self):
+        data = json.loads(CATALOG.read_text(encoding="utf-8"))
+        source = next(x for x in data["candidates"] if x["id"] == "TATOEBA-PT-LEXICAL-SENTENCES")
+        self.assertIn("CC0-1.0", source["license_default"])
+        self.assertNotEqual(source["status"], "approved")
+        self.assertFalse(source["training_permission"])
+        self.assertFalse(source["commercial_use_allowed"])
+        self.assertFalse(source["legal_reviewed"])
+        self.assertFalse(source["checkpoint_distribution_permission"])
+        self.assertIn("sentences_CC0", source["license_claim"])
+        self.assertIn("PT-BR", source["acceptance_rule"])
+        self.assertIn("user/assistant", source["acceptance_rule"])
+        self.assertIn("SHA-256", source["acceptance_rule"])
+        self.assertIn("sentences_detailed", source["acceptance_rule"])
+        self.assertIn("sentences_base", source["acceptance_rule"])
+        self.assertIn("base=0", source["acceptance_rule"])
+
 if __name__ == "__main__":
     unittest.main()
