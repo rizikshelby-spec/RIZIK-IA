@@ -57,6 +57,8 @@ const universalLogic = run(
   "Todos os hexágonos são polígonos. Todos os polígonos são figuras planas. O que podemos concluir?"
 );
 assert.match(universalLogic.texto, /todos os hexágonos são figuras planas/i);
+assert.match(universalLogic.texto, /hexágonos/);
+assert.match(universalLogic.texto, /polígonos/);
 assert.match(universalLogic.texto, /não afirma.*que esse grupo exista/i);
 
 const partialLogic = run(
