@@ -30,7 +30,7 @@ MAX_DOWNLOAD_ATTEMPTS = 5
 TRANSIENT_HTTP_STATUS = {408, 425, 429, 500, 502, 503, 504}
 USER_AGENT = "BACHGPT-public-domain-corpus-candidate/1.0"
 BACH_LICENSE_MARKER = "Public-Domain-Reviewed-Brazil"
-PREPARATION_STATUS = "CANDIDATE_PREPARED_PENDING_INDEPENDENT_REVIEWS"
+PREPARATION_STATUS = "CANDIDATE_PREPARED_NOT_AUTHORIZED"
 
 
 def sha256_bytes(payload: bytes) -> str:
@@ -244,10 +244,8 @@ def build_source_record(work: dict, registry_record: dict[str, str], approval_ev
         "license_evidence_url": registry_record["license_evidence_url"],
         "attribution_obligations": registry_record["attribution_obligations"],
         "review_status": "owner_confirmed_item_level_rights_review",
-        "independent_reviews_status": "pending",
-        "independent_reviews_complete": False,
-        "training_authorized": False,
-        "sft_authorized": False,
+        "independent_review_verification": "not_performed_by_preparer",
+        "training_authorized_by_preparer": False,
         "strict_preflight_required": True,
         "content_review": _review_record(
             registry_record,
@@ -352,8 +350,8 @@ def prepare_corpus(
             "rights_registry_sha256": sha256_bytes(registry_path.read_bytes()),
             "authorization_evidence": approval_evidence,
             "rights_scope": "Brazilian public-domain candidate texts with owner authorization recorded; independent content, rights and commercial/checkpoint reviews are still pending.",
-            "review_limitation": "This is a preparation candidate, not an authorization to train or publish. No independent multi-reviewer approval is claimed; the exact-text review hashes are intentionally blank until each reviewer completes their own review.",
-            "independent_reviews_complete": False,
+            "review_limitation": "This preparation script does not verify independent reviews and does not authorize training or publication. The exact-text review hashes are preserved from the registry and must be independently checked by the strict preflight.",
+            "independent_review_verification": "not_performed_by_preparer",
             "training_authorized": False,
             "sft_authorized": False,
             "strict_preflight_required": True,
