@@ -225,7 +225,7 @@ assert.equal(SolucionadorTarefas.responder("Preciso de uma análise complexa sem
 console.log(JSON.stringify({
   status: "passed",
   suite: "solucionadores determinísticos independentes",
-  cases: 39,
+  cases: 46,
   benchmark31: "não importado, não lido e não modificado",
   training: false,
   weights: "inalterados"
