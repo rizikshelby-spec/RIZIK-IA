@@ -551,24 +551,26 @@
         "lexical_coverage_candidate",
         "tokenizer_diagnostic_candidate"
       ],
-      "status": "candidate_requires_sentence_level_license_author_and_variant_review",
-      "license_default": "CC-BY-2.0-France for text; verify individual sentence license",
-      "license_claim": "Os termos do Tatoeba indicam CC-BY 2.0 France como licença padrão para frases textuais, com atribuição obrigatória. A licença é atribuída por sentença e pode variar; a infraestrutura não garante que todos os registros estejam livres de direitos de terceiros. As licenças dos arquivos de áudio são distintas e não estão incluídas nesta candidatura.",
-      "reported_scope": "Corpus multilíngue de frases. O código de idioma português (por) não distingue, por si só, português brasileiro de português europeu ou outras variantes. A quantidade atual de frases pt-BR e a proporção de frases originalmente escritas por falantes brasileiros não foram verificadas. Nenhum pacote foi baixado.",
+      "status": "candidate_requires_cc0_snapshot_author_and_brazilian_variant_review",
+      "license_default": "CC0-1.0 (dedicated sentences_CC0 export only); general sentences export is CC-BY-2.0-France",
+      "license_claim": "A página oficial de downloads informa que os exports textuais gerais são CC-BY 2.0 France e que uma parte das frases está disponível separadamente sob CC0 1.0 no arquivo sentences_CC0. O arquivo CC0 contém ID, idioma, texto e data de modificação; para autoria e originalidade é necessário cruzar o ID com sentences_detailed (usuário/datas) e sentences_base (original ou tradução). As licenças de áudio são diferentes e não fazem parte desta candidatura.",
+      "reported_scope": "A lista oficial de idiomas do export sentences_CC0 inclui Portuguese, mas o código por não distingue português brasileiro de português europeu ou outras variantes. A quantidade de frases originais realmente brasileiras e a distribuição de autores ainda não foram medidas. O índice público lista os exports semanais de 19/12/2026. Nenhum arquivo foi baixado.",
       "authors": "Contribuidores identificados por sentença; preservar autor, ID da frase, licença e proveniência no manifesto de cada registro.",
-      "acceptance_rule": "Antes de qualquer uso, fixar a revisão/exportação e seu SHA-256; confirmar o esquema real e a licença de cada sentença. Aceitar somente registros textuais com autoria/proveniência identificável e licença individual comercialmente compatível (por exemplo, CC-BY 2.0 France, CC0 ou domínio público confirmado), preservando atribuição por frase. Excluir áudio, registros sem licença/autor verificável, conteúdo de terceiros sem cadeia de direitos e frases com PII. Separar português brasileiro de outras variantes por evidência linguística/proveniência; não inferir pt-BR pelo código de idioma por. Usar apenas como candidato de texto linguístico/lexical; não é diálogo humano assistant e não pode ser convertido em SFT user/assistant. Manter em quarentena até revisão humana, validação de privacidade, diversidade por autor e inclusão formal no manifesto autorizado.",
+      "acceptance_rule": "Usar inicialmente somente o arquivo dedicado sentences_CC0, não o export textual geral CC-BY. Fixar snapshot, data e SHA-256. Cruzar sentence_id com sentences_detailed para obter usuário/autor e datas, e com sentences_base para reter somente frases originais (base=0), excluindo traduções e base desconhecida. Filtrar language=por, mas confirmar variante PT-BR por revisão linguística/proveniência humana; não inferir Brasil apenas pelo código por. Preservar sentence_id, autor, datas, licença CC0 e hash no manifesto; revisar PII, conteúdo de terceiros e qualidade. Não usar áudio nem converter frases em diálogo user/assistant. Manter em quarentena até revisão humana, diversidade por autor e inclusão formal no manifesto autorizado.",
       "exclusions": [
+        "export geral CC-BY 2.0 France sem processo separado de atribuição",
+        "traduções e frases com base desconhecida",
+        "frases sem correspondência de autor em sentences_detailed",
+        "frases não identificadas como português brasileiro por revisão",
         "áudio e metadados de voz",
-        "frases sem licença individual ou autoria/proveniência verificável",
-        "licenças não comerciais, sem derivações ou compartilhamento pela mesma licença sem revisão compatível",
-        "frases sem evidência de variante brasileira quando usadas para a trilha pt-BR",
+        "frases com PII, qualidade inadequada ou proveniência de terceiros não resolvida",
         "qualquer uso como SFT conversacional user/assistant"
       ],
       "training_permission": false,
       "commercial_use_allowed": false,
       "legal_reviewed": false,
       "checkpoint_distribution_permission": false,
-      "note": "Candidato complementar de vocabulário/frases. CC-BY 2.0 France exige atribuição e a revisão do projeto ainda não decidiu como cumprir essa obrigação em modelos/checkpoints. Não baixar, importar ou treinar até revisão por frase e decisão humana."
+      "note": "Candidato lexical preferencial pela subcoleção CC0 1.0. O CC0 reduz a restrição autoral, mas não elimina revisão de privacidade, proveniência, qualidade, variantes, concentração de autores e integridade. Não baixar, importar ou treinar até revisão humana."
     }
   ],
   "training_gate": {
