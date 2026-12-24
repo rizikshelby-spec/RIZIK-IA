@@ -395,11 +395,25 @@ def execute_strict_pretraining_preflight(
     import hashlib
     import json
     from pathlib import Path
-    from scripts.preflight_strict_pretraining import audit_preflight
+    from scripts.preflight_strict_pretraining import (
+        audit_preflight,
+        audit_source_rights_before_tokenizer,
+    )
 
     data_root = Path(data_dir)
     manifest_path = data_root / "fontes.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    early_rights = audit_source_rights_before_tokenizer(data_root, manifest_path)
+    if early_rights["status"] != "passed":
+        early_rights["summary"] = {"documents": early_rights.get("documents_checked", 0)}
+        if report_path is not None:
+            report_path = Path(report_path)
+            report_path.parent.mkdir(parents=True, exist_ok=True)
+            report_path.write_text(
+                json.dumps(early_rights, ensure_ascii=False, indent=2) + "\n",
+                encoding="utf-8",
+            )
+        return early_rights
     split_by_absolute_path = {}
     for split_name, items in splits.items():
         for path, _text in items:
@@ -464,6 +478,16 @@ def execute_strict_pretraining_preflight(
     report["token_budget_sha256"] = hashlib.sha256(
         token_budget_path.read_bytes()
     ).hexdigest()
+    train_genres = sorted({
+        str(row.get("genre", "")).strip()
+        for row in manifest.get("documents", [])
+        if isinstance(row, dict)
+        and row.get("split") == "train"
+        and row.get("content_family") == "literature"
+        and str(row.get("genre", "")).strip()
+    })
+    report["summary"]["train_literary_genres"] = train_genres
+    report["summary"]["train_literary_genre_count"] = len(train_genres)
     if report_path is not None:
         report_path.write_text(
             json.dumps(report, ensure_ascii=False, indent=2) + "\n",
