@@ -352,10 +352,19 @@ class HumanCohortAuditTests(unittest.TestCase):
     def test_task_and_structure_families_must_be_namespaced_to_cohort(self):
         row = make_conversation("conversation-001", "cohort-train-001", "prompt-author-001", "assistant-author-001")
         row["families"]["task"] = "cohort-validation-001:task:shared"
+        row["families"]["structure"] = "cohort-validation-001:structure:shared"
         consent = make_consent(row)
         with tempfile.TemporaryDirectory() as tmp:
             report = run_audit(Path(tmp), [row], [consent])
-        self.assertTrue(any("task family precisa estar no namespace" in x for x in report["blockers"]))
+        self.assertEqual(report["status"], "blocked")
+        self.assertTrue(any(
+            "task family" in item.lower() and "namespace exclusivo da coorte" in item.lower()
+            for item in report["blockers"]
+        ))
+        self.assertTrue(any(
+            "structure family" in item.lower() and "namespace exclusivo da coorte" in item.lower()
+            for item in report["blockers"]
+        ))
 
     def test_partial_data_cannot_pass_strict_complete_gate(self):
         row = make_conversation("conversation-001", "cohort-train-001", "prompt-author-001", "assistant-author-001")
