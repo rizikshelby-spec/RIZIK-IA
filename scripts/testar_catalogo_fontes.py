@@ -54,6 +54,45 @@ class TestCatalogoFontes(unittest.TestCase):
             self.assertIn(source_id, excluded)
             self.assertNotEqual(excluded[source_id]["status"], "approved")
 
+    def test_ptbr_dialogue_candidates_remain_quarantined_without_owner_approval(self):
+        data = json.loads(CATALOG.read_text(encoding="utf-8"))
+        by_id = {x["id"]: x for x in data["candidates"]}
+        for source_id in [
+            "CORAL-BRASIL-II-TALKBANK",
+            "SPEECHDATAAI-PTBR-CUSTOM-COMMERCIAL",
+            "COERLL-CONVERSA-BRASILEIRA",
+        ]:
+            self.assertIn(source_id, by_id)
+            source = by_id[source_id]
+            self.assertNotEqual(source["status"], "approved")
+            self.assertFalse(source["training_permission"])
+            self.assertFalse(source["commercial_use_allowed"])
+            self.assertFalse(source["legal_reviewed"])
+            self.assertFalse(source["checkpoint_distribution_permission"])
+            self.assertIn("acceptance_rule", source)
+        coral = by_id["CORAL-BRASIL-II-TALKBANK"]
+        self.assertIn("51", coral["license_claim"])
+        self.assertIn("50", coral["license_claim"])
+        paid = by_id["SPEECHDATAAI-PTBR-CUSTOM-COMMERCIAL"]
+        self.assertTrue(paid["purchase_requires_owner_approval"])
+        self.assertIn("nenhuma compra", paid["note"].casefold())
+        coerll = by_id["COERLL-CONVERSA-BRASILEIRA"]
+        self.assertIn("cob_32", coerll["acceptance_rule"])
+        self.assertIn("user/assistant", coerll["acceptance_rule"])
+
+    def test_noncommercial_dialog_corpora_are_excluded_from_commercial_sft(self):
+        data = json.loads(CATALOG.read_text(encoding="utf-8"))
+        excluded = {x["id"]: x for x in data["excluded_sources"]}
+        expected = {
+            "C-ORAL-BRASIL-MINICORPUS-2012-NC-SA": "CC BY-NC-SA 4.0",
+            "ASR-BPCSC-PTBR-NC-ND": "CC BY-NC-ND 4.0",
+            "CERTAS-PALAVRAS-PTBR-NC": "CC BY-NC 4.0",
+        }
+        for source_id, license_name in expected.items():
+            self.assertIn(source_id, excluded)
+            self.assertEqual(excluded[source_id]["license"], license_name)
+            self.assertNotEqual(excluded[source_id]["status"], "approved")
+
     def test_trilhas_de_dados_sao_separadas(self):
         data = json.loads(CATALOG.read_text(encoding="utf-8"))
         tracks = {x["id"]: x for x in data["data_tracks"]}
