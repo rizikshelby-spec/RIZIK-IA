@@ -25,7 +25,7 @@ class NeuralGeneralizationScoringTests(unittest.TestCase):
         self.assertTrue(comparison["weights_changed"])
         self.assertEqual(comparison["changed_tensors"], 2)
         self.assertEqual(comparison["changed_values"], 2)
-        self.assertGreaterEqual(comparison["max_abs_delta"], 0.25)
+        self.assertAlmostEqual(comparison["max_abs_delta"], 0.25, delta=1e-6)
 
     def test_tensor_comparison_rejects_incompatible_architecture(self):
         base = torch.nn.Linear(3, 2)
