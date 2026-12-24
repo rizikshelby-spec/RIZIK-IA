@@ -2538,7 +2538,6 @@ async function rotear(texto, profundidadeRoteamento = 0) {
     dialogState: GerenciadorDialogo.getEstado?.()
   });
   if (tarefaDeterministica?.texto) {
-    NLUNeural.registrarSucessoAposFalha?.(texto, "conversa_geral");
     falar(tarefaDeterministica.texto, "bot", tarefaDeterministica.origem || "🧩 solucionador determinístico");
     return;
   }
