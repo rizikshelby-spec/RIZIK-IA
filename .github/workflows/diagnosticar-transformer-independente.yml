@@ -28,31 +28,27 @@ jobs:
           run-id: "50815117936"
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: artifacts/checkpoint-archive
-      - name: Extrair somente pesos, tokenizer e manifestos permitidos
+      - name: Copiar somente pesos, tokenizer e manifestos permitidos
         run: |
           python - <<'PY'
           from pathlib import Path
-          from zipfile import ZipFile
-          archives = list(Path("artifacts/checkpoint-archive").glob("*.zip"))
-          if len(archives) != 1:
-              raise SystemExit("Era esperado exatamente um ZIP do artefato imutável.")
+          source = Path("artifacts/checkpoint-archive")
+          destination = Path("artifacts/diagnostic-input")
           allowed = {
               "bach-core/bach_core.pt", "bach-core/tokenizer.json", "bach-core/manifest.json",
               "bach-chat/bach_core.pt", "bach-chat/tokenizer.json", "bach-chat/manifest.json",
               "bach-chat/status.json",
           }
-          root = Path("artifacts/diagnostic-input")
-          with ZipFile(archives[0]) as package:
-              for name in sorted(allowed):
-                  try:
-                      data = package.read(name)
-                  except KeyError as exc:
-                      raise SystemExit(f"Artefato sem arquivo obrigatório: {name}") from exc
-                  target = root / name
-                  target.parent.mkdir(parents=True, exist_ok=True)
-                  target.write_bytes(data)
-          print("Extraídos apenas os sete arquivos permitidos; benchmarks e previews não foram abertos.")
+          for name in sorted(allowed):
+              src = source / name
+              if not src.is_file():
+                  raise SystemExit(f"Artefato sem arquivo obrigatório: {name}")
+              target = destination / name
+              target.parent.mkdir(parents=True, exist_ok=True)
+              target.write_bytes(src.read_bytes())
+          print("Copiados apenas os sete arquivos permitidos; benchmarks e previews não foram abertos.")
           PY
+
       - name: Instalar dependências CPU
         run: |
           python -m pip install --upgrade pip
