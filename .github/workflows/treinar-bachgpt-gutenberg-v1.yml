@@ -1,12 +1,12 @@
 name: BACHGPT — pré-treino Gutenberg pt-BR (candidato isolado)
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "scripts/trigger-bachgpt-gutenberg-pretrain-20261221.txt"
   workflow_dispatch:
     inputs:
+      approval_phrase:
+        description: "Digite exatamente AUTORIZO PRÉ-TREINO BACH COM FONTES APROVADAS"
+        required: true
+        type: string
       steps:
         description: "Passos de pré-treino (100 a 3000); o checkpoint não será publicado automaticamente"
         required: true
@@ -31,6 +31,15 @@ jobs:
     steps:
       - name: Checkout do código BACH
         uses: actions/checkout@v4
+
+      - name: Exigir autorização explícita para pré-treino
+        env:
+          APPROVAL_PHRASE: ${{ inputs.approval_phrase }}
+        run: |
+          test "$APPROVAL_PHRASE" = "AUTORIZO PRÉ-TREINO BACH COM FONTES APROVADAS" || {
+            echo "::error::Autorização explícita ausente; nenhum pré-treino será iniciado."
+            exit 1
+          }
 
       - name: Configurar Python
         uses: actions/setup-python@v5
@@ -145,8 +154,8 @@ jobs:
         with:
           name: bach-preflight-strict-pretraining
           path: |
-            artifacts/bach-core/preflight-source-readiness.json
-            artifacts/bach-core/preflight-source-readiness.json
+            artifacts/bach-core/preflight-source-rights.json
+            artifacts/bach-core/preflight-token-budget.json
             artifacts/bach-core/preflight-strict-pretraining.json
           if-no-files-found: warn
           retention-days: 90
@@ -216,6 +225,8 @@ jobs:
             artifacts/bach-core/bach_core.onnx
             artifacts/bach-core/tokenizer.json
             artifacts/bach-core/manifest.json
+            artifacts/bach-core/preflight-source-rights.json
+            artifacts/bach-core/preflight-token-budget.json
             artifacts/bach-core/preflight-strict-pretraining.json
             artifacts/bach-core/fontes.json
             artifacts/bach-core/preparation-report.json

@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "status": "prepared_and_validated",
+  "seed": 20261221,
+  "input_conversations": 780,
+  "pretrain_and_sft_train_partition": 624,
+  "external_validation_holdout": 73,
+  "external_test_holdout": 83,
+  "sft_dataset_sha256": "63200294f0a53e7cdd00bb5e1f4ea9b3b89ed4c49d559c6a061f4e80cab2b7cd",
+  "validation_holdout_sha256": "a43def7ccf71af1f66c0b892b315bf274e13eb46153b8ca3e8ae8d1363fc7cda",
+  "test_holdout_sha256": "243025bdc8cb43731caaaabe5fc3a51374b30468270828dda6f8cff3b2799f7d",
+  "source_manifest_sha256": "ec9626fdafd579ce1464d583aeca10f2dfe19ad7d27f6444e6edd4184ee94fb3",
+  "categories_train": {
+    "ciencias": 58,
+    "dialogo-geral-ptbr": 217,
+    "escrita": 111,
+    "jogos": 39,
+    "matematica": 45,
+    "programacao": 123,
+    "tecnologia": 31
+  },
+  "pretraining_documents": 23,
+  "pretraining_characters": 1200651,
+  "pretraining_corpus_validation": {
+    "documents": 23,
+    "sources": 2
+  },
+  "sft_corpus_validation": {
+    "conversations": 624,
+    "sources": 2,
+    "categories": 7
+  },
+  "no_external_holdout_in_training": true
+}

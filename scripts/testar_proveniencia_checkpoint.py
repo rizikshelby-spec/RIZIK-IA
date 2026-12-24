@@ -1,3 +1,4 @@
+import hashlib
 import json
 import unittest
 from pathlib import Path
@@ -12,6 +13,8 @@ V2_REVIEW_PATH = V2_ROOT / "provenance-review.json"
 V2_MODEL_PATH = V2_ROOT / "manifest.json"
 V2_STATUS_PATH = V2_ROOT / "experimental-status.json"
 CHAT_STATUS_PATH = ROOT / "artifacts" / "bach-chat" / "status.json"
+V2_ONNX_PATH = V2_ROOT / "bach_core.onnx"
+V2_PREPARATION_PATH = V2_ROOT / "oasst-preparation.json"
 
 
 class CheckpointProvenanceTests(unittest.TestCase):
@@ -87,6 +90,28 @@ class CheckpointProvenanceTests(unittest.TestCase):
         self.assertEqual(self.v2_status["mode"], "pretrained-base-experimental")
         self.assertFalse(self.v2_status["production_approved"])
         self.assertFalse(self.v2_status["public_chat_model_published"])
+
+
+    def test_current_v2_checkpoint_hash_and_source_lineage_are_reproducible(self):
+        actual_onnx_sha256 = hashlib.sha256(V2_ONNX_PATH.read_bytes()).hexdigest()
+        preparation = json.loads(V2_PREPARATION_PATH.read_text(encoding="utf-8"))
+
+        self.assertEqual(self.v2_model["onnx_sha256"], actual_onnx_sha256)
+        self.assertEqual(self.v2_status["onnx_sha256"], actual_onnx_sha256)
+        self.assertEqual(self.v2_review["model"]["onnx_sha256"], actual_onnx_sha256)
+
+        self.assertEqual(self.v2_status["training_run_id"], self.v2_review["training_run_id"])
+        self.assertEqual(self.v2_status["source_artifact_id"], self.v2_review["source_artifact_id"])
+        self.assertEqual(self.v2_status["source_artifact_sha256"], self.v2_review["source_artifact_sha256"])
+        self.assertEqual(
+            preparation["source_manifest_sha256"],
+            self.v2_review["source_manifest_sha256"],
+        )
+        self.assertEqual(preparation["status"], "prepared_and_validated")
+        self.assertEqual(preparation["pretraining_documents"], self.v2_model["documents"])
+        self.assertEqual(preparation["pretraining_corpus_validation"]["documents"], self.v2_model["documents"])
+        self.assertEqual(preparation["sft_corpus_validation"]["conversations"], 624)
+        self.assertTrue(preparation["no_external_holdout_in_training"])
 
     def test_chat_model_remains_unpublished(self):
         self.assertFalse(self.chat_status["published"])
