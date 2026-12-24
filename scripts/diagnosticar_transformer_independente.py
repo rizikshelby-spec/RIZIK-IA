@@ -11,6 +11,7 @@ if str(ROOT) not in sys.path:
 import torch
 from motor_generativo import BACHGPT
 from tokenizador_bpe import ByteBPETokenizer
+from treinar_conversas import plan_context_budget, truncate_prompt_ids
 
 EXPECTED={"base":"06928b5ee10334449ec5b0302f5d82597043a5e54a901478872daa91e92ce17c",
 "candidate":"47b5e071a3631ddac03c6fa544477d8ddb851ef5d35910146612db15e85d4dd9",
@@ -46,10 +47,8 @@ def digest(path):
 def norm(s):
  value=unicodedata.normalize("NFKD",str(s or "").lower())
  return "".join(c for c in value if not unicodedata.combining(c))
-def prompt_ids(task,tok,context):
- # Reproduz exatamente as fronteiras de tokenização de encode_conversation():
- # marcador e corpo são codificados separadamente; respostas anteriores da
- # BACH recebem EOS depois do newline.
+def prompt_ids_with_budget(task,tok,context,max_new_tokens=64):
+ # Reproduz as fronteiras BPE do SFT e o orçamento do runtime ONNX.
  _,_,prompt,_,history=task
  ids=[]
  for role,content in history:
@@ -64,7 +63,13 @@ def prompt_ids(task,tok,context):
  ids.extend(tok.encode("Usuário:\n"))
  ids.extend(tok.encode(prompt.strip()+"\n"))
  ids.extend(tok.encode("BACH:\n"))
- return ids[-context:]
+ budget=plan_context_budget(len(ids),context,max_new_tokens,use_kv_cache=True)
+ return truncate_prompt_ids(ids,budget["prompt_budget"]),budget,len(ids)
+
+
+def prompt_ids(task,tok,context,max_new_tokens=64):
+ return prompt_ids_with_budget(task,tok,context,max_new_tokens)[0]
+
 def infer(name,path,expected,tok,seed):
  actual=digest(path)
  if actual!=expected: raise ValueError("SHA do checkpoint divergente: "+actual)
@@ -74,11 +79,11 @@ def infer(name,path,expected,tok,seed):
  model.load_state_dict(ck["state_dict"],strict=True); model.eval()
  rows=[]; begin=time.perf_counter()
  for i,task in enumerate(TASKS):
-  ids=prompt_ids(task,tok,model.context)
+  ids,budget,prompt_token_count=prompt_ids_with_budget(task,tok,model.context,64)
   x=torch.tensor([ids],dtype=torch.long); torch.manual_seed(seed+i)
   started=time.perf_counter()
   with torch.inference_mode():
-   out=model.generate(x,max_new_tokens=64,temperature=0.65,top_k=40,
+   out=model.generate(x,max_new_tokens=budget["max_new_tokens"],temperature=0.65,top_k=40,
     eos_token_id=tok.eos_token_id,repetition_penalty=1.12,repetition_window=64)
   ms=round((time.perf_counter()-started)*1000,2)
   new_ids=out[0,len(ids):].tolist()
@@ -92,7 +97,10 @@ def infer(name,path,expected,tok,seed):
    "metrics":{"nonempty":bool(answer),"surface_heuristic_passed":bool(surface_heuristic),
     "unique_token_ratio":round(ratio,4),"marker_hits":hits,"marker_total":len(task[3]),
     "eos_reached":bool(tok.eos_token_id is not None and new_ids and new_ids[-1]==tok.eos_token_id),
-    "generated_tokens":len(new_ids)},
+    "generated_tokens":len(new_ids),"prompt_token_count":prompt_token_count,
+     "prompt_tokens_used":len(ids),"prompt_truncated":budget["prompt_truncated"],
+     "omitted_prompt_tokens":budget["omitted_prompt_tokens"],
+     "requested_new_tokens":64,"max_new_tokens":budget["max_new_tokens"]},
    "elapsed_ms":ms,"seed":seed+i,"derived_from_benchmark31":False})
  grouped=defaultdict(list)
  for row in rows: grouped[row["category"]].append(row)
