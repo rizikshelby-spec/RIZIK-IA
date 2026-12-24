@@ -15,6 +15,8 @@ on:
       - "scripts/preparar_common_voice_ptbr.py"
       - "scripts/testar_preparar_common_voice_ptbr.py"
       - ".github/workflows/treinar-bachgpt-sft-validado.yml"
+      - "scripts/avaliar_qualidade_conversacional.mjs"
+      - "scripts/testar_avaliacao_conversacional.mjs"
       - "scripts/auditar_idiomas_oasst.py"
       - "scripts/testar_auditar_idiomas_oasst.py"
       - "exportar_motor_onnx.py"
@@ -34,8 +36,6 @@ on:
       - "bach_cognition.js"
       - "linguagem_ptbr.js"
       - "scripts/testar_linguagem_ptbr.mjs"
-      - "scripts/avaliar_qualidade_conversacional.mjs"
-      - "scripts/testar_avaliacao_conversacional.mjs"
       - "memoria_contextual.js"
       - "scripts/testar_memoria_contextual.mjs"
       - "scripts/testar_bach_cognition.mjs"
@@ -149,12 +149,8 @@ jobs:
         run: |
           node --input-type=module --check < bach_cognition.js
           node --experimental-default-type=module scripts/testar_bach_cognition.mjs
-      - name: Testar auditor de português brasileiro e coerência linguística
-        run: |
           node --input-type=module --check < linguagem_ptbr.js
           node --experimental-default-type=module scripts/testar_linguagem_ptbr.mjs
-          node --input-type=module --check < scripts/avaliar_qualidade_conversacional.mjs
-          node --experimental-default-type=module scripts/testar_avaliacao_conversacional.mjs
       - name: Testar memória contextual de longo prazo
         run: |
           node --input-type=module --check < memoria_contextual.js
