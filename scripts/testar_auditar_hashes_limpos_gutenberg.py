@@ -3,16 +3,21 @@ import unittest
 from scripts.auditar_hashes_limpos_gutenberg import EXPECTED_IDS, build_clean_hash_report
 
 
-def fixtures():
+def fixtures(block_two=False):
     candidates=[]
     sources=[]
     documents=[]
+    rejected=[]
+    blocked_ids={"28691","29161"} if block_two else set()
     for ebook_id in EXPECTED_IDS:
         candidates.append({
             "source_id":f"PG-{ebook_id}","title":f"Title {ebook_id}","author":"Author",
             "ebook_url":f"https://www.gutenberg.org/ebooks/{ebook_id}",
             "source_sha256":f"{int(ebook_id):064x}","body_sha256":f"{int(ebook_id)+1:064x}",
         })
+        if ebook_id in blocked_ids:
+            rejected.append({"ebook_id":ebook_id,"reason":"Project Gutenberg wrapper permaneceu no corpo."})
+            continue
         sources.append({
             "source_ebook_id":ebook_id,"download_url":f"https://www.gutenberg.org/cache/epub/{ebook_id}/pg{ebook_id}.txt",
             "source_sha256":f"{int(ebook_id):064x}","clean_sha256":f"{int(ebook_id)+2:064x}",
@@ -23,7 +28,7 @@ def fixtures():
         documents.append({"source_id":f"GUTENBERG-CANDIDATE-{ebook_id}","sha256":f"{int(ebook_id)+2:064x}","split":"unassigned_quarantine","family":"author:joao" if ebook_id in {"30341","28691","29161"} else f"work:{ebook_id}"})
     candidate={"additional_discoveries_quarantined":candidates}
     clean={"sources":sources,"documents":documents}
-    imported={"works_requested":5,"works_processed":5,"works_rejected":0,"training_started":False,"active_corpus_modified":False,"checkpoint_modified":False}
+    imported={"works_requested":5,"works_processed":len(sources),"works_rejected":len(rejected),"rejected_books":rejected,"training_started":False,"active_corpus_modified":False,"checkpoint_modified":False}
     return candidate,clean,imported
 
 
@@ -61,6 +66,17 @@ class CleanHashesGutenbergTests(unittest.TestCase):
         clean["sources"][0]["commercial_use_allowed"]=True
         with self.assertRaisesRegex(ValueError,"permissão comercial"):
             build_clean_hash_report(candidate,clean,imported)
+
+    def test_records_cleaner_rejections_as_blocked_not_review_ready(self):
+        candidate,clean,imported=fixtures(block_two=True)
+        report=build_clean_hash_report(candidate,clean,imported)
+        self.assertEqual(report["status"],"blocked_cleaning_rejections")
+        self.assertEqual(report["review_ready_count"],3)
+        self.assertEqual(report["blocked_count"],2)
+        self.assertEqual(report["blocked_ids"],["28691","29161"])
+        blocked=[x for x in report["records"] if not x["review_ready"]]
+        self.assertTrue(all(x["clean_text_sha256"] is None for x in blocked))
+        self.assertTrue(all(x["training_permission"] is False for x in report["records"]))
 
     def test_rejects_unexpected_training_side_effect(self):
         candidate,clean,imported=fixtures()
