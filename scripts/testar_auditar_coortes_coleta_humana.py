@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.auditar_coortes_coleta_humana import audit_collection, _lexical_similarity_candidates
+from scripts.auditar_coortes_coleta_humana import audit_collection, _lexical_similarity_candidates, _structural_similarity_candidates
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -159,6 +159,33 @@ def run_audit(root, rows, records, registry=None, **kwargs):
 
 
 class HumanCohortAuditTests(unittest.TestCase):
+    def test_structural_queue_flags_same_shape_with_different_text_for_review(self):
+        first = make_conversation("conversation-shape-a", "cohort-train-001", "prompt-a", "assistant-a")
+        second = make_conversation("conversation-shape-b", "cohort-train-002", "prompt-b", "assistant-b")
+        first["messages"][0]["content"] = "Explique a fotossintese com exemplos práticos e linguagem acessível."
+        first["messages"][1]["content"] = "A fotossintese transforma luz em energia química nas plantas."
+        second["messages"][0]["content"] = "Descreva a gravidade com exemplos cotidianos e linguagem acessível."
+        second["messages"][1]["content"] = "A gravidade atrai corpos com massa e influencia seus movimentos."
+        candidates = _structural_similarity_candidates({
+            "conversation-shape-a": first,
+            "conversation-shape-b": second,
+        })
+        self.assertEqual(len(candidates), 1)
+        self.assertEqual(candidates[0]["conversation_id_a"], "conversation-shape-a")
+        self.assertEqual(candidates[0]["interpretation"], "coarse_structure_match_not_semantic_duplicate")
+        self.assertTrue(candidates[0]["review_required"])
+
+    def test_structural_queue_does_not_claim_semantic_duplication(self):
+        first = make_conversation("conversation-struct-a", "cohort-train-001", "prompt-a", "assistant-a")
+        second = make_conversation("conversation-struct-b", "cohort-train-002", "prompt-b", "assistant-b")
+        candidates = _structural_similarity_candidates({
+            "conversation-struct-a": first,
+            "conversation-struct-b": second,
+        })
+        self.assertEqual(len(candidates), 1)
+        self.assertNotIn("semantic_duplicate", candidates[0]["interpretation"])
+        self.assertEqual(candidates[0]["interpretation"], "coarse_structure_match_not_semantic_duplicate")
+
     def test_lexical_overlap_queue_flags_near_copy_for_human_review_only(self):
         base = make_conversation("conversation-a", "cohort-train-001", "prompt-author-a", "assistant-author-a")
         near_copy = make_conversation("conversation-b", "cohort-train-002", "prompt-author-b", "assistant-author-b")
