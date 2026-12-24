@@ -677,6 +677,52 @@ def masked_loss(model,x,y,mask,eos_token_id=None,eos_loss_weight=1.0):
     loss_sum,token_count=masked_loss_components(model,x,y,mask,eos_token_id,eos_loss_weight)
     return loss_sum/token_count.clamp_min(1)
 
+def plan_context_budget(prompt_token_count, context_size, requested_new_tokens, use_kv_cache=True):
+    """Replica exatamente o orçamento de prompt/resposta de bach_runtime.js."""
+    try:
+        context_value = float(context_size)
+    except (TypeError, ValueError):
+        context_value = 256.0
+    context = max(1, math.floor(context_value)) if math.isfinite(context_value) else 256
+    try:
+        requested_value = float(requested_new_tokens)
+    except (TypeError, ValueError):
+        requested_value = 160.0
+    if not math.isfinite(requested_value) or requested_value == 0:
+        requested_value = 160.0
+    requested = max(1, min(512, math.floor(requested_value)))
+    try:
+        prompt_value = float(prompt_token_count)
+    except (TypeError, ValueError):
+        prompt_value = 0.0
+    prompt_tokens = max(0, math.floor(prompt_value)) if math.isfinite(prompt_value) else 0
+    if not use_kv_cache:
+        prompt_budget = context
+        max_new_tokens = requested
+    else:
+        minimum_reply = min(requested, max(1, min(32, math.floor(context / 8))))
+        available_reply = context - min(prompt_tokens, context - minimum_reply)
+        max_new_tokens = min(requested, max(minimum_reply, available_reply))
+        prompt_budget = max(1, context - max_new_tokens)
+    return {
+        "max_new_tokens": max_new_tokens,
+        "prompt_budget": prompt_budget,
+        "prompt_truncated": prompt_tokens > prompt_budget,
+        "omitted_prompt_tokens": max(0, prompt_tokens - prompt_budget),
+    }
+
+
+def truncate_prompt_ids(prompt_ids, prompt_budget):
+    """Aplica o mesmo corte head/tail do runtime JS, preservando a ordem."""
+    ids = list(prompt_ids)
+    budget = max(1, int(prompt_budget))
+    if len(ids) <= budget:
+        return ids
+    head_count = max(1, math.floor(budget * 0.35))
+    tail_count = max(1, budget - head_count)
+    return ids[:head_count] + ids[-tail_count:]
+
+
 def generate_validation_previews(model,rows,tokenizer,context,device,count=5,max_new_tokens=96):
     """Gera amostras de prompts do split de validação para inspeção humana."""
     previews=[]
@@ -699,11 +745,12 @@ def generate_validation_previews(model,rows,tokenizer,context,device,count=5,max
             if role=="assistant" and eos_id is not None:
                 prompt_ids.append(int(eos_id))
         prompt_ids.extend(tokenizer.encode("BACH:\n"))
-        prompt_ids=prompt_ids[-int(context):]
+        context_plan = plan_context_budget(len(prompt_ids), context, max_new_tokens, use_kv_cache=True)
+        prompt_ids = truncate_prompt_ids(prompt_ids, context_plan["prompt_budget"])
         if not prompt_ids:
             continue
         x=torch.tensor([prompt_ids],dtype=torch.long,device=device)
-        generated=model.generate(x,max_new_tokens=max_new_tokens,temperature=0.7,top_k=1,eos_token_id=eos_id)
+        generated=model.generate(x,max_new_tokens=context_plan["max_new_tokens"],temperature=0.7,top_k=1,eos_token_id=eos_id)
         new_ids=generated[0,len(prompt_ids):].tolist()
         previews.append({
             "validation_index":index,
