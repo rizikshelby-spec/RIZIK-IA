@@ -161,6 +161,23 @@ jobs:
           }, ensure_ascii=False, indent=2))
           PY
 
+      - name: Vincular hashes finais do ONNX e do benchmark ao manifesto
+        run: |
+          python - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          root=Path("artifacts/bach-chat")
+          sha=lambda path:hashlib.sha256(path.read_bytes()).hexdigest()
+          integrity_path=root/"integrity.json"
+          integrity=json.loads(integrity_path.read_text(encoding="utf-8"))
+          integrity["manifest_sha256"]=sha(root/"manifest.json")
+          integrity["onnx_sha256"]=sha(root/"bach_core.onnx")
+          integrity["post_sft_benchmark_sha256"]=sha(root/"post-sft-benchmark.json")
+          integrity["candidate_status"]=json.loads((root/"manifest.json").read_text(encoding="utf-8")).get("candidate_status")
+          integrity_path.write_text(json.dumps(integrity,ensure_ascii=False,indent=2)+"\\n",encoding="utf-8")
+          PY
+          python scripts/validar_evidencia_neural_sft.py --candidate-dir artifacts/bach-chat
+
       - name: Guardar candidato SFT para revisão (sem publicar no site)
         uses: actions/upload-artifact@v4
         with:
