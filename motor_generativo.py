@@ -397,9 +397,29 @@ def main():
         raise SystemExit("eval-interval e eval-batches precisam ser positivos.")
     random.seed(args.seed);torch.manual_seed(args.seed)
     validate_text_corpus(args.data_dir,Path(args.data_dir)/"fontes.json")
-    docs=load_docs(args.data_dir);random.shuffle(docs)
     data_root=Path(args.data_dir)
-    source_manifest=json.loads((data_root/"fontes.json").read_text(encoding="utf-8"))
+    source_manifest_path=data_root/"fontes.json"
+    from scripts.preflight_strict_pretraining import audit_source_rights_before_tokenizer
+    source_rights_report=audit_source_rights_before_tokenizer(data_root,source_manifest_path)
+    out=Path(args.out_dir)
+    out.mkdir(parents=True,exist_ok=True)
+    source_rights_report_path=out/"preflight-source-rights.json"
+    if source_rights_report_path.exists():
+        raise SystemExit(
+            "Saída já contém preflight-source-rights.json; escolha um diretório novo para preservar artefatos."
+        )
+    source_rights_report_path.write_text(
+        json.dumps(source_rights_report,ensure_ascii=False,indent=2)+"\\n",
+        encoding="utf-8"
+    )
+    print("PRE-FLIGHT DE DIREITOS ANTES DO TOKENIZER:\\n"+json.dumps(source_rights_report,ensure_ascii=False,indent=2),flush=True)
+    if source_rights_report["status"]!="passed":
+        raise SystemExit(
+            "PRÉ-TREINO BLOQUEADO ANTES DO TOKENIZER: "
+            + f"{len(source_rights_report['blockers'])} pendência(s) de direitos, autoria ou hash."
+        )
+    docs=load_docs(args.data_dir);random.shuffle(docs)
+    source_manifest=json.loads(source_manifest_path.read_text(encoding="utf-8"))
     manifest_docs=source_manifest.get("documents",[])
     has_explicit_splits=[isinstance(row,dict) and "split" in row for row in manifest_docs]
     if any(has_explicit_splits) and not all(has_explicit_splits):
