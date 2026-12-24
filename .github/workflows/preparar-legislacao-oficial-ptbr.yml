@@ -1,4 +1,4 @@
-name: Preparar corpus autorizado PT-BR (Gutenberg + legislação oficial)
+name: Preparar candidato de corpus PT-BR (Gutenberg + legislação oficial)
 
 on:
   push:
@@ -85,7 +85,7 @@ jobs:
               print("Gutenberg independent review gate passed.")
           PY
 
-      - name: Prepare the already approved whole-work Gutenberg base
+      - name: Prepare the owner-authorized Gutenberg candidate after independent reviews
         if: steps.gutenberg_gate.outputs.approved == 'true'
         run: |
           set -euo pipefail
