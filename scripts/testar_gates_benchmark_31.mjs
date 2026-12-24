@@ -21,7 +21,7 @@ const assertManualOnly = (name, source, requireCheckpointBinding = true) => {
   assert.match(source, /GENERALIZATION_REPORT_SHA256/,
     name + " precisa conferir o SHA-256 do relatório");
   if (requireCheckpointBinding) {
-    assert.match(source, /neural_generalization[\\s\\S]{0,500}checkpoint_sha256/,
+    assert.match(source, /neural_generalization[\s\S]{0,500}checkpoint_sha256/,
       name + " precisa vincular a execução ao checkpoint aprovado");
   }
 };
