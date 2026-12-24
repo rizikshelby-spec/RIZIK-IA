@@ -175,26 +175,40 @@ def validate_base_pretraining_approval(base_dir):
     checkpoint_path = root / "bach_core.pt"
     tokenizer_path = root / "tokenizer.json"
     sources_path = root / "fontes.json"
+    source_readiness_path = root / "preflight-source-readiness.json"
     preflight_path = root / "preflight-strict-pretraining.json"
-    required_paths = (manifest_path, checkpoint_path, tokenizer_path, sources_path, preflight_path)
+    token_budget_path = root / "preflight-token-budget.json"
+    required_paths = (
+        manifest_path, checkpoint_path, tokenizer_path, sources_path,
+        source_readiness_path, preflight_path, token_budget_path,
+    )
     missing = [str(path) for path in required_paths if not path.is_file()]
     if missing:
         raise ValueError("SFT bloqueado: faltam artefatos da base aprovada: " + ", ".join(missing))
 
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    source_readiness = json.loads(source_readiness_path.read_text(encoding="utf-8"))
     preflight = json.loads(preflight_path.read_text(encoding="utf-8"))
+    token_budget = json.loads(token_budget_path.read_text(encoding="utf-8"))
     sources_hash = hashlib.sha256(sources_path.read_bytes()).hexdigest()
     checkpoint_hash = hashlib.sha256(checkpoint_path.read_bytes()).hexdigest()
     tokenizer_hash = hashlib.sha256(tokenizer_path.read_bytes()).hexdigest()
+    source_readiness_hash = hashlib.sha256(source_readiness_path.read_bytes()).hexdigest()
     preflight_hash = hashlib.sha256(preflight_path.read_bytes()).hexdigest()
+    token_budget_hash = hashlib.sha256(token_budget_path.read_bytes()).hexdigest()
 
     expected = {
         "strict_preflight_status": "passed",
         "strict_preflight_sha256": preflight_hash,
+        "source_readiness_sha256": source_readiness_hash,
+        "token_budget_sha256": token_budget_hash,
         "strict_preflight_source_manifest_sha256": sources_hash,
         "split_manifest_sha256": sources_hash,
         "checkpoint_sha256": checkpoint_hash,
         "tokenizer_sha256": tokenizer_hash,
+        "source_readiness_status": "passed",
+        "source_readiness_sha256": source_readiness_hash,
+        "strict_preflight_token_budget_sha256": token_budget_hash,
     }
     mismatches = [key for key, value in expected.items() if manifest.get(key) != value]
     if mismatches:
@@ -204,6 +218,16 @@ def validate_base_pretraining_approval(base_dir):
         )
     if preflight.get("source_manifest_sha256") != sources_hash:
         raise ValueError("SFT bloqueado: preflight não corresponde ao manifesto de fontes real.")
+    if source_readiness.get("status") != "passed":
+        raise ValueError("SFT bloqueado: revisão independente de fontes/direitos não está aprovada.")
+    if source_readiness.get("source_manifest_sha256") != sources_hash:
+        raise ValueError("SFT bloqueado: revisão de fontes não corresponde ao manifesto real.")
+    if token_budget.get("source_manifest_sha256") != sources_hash:
+        raise ValueError("SFT bloqueado: orçamento BPE não corresponde ao manifesto real.")
+    if preflight.get("token_budget_sha256") != token_budget_hash:
+        raise ValueError("SFT bloqueado: relatório estrito não corresponde ao orçamento BPE real.")
+    if preflight.get("train_tokens_actual") != token_budget.get("splits", {}).get("train", {}).get("tokens_including_eos"):
+        raise ValueError("SFT bloqueado: tokens realmente carregados divergem do token-budget.")
     if preflight.get("status") != "passed":
         raise ValueError("SFT bloqueado: preflight estrito da base não está aprovado.")
     if any(preflight.get(flag) is not False for flag in ("training_started", "sft_started", "checkpoint_modified")):
