@@ -75,7 +75,7 @@ class TestCatalogoFontes(unittest.TestCase):
         self.assertIn("50", coral["license_claim"])
         paid = by_id["SPEECHDATAAI-PTBR-CUSTOM-COMMERCIAL"]
         self.assertTrue(paid["purchase_requires_owner_approval"])
-        self.assertIn("Nenhuma compra", paid["note"])
+        self.assertIn("nenhuma compra", paid["note"].casefold())
         coerll = by_id["COERLL-CONVERSA-BRASILEIRA"]
         self.assertIn("cob_32", coerll["acceptance_rule"])
         self.assertIn("user/assistant", coerll["acceptance_rule"])
