@@ -193,10 +193,13 @@ function solveAgeRelation(text) {
   const age = Number(rawAge);
   const future = Number(rawFuture || 0);
   if (!Number.isSafeInteger(age) || !Number.isSafeInteger(future) || age < 0 || future < 0) return null;
+  const currentOlder = age * 2;
+  const futureText = future > 0
+    ? " Daqui a " + future + " anos, terá " + (currentOlder + future) + " anos."
+    : "";
   return answer(
     "Hoje, " + older + " tem o dobro de " + younger + ": 2 × " + age +
-    " = " + (age * 2) + " anos. Daqui a " + future + " anos, terá " +
-    (age * 2 + future) + " anos.",
+    " = " + currentOlder + " anos." + futureText,
     "relacao_de_idade"
   );
 }
@@ -359,7 +362,6 @@ function solveGrammar(text) {
     (/a$/.test(verb) ? verb.slice(0, -1) + "am" :
       /e$/.test(verb) ? verb.slice(0, -1) + "em" : null);
   if (!pluralVerb) return null;
-  if (!/(s|es|is)$/.test(noun)) noun += /[r-z]$/i.test(noun) ? "es" : "s";
   if (/l$/i.test(noun)) {
     const ending = noun.slice(-2).toLowerCase();
     const replacement = ending === "el" ? "éis" : ending === "ol" ? "óis" :
