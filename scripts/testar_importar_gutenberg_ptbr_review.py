@@ -23,7 +23,7 @@ def sample_payload():
 class GutenbergReviewImporterTests(unittest.TestCase):
     def test_candidate_book_ids_are_unique_and_include_review_expansion(self):
         ids=[book["ebook_id"] for book in importer.BOOKS]
-        self.assertEqual(len(ids),21)
+        self.assertEqual(len(ids),23)
         self.assertEqual(len(ids),len(set(ids)))
         self.assertIn("67594",ids)  # A Intrusa
         self.assertIn("69239",ids)  # Era uma vez...
@@ -35,7 +35,55 @@ class GutenbergReviewImporterTests(unittest.TestCase):
         self.assertIn("63606",ids)  # Lupe
         self.assertIn("67740",ids)  # Iracema
         self.assertIn("79326",ids)  # Pau Brasil
+        self.assertIn("30341",ids)  # Contos Paraenses
+        self.assertIn("34750",ids)  # Mysterio do Natal
 
+
+    def test_three_joao_marques_works_share_one_author_family(self):
+        books={book["ebook_id"]:book for book in importer.BOOKS}
+        expected="author:joao-marques-de-carvalho"
+        for ebook_id in ("30341","28691","29161"):
+            self.assertEqual(books[ebook_id]["family"],expected)
+
+    def test_selected_ids_prepare_only_requested_books_and_keep_quarantine(self):
+        payload = sample_payload()
+        selected = (
+            {"ebook_id":"30341","title":"Contos Paraenses","author":"João Marques de Carvalho",
+             "author_death_year":1910,"original_publication":"Pará, 1889",
+             "source_url":"https://www.gutenberg.org/ebooks/30341",
+             "text_url":"https://www.gutenberg.org/cache/epub/30341/pg30341.txt",
+             "illustrator":"","review_flags":[]},
+            {"ebook_id":"34750","title":"Mysterio do Natal","author":"Henrique Coelho Netto",
+             "author_death_year":1934,"original_publication":"Porto, 1911",
+             "source_url":"https://www.gutenberg.org/ebooks/34750",
+             "text_url":"https://www.gutenberg.org/cache/epub/34750/pg34750.txt",
+             "illustrator":"","review_flags":[]},
+        )
+        with tempfile.TemporaryDirectory() as temp:
+            output=Path(temp)/"selected"
+            with patch.object(importer,"BOOKS",selected):
+                with patch.object(importer,"fetch_text",side_effect=[
+                    (payload,selected[0]["text_url"]),(payload,selected[1]["text_url"])
+                ]):
+                    report=importer.import_candidates(output,["34750"])
+            manifest=json.loads((output/"fontes.json").read_text(encoding="utf-8"))
+            self.assertEqual(report["works_requested"],1)
+            self.assertEqual(report["works_processed"],1)
+            self.assertEqual([x["source_ebook_id"] for x in manifest["sources"]],["34750"])
+            self.assertEqual(len(manifest["documents"]),1)
+            self.assertFalse(manifest["sources"][0]["training_permission"])
+            self.assertFalse(manifest["sources"][0]["commercial_use_allowed"])
+            self.assertFalse(manifest["sources"][0]["checkpoint_distribution_permission"])
+            self.assertFalse(report["training_started"])
+            self.assertFalse(report["active_corpus_modified"])
+            self.assertFalse(report["checkpoint_modified"])
+
+    def test_selected_ids_reject_unknown_or_duplicate_ids(self):
+        with tempfile.TemporaryDirectory() as temp:
+            with self.assertRaisesRegex(ValueError,"IDs desconhecidos"):
+                importer.import_candidates(Path(temp)/"out",["999999"])
+            with self.assertRaisesRegex(ValueError,"duplicatas"):
+                importer.import_candidates(Path(temp)/"dup",["69187","69187"])
 
     def test_two_volume_work_uses_one_shared_family(self):
         volumes={book["ebook_id"]:book for book in importer.BOOKS if book["ebook_id"] in {"67724","67725"}}
