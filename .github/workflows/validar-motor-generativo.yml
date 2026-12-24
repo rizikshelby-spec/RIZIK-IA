@@ -153,6 +153,10 @@ jobs:
           node --experimental-default-type=module scripts/testar_memoria_contextual.mjs
       - name: Testar tokenizer, arquitetura, loss, geração e exportação ONNX
         run: python -m unittest scripts/testar_motor_generativo.py -v
+      - name: Testar preflight estrito de direitos, hashes e escala antes do otimizador
+        run: |
+          python -m py_compile scripts/preflight_strict_pretraining.py scripts/testar_preflight_strict_pretraining.py scripts/testar_integracao_preflight_motor.py
+          python -m unittest scripts.testar_preflight_strict_pretraining scripts.testar_integracao_preflight_motor -v
       - name: Testar auditoria BPE em holdout conversacional PT-BR
         run: |
           python -m py_compile scripts/avaliar_tokenizador_conversacional_ptbr.py scripts/testar_avaliar_tokenizador_conversacional_ptbr.py
