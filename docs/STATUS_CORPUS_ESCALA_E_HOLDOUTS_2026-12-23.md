@@ -40,16 +40,21 @@ Todas as permissões para os 14 textos adicionais e para os cinco achados novos 
 
 ## Diálogos humanos PT-BR — candidato OASST
 
-Importação executada para quarentena, sem treinamento:
+Importação e preparação executadas na PR #181 em 24/12/2026, commit `0a021bf51f1864ea11c043a4c4335769ca60ae27`. A CI terminou verde porque os testes confirmaram que o candidato deve continuar bloqueado; CI verde não significa que os fontes estejam aprovados para SFT.
 
-- 411 caminhos de conversa após filtros automáticos de idioma, integridade, estado da árvore, exclusão e sinais de moderação.
-- 1.038 mensagens elegíveis agregadas entre OASST1 e OASST2.
-- 779 pares de preferência humana mantidos em arquivo separado; nenhum treino de preferência foi iniciado.
-- O relatório de divisão interno anterior indicou 266 conversas de treino, 33 de validação e 34 de teste, com 152.176 tokens-alvo do assistente no treino.
-- Os mínimos de SFT permanecem 500 conversas de treino e 500.000 tokens-alvo do assistente; a auditoria anterior ficou abaixo dos dois.
-- A importação atual registra as revisões independentes como pendentes; não promove os diálogos a aprovados.
+- 411 caminhos de conversa e 1.038 mensagens elegíveis após filtros automáticos de idioma, integridade, exclusão, estado da árvore, moderação e PII.
+- 779 pares de preferência humana com rank; 141 exemplos únicos foram adicionados ao candidato, 626 foram deduplicados e 12 rejeitados.
+- O candidato preparado contém 552 registros (411 conversas base + 141 exemplos de preferência).
+- A autoria-alvo do SFT foi calculada somente para mensagens assistant selecionadas: 665 alvos, 63 autores distintos e 277 árvores.
+- Os autores formam apenas **5 componentes independentes**, e o maior componente contém **273 árvores**. O mínimo de preparação exige 9 componentes (3 por partição), portanto o resultado real é `blocked_insufficient_author_clusters`.
+- Não foram criados arquivos `sft/` nem holdouts. `sft_started=false`, `training_started=false` e nenhum checkpoint foi modificado.
 
-A ampliação de corpus não pode remover filtros de idioma, mensagens sintéticas, mensagens removidas, PII, integridade de árvore ou divisão por famílias apenas para aumentar contagem.
+A sensibilidade para excluir autores com mais de 10 árvores deixaria 323 alvos em 40 componentes; isso descarta muito material e continua abaixo dos mínimos de 500 conversas e 500.000 tokens-alvo assistant. Um teto de duas árvores por autor preservaria 57 alvos (8,57%) em 20 componentes. Esses cenários são diagnósticos não aplicados e exigem revisão humana; não podem ser usados para escolher ou ajustar partições específicas até produzir aprovação artificial.
+
+O acesso ao dataset e a licença Apache-2.0 estão registrados para as revisões fixadas, mas as três revisões humanas independentes por arquivo/hash ainda estão pendentes. A autorização do proprietário e a licença declarada não substituem as revisões de conteúdo/privacidade, direitos e escopo comercial/checkpoint.
+
+A ampliação não pode remover filtros de idioma, mensagens sintéticas, mensagens removidas, PII, integridade de árvore ou agrupamento de autores para aumentar contagem. A próxima ação é obter novos grupos humanos de autoria assistant e reexecutar o preflight integral; não reduzir pisos nem partir árvores/autores conectados.
+
 
 ## Aquisição de diálogos adicionais
 
