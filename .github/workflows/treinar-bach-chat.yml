@@ -116,6 +116,10 @@ jobs:
       - name: Treinar modelo conversacional próprio
         run: |
           python treinar_conversas.py --data corpus_conversas/conversas.jsonl --base-dir base-model/bach-core --out-dir artifacts/bach-chat --epochs "${{ inputs.epochs || '5' }}" --context "${{ inputs.context || '220' }}" --vocab-size "${{ inputs.vocab_size || '2048' }}" --lr "${{ inputs.lr || '0.00005' }}"
+      - name: Verificar prova de atualização neural e hashes do candidato
+        run: |
+          python -m py_compile scripts/validar_evidencia_neural_sft.py
+          python scripts/validar_evidencia_neural_sft.py --candidate-dir artifacts/bach-chat
       - name: Exportar para ONNX e verificar equivalência
         run: |
           python exportar_motor_onnx.py --checkpoint artifacts/bach-chat/bach_core.pt --tokenizer artifacts/bach-chat/tokenizer.json --out artifacts/bach-chat/bach_core.onnx
@@ -159,6 +163,22 @@ jobs:
               "test_loss": meta.get("test_loss")
           }, ensure_ascii=False, indent=2))
           PY
+      - name: Vincular hashes finais do ONNX e do benchmark ao manifesto
+        run: |
+          python - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          root=Path("artifacts/bach-chat")
+          sha=lambda path:hashlib.sha256(path.read_bytes()).hexdigest()
+          integrity_path=root/"integrity.json"
+          integrity=json.loads(integrity_path.read_text(encoding="utf-8"))
+          integrity["manifest_sha256"]=sha(root/"manifest.json")
+          integrity["onnx_sha256"]=sha(root/"bach_core.onnx")
+          integrity["post_sft_benchmark_sha256"]=sha(root/"post-sft-benchmark.json")
+          integrity["candidate_status"]=json.loads((root/"manifest.json").read_text(encoding="utf-8")).get("candidate_status")
+          integrity_path.write_text(json.dumps(integrity,ensure_ascii=False,indent=2)+chr(10),encoding="utf-8")
+          PY
+          python scripts/validar_evidencia_neural_sft.py --candidate-dir artifacts/bach-chat
 
       - name: Preservar relatório do preflight SFT mesmo se o treinamento for bloqueado
         if: always()
