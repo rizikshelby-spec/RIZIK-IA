@@ -77,8 +77,8 @@ jobs:
           assert report["split_is_by_whole_work"] is True
           assert report["text_hashes_verified"] is True
           assert report["training_started"] is False
-          assert report["training_authorized"] is False
-          assert report["sft_authorized"] is False
+          assert report["training_authorized_by_preparer"] is False
+          assert report["sft_authorized_by_preparer"] is False
           assert report["strict_preflight_required"] is True
           print(json.dumps({k:report[k] for k in (
               "status","work_count","train_works","validation_works","test_works",
