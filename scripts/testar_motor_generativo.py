@@ -33,6 +33,43 @@ class MotorGenerativoTests(unittest.TestCase):
             self.assertIsNone(loaded.eos_token_id)
             self.assertEqual(loaded.decode(loaded.encode(sample)),sample)
 
+    def test_byte_bpe_rejects_inconsistent_merge_payload(self):
+        tok=ByteBPETokenizer.train(["ação coração português "*10],vocab_size=300)
+        with self.assertRaisesRegex(ValueError,"não correspondem ao merge"):
+            ByteBPETokenizer(tok.tokens[:-1]+[b"corrompido"],tok.merges)
+
+    def test_byte_bpe_rejects_forward_merge_reference(self):
+        tok=ByteBPETokenizer.train(["ação coração português "*10],vocab_size=300)
+        broken=list(tok.merges)
+        broken[0]=(256,0)
+        with self.assertRaisesRegex(ValueError,"token futuro"):
+            ByteBPETokenizer(tok.tokens,broken)
+
+    def test_sft_mask_trains_only_assistant_text_and_eos_once(self):
+        from treinar_conversas import encode_conversation
+        tok=ByteBPETokenizer.train(["Usuário: pergunta simples. BACH: resposta correta. "*8],vocab_size=360)
+        row={"user":"pergunta simples.","assistant":"resposta correta.",
+             "messages":[{"role":"user","content":"pergunta simples."},
+                         {"role":"assistant","content":"resposta correta."}]}
+        windows=encode_conversation(row,tok,context=96)
+        supervised=[int(target) for _,targets,mask in windows
+                    for target,enabled in zip(targets,mask) if enabled]
+        expected=tok.encode("resposta correta.\n")+[tok.eos_token_id]
+        self.assertEqual(supervised,expected)
+        self.assertEqual(supervised.count(tok.eos_token_id),1)
+
+    def test_sft_prompt_prefix_uses_same_user_and_assistant_separators(self):
+        from treinar_conversas import encode_conversation
+        tok=ByteBPETokenizer.train(["Usuário: pergunta simples. BACH: resposta correta. "*8],vocab_size=360)
+        user="pergunta simples."
+        row={"user":user,"assistant":"resposta correta.",
+             "messages":[{"role":"user","content":user},
+                         {"role":"assistant","content":"resposta correta."}]}
+        windows=encode_conversation(row,tok,context=96)
+        expected=(tok.encode("Usuário:\n")+tok.encode(user+"\n")+tok.encode("BACH:\n"))
+        actual=windows[0][0][:len(expected)]
+        self.assertEqual(actual,expected)
+
     def test_generation_stops_at_eos(self):
         model=BACHGPT(vocab_size=18,context=8,width=16,layers=1,heads=2,dropout=0).eval()
         prompt=torch.tensor([[1,2,3]],dtype=torch.long)
