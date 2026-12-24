@@ -1,0 +1,57 @@
+name: Auditar hashes de candidatos Gutenberg em quarentena
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "data/gutenberg_candidates/expansao-diversidade-hold-2026-12-23.json"
+      - "scripts/auditar_candidatos_gutenberg_hashes.py"
+      - "scripts/testar_auditar_candidatos_gutenberg_hashes.py"
+      - ".github/workflows/auditar-candidatos-gutenberg-quarentena.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "data/gutenberg_candidates/expansao-diversidade-hold-2026-12-23.json"
+      - "scripts/auditar_candidatos_gutenberg_hashes.py"
+      - "scripts/testar_auditar_candidatos_gutenberg_hashes.py"
+      - ".github/workflows/auditar-candidatos-gutenberg-quarentena.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bach-gutenberg-quarantine-hash-audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Test parser and duplicate-signal logic
+        run: |
+          python -m py_compile scripts/auditar_candidatos_gutenberg_hashes.py scripts/testar_auditar_candidatos_gutenberg_hashes.py
+          python -m unittest scripts.testar_auditar_candidatos_gutenberg_hashes -v
+
+      - name: Download exact Gutenberg files and calculate hashes in quarantine
+        run: |
+          python scripts/auditar_candidatos_gutenberg_hashes.py \
+            --manifest data/gutenberg_candidates/expansao-diversidade-hold-2026-12-23.json \
+            --output /tmp/bach-gutenberg-quarantine-audit/report.json
+
+      - name: Preserve hash and overlap report only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bach-gutenberg-quarantine-hash-audit
+          path: /tmp/bach-gutenberg-quarantine-audit/report.json
+          if-no-files-found: warn
+          retention-days: 30
