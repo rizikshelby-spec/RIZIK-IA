@@ -1,3 +1,4 @@
+# Auditoria somente leitura: valida os bloqueios reais e não inicia treinamento.
 name: BACH — preflight estrito do corpus-base imutável
 
 on:
