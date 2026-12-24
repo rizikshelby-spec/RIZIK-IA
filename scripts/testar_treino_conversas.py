@@ -768,6 +768,33 @@ class ConversationalTrainingTests(unittest.TestCase):
         self.assertTrue(torch.isfinite(torch.tensor(final_loss)).item())
         self.assertLess(final_loss, initial_loss * 0.60,
                         "o modelo descartável deve reduzir a loss do texto assistant repetido")
+
+        # A loss cair não basta: o mesmo modelo precisa gerar a resposta
+        # que acabou de aprender, usando o prefixo de inferência real.
+        prompt_ids = (
+            tokenizer.encode("Usuário:\\n")
+            + tokenizer.encode(row["user"] + "\\n")
+            + tokenizer.encode("BACH:\\n")
+        )
+        expected_prefix = tokenizer.encode("A resposta é azul")
+        with torch.inference_mode():
+            generated = model.generate(
+                torch.tensor([prompt_ids], dtype=torch.long),
+                max_new_tokens=len(tokenizer.encode(row["assistant"] + "\\n")) + 1,
+                temperature=0.7,
+                top_k=1,
+                eos_token_id=tokenizer.eos_token_id,
+                repetition_penalty=1.0,
+            )
+        generated_ids = generated[0, len(prompt_ids):].tolist()
+        generated_ids = [
+            token for token in generated_ids if token != tokenizer.eos_token_id
+        ]
+        generated_text = tokenizer.decode(generated_ids)
+        self.assertTrue(
+            generated_text.startswith("A resposta é azul"),
+            f"o modelo reduziu a loss, mas não reproduziu a resposta em geração: {generated_text!r}",
+        )
         self.assertEqual(tokenizer.format_type, "byte-bpe-v2")
         self.assertIsNotNone(tokenizer.eos_token_id)
 
