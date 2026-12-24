@@ -48,6 +48,15 @@ class PythonJavaScriptBPEParityTests(unittest.TestCase):
             "🙂 emoji, acentos e caracteres UTF-8.",
             "linha\tcom espaços  repetidos\ne tabulação.",
             "\x00byte nulo\x7f",
+            "NFC: ação, café. NFD: ação, café.",
+            "Emoji: 🧠🚀😎👩🏽‍💻👨‍👩‍👧‍👦🇧🇷1️⃣🏳️‍🌈",
+            "Matemática: ∑ ∫ √ π ≈ 3,14159; ≤ ≥ ≠ ± × ÷ → ↔ ∞.",
+            "Moedas: R$ 1.234,56; US$ 12.00; € £ ¥ ₹ ₿.",
+            "Tipografia: “aspas”; ‘apóstrofo’; — – … • § ¶ №.",
+            "Código: const x = { value: 'ação' }; return x?.value ?? null; a !== b && a >= 2;",
+            "JSON: {\"cidade\":\"Nova Esperança\",\"emoji\":\"🧠\"}; HTML: <p title=\"R$ 2\">Olá &amp; bem-vinda!</p>",
+            "Idiomas: Ελληνικά, Кириллица, العربية, हिन्दी, 日本語, 中文.",
+            "Controles: tabulação\t, quebra\n, espaço  duplo e byte \u001f.",
         ]
         segments = ["Usuário:\n", "pergunta sobre programação\n", "BACH:\n"]
 
