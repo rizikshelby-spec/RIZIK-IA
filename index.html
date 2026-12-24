@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#18181b">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; worker-src 'self' blob: https://cdn.jsdelivr.net; child-src 'self' blob: data: https:; frame-src 'self' blob: data: https:; connect-src 'self' https: data: blob:; object-src 'none'; base-uri 'self';">
 <title>BACH AI</title>
-<meta name="bach-audit-build" content="2026-12-24-bach-experimental-dialogue-isolation-01">
+<meta name="bach-audit-build" content="2026-12-24-bach-controlled-intent-review-01">
 <style>
 :root{
   --bg:#18181b;--panel:rgba(24,24,28,.90);--panel2:rgba(20,20,24,.98);
@@ -363,8 +363,8 @@ const [
   loadMod("erros_adm.js", "./erros_adm.js?v=79"),
   loadMod("voz.js", "./voz.js?v=79"),
   loadMod("executor_sandbox.js", "./executor_sandbox.js?v=79"),
-  loadMod("rede_neural.js", "./rede_neural.js?v=84"),
-  loadMod("nlu_neural.js", "./nlu_neural.js?v=82"),
+  loadMod("rede_neural.js", "./rede_neural.js?v=85"),
+  loadMod("nlu_neural.js", "./nlu_neural.js?v=83"),
   loadMod("fusao_estilo.js", "./fusao_estilo.js?v=79"),
   loadMod("sabedoria_universal.js", "./sabedoria_universal.js?v=80"),
   loadMod("gerenciador_dialogo.js", "./gerenciador_dialogo.js?v=79"),
@@ -2509,7 +2509,7 @@ async function rotear(texto, profundidadeRoteamento = 0) {
   if (!experimentalChatEnabled() && /^(?:oi+|ola|oie+|e ai|eae|opa|bom dia|boa tarde|boa noite)(?:\s+(?:bach|chat))?$/.test(tn)) {
     const respostaSaudacao = Conversa.responder(texto, {session: RizikBrain.getSessionState?.()})
       || "Oi! Estou aqui 😊 Como posso te ajudar?";
-    NLUNeural.registrarSucessoAposFalha?.(texto, "conversa_geral");
+    
     falar(respostaSaudacao, "bot", "💬 conversa");
     return;
   }
@@ -2763,7 +2763,7 @@ async function rotear(texto, profundidadeRoteamento = 0) {
 
   const rev = Revisor.detectarPedidoDireto(texto);
   if (rev) {
-    NLUNeural.registrarSucessoAposFalha(texto, "traducao_texto");
+    
     if (rev.tipo === "site") { passo("🌐 Avaliando o site " + rev.url + "..."); falar(await Revisor.avaliarSite(rev.url), "bot", "🌐 avaliador de sites"); return; }
     if (rev.tipo === "sync") { falar(rev.texto, "bot", "📝 revisor fiel"); return; }
   }
@@ -2776,7 +2776,7 @@ async function rotear(texto, profundidadeRoteamento = 0) {
     if (qTr) {
       passo("🌍 Traduzindo...");
       const rTr = await Dic.consultar({ tipo: "trad", q: qTr, alvo: codL }, passo);
-      if (rTr) { NLUNeural.registrarSucessoAposFalha(texto, "traducao_texto"); falar(rTr, "bot", "🌍 dicionário"); return; }
+      if (rTr) {  falar(rTr, "bot", "🌍 dicionário"); return; }
     }
   }
 
@@ -2895,7 +2895,7 @@ async function rotear(texto, profundidadeRoteamento = 0) {
         maxNewTokens: 128, requireKnowledgeIndex: false
       });
       if (respostaCognitiva?.text) {
-        NLUNeural.registrarSucessoAposFalha(texto, dept ? "ferramenta_local" : "conversa_geral");
+        
         if (dept?.ultimoTema === "") { ultimoTema = null; Mente.limparTema?.(); }
         else if (dept?.ultimoTema && !ehTemaRuido(dept.ultimoTema)) { ultimoTema = dept.ultimoTema; Mente.lembrarTema?.(dept.ultimoTema); }
         falar(respostaCognitiva.text, "bot", respostaCognitiva.origin || "🧠 BACH própria");
@@ -2908,7 +2908,7 @@ async function rotear(texto, profundidadeRoteamento = 0) {
     }
   }
   if (dept) {
-    NLUNeural.registrarSucessoAposFalha(texto, /^\/?app|cria/i.test(texto) ? "criar_app" : /^\/?termux|terminal/i.test(texto) ? "termux_dev" : "utilidades");
+    
     if (dept.ultimoTema === "") { ultimoTema = null; Mente.limparTema?.(); }
     else if (dept.ultimoTema && !ehTemaRuido(dept.ultimoTema)) { ultimoTema = dept.ultimoTema; Mente.lembrarTema?.(dept.ultimoTema); }
     else if (dept.previewHtml || /^(?:🚨|🩺|🔧|🏍️|🚗|🎓|🧩|🧮|🔢|💰|⚙️|🔐|🎲|🛠️)/.test(dept.origem || "")) {
@@ -3071,7 +3071,7 @@ async function rotear(texto, profundidadeRoteamento = 0) {
 
   if (/\b(jogar|jogo da velha|jogo da forca|forca|adivinhe o numero)\b/i.test(tn) && !/\b(crie|criar|faca|fazer|programe|explique|o que e|fora|lixo|oq|nao)\b/i.test(tn)) {
     const mtJ = Mente.responder(texto, { alvo, history });
-    if (mtJ?.texto) { ultimoTema = null; NLUNeural.registrarSucessoAposFalha(texto, "humor_jogo"); falar(mtJ.texto, "bot", mtJ.origem || "🎮 jogos"); return; }
+    if (mtJ?.texto) { ultimoTema = null;  falar(mtJ.texto, "bot", mtJ.origem || "🎮 jogos"); return; }
   }
   if (/^\s*(?:quais\s+(?:sao\s+)?(?:as\s+)?)?(?:ultimas\s+)?noticias(?:\s+(?:do|de)\s+(?:brasil|mundo|hoje))?\s*\??$/i.test(tn)) {
     return noticias(/brasil/i.test(texto) ? "ultimas noticias do brasil hoje" : "ultimas noticias do mundo hoje");
@@ -3079,7 +3079,7 @@ async function rotear(texto, profundidadeRoteamento = 0) {
 
   const diasUteisDireto = RaciocinioIA.resolverDiasUteisDireto?.(texto);
   if (diasUteisDireto?.texto) {
-    NLUNeural.registrarSucessoAposFalha(texto, "conversa_geral");
+    
     if (diasUteisDireto.ultimoTema) RizikBrain.logTopic(diasUteisDireto.ultimoTema);
     falar(diasUteisDireto.texto, "bot", diasUteisDireto.origem || "📅 calendário determinístico");
     return;
@@ -3087,7 +3087,7 @@ async function rotear(texto, profundidadeRoteamento = 0) {
 
   const calculoDireto = RaciocinioIA.resolverCalculoDireto?.(texto);
   if (calculoDireto?.texto) {
-    NLUNeural.registrarSucessoAposFalha(texto, "conversa_geral");
+    
     if(calculoDireto.ultimoTema)RizikBrain.logTopic(calculoDireto.ultimoTema);
     falar(calculoDireto.texto, "bot", calculoDireto.origem || "🧮 cálculo determinístico");
     return;
@@ -3109,7 +3109,7 @@ async function rotear(texto, profundidadeRoteamento = 0) {
         limit: 3
       });
       if (evidenciaLocal?.text) {
-        NLUNeural.registrarSucessoAposFalha(texto, "recuperacao_local");
+        
         falar(evidenciaLocal.text, "bot", evidenciaLocal.origin || "📚 recuperação local");
         return;
       }
@@ -3118,7 +3118,7 @@ async function rotear(texto, profundidadeRoteamento = 0) {
     }
   }
   if (!pularRecuperacaoAutomatica && planoAutoPesquisa.shouldResearch && !Saber.isCode(texto)) {
-    NLUNeural.registrarSucessoAposFalha(texto, "pesquisa");
+    
     return pesquisaProfunda(planoAutoPesquisa.query, true, false, {
       pesquisaExplicita: planoAutoPesquisa.explicit,
       deepResearch: extrairProfundo(texto) !== null,
@@ -3133,11 +3133,11 @@ async function rotear(texto, profundidadeRoteamento = 0) {
 
   if (await seguir(texto)) return;
 
-  const prof = extrairProfundo(texto); if (prof !== null) { NLUNeural.registrarSucessoAposFalha(texto, "pesquisa"); return pesquisaProfunda(prof, true, true, { semResumir: true, pesquisaExplicita: true, deepResearch: true, querLinks }); }
-  const cons = extrairPesquisa(texto); if (cons !== null) { NLUNeural.registrarSucessoAposFalha(texto, "pesquisa"); return pesquisaProfunda(cons, true, true, { pesquisaExplicita: true, querLinks: true }); }
+  const prof = extrairProfundo(texto); if (prof !== null) {  return pesquisaProfunda(prof, true, true, { semResumir: true, pesquisaExplicita: true, deepResearch: true, querLinks }); }
+  const cons = extrairPesquisa(texto); if (cons !== null) {  return pesquisaProfunda(cons, true, true, { pesquisaExplicita: true, querLinks: true }); }
   if (ehPedidoLink) {
     const temaL = tn.replace(/\b(me|manda|mandar|mande|envia|enviar|envie|passa|passar|passe|quero|quais|sao|os|uns|alguns|links?|sites?|urls?|sobre|de|do|da|para|pra)\b/g, " ").replace(/\s+/g, " ").trim();
-    if (temaL.length >= 2) { NLUNeural.registrarSucessoAposFalha(texto, "pesquisa"); return pesquisaProfunda(temaL, true, true, { pesquisaExplicita: true, querLinks: true }); }
+    if (temaL.length >= 2) {  return pesquisaProfunda(temaL, true, true, { pesquisaExplicita: true, querLinks: true }); }
   }
 
   const pedidoDic = Dic.detectar(texto);
@@ -3145,13 +3145,13 @@ async function rotear(texto, profundidadeRoteamento = 0) {
   if (pedidoDic && pedidoDic.tipo !== "def") {
     passo("🌍 Consultando dicionário e tradutor...");
     const respDic = await Dic.consultar(pedidoDic, passo);
-    if (respDic) { NLUNeural.registrarSucessoAposFalha(texto, "traducao_texto"); if (pedidoDic.q && pedidoDic.q !== "__ALVO__") RizikBrain.logTopic(pedidoDic.q.slice(0, 60)); falar(respDic, "bot", "🌍 dicionário"); return; }
+    if (respDic) {  if (pedidoDic.q && pedidoDic.q !== "__ALVO__") RizikBrain.logTopic(pedidoDic.q.slice(0, 60)); falar(respDic, "bot", "🌍 dicionário"); return; }
   }
 
-  const eu = Fatos.sobreMim(texto); if (eu) { ultimoTema = null; Mente.limparTema?.(); NLUNeural.registrarSucessoAposFalha(texto, "habilidades"); falar(eu, "bot", "🧠 sobre mim"); return; }
+  const eu = Fatos.sobreMim(texto); if (eu) { ultimoTema = null; Mente.limparTema?.();  falar(eu, "bot", "🧠 sobre mim"); return; }
   const fato = Fatos.responder(texto);
   if (fato && !/\b(links?|sites?|fontes?|pesquis)\b/i.test(texto)) {
-    NLUNeural.registrarSucessoAposFalha(texto, "pesquisa");
+    
     ultimoTema = Mente.tema(texto) || texto;
     RizikBrain.logTopic(ultimoTema);
     falar(fato, "bot", "📘 base de fatos");
@@ -3160,19 +3160,19 @@ async function rotear(texto, profundidadeRoteamento = 0) {
   if (pedidoDic && pedidoDic.tipo === "def") {
     passo("📖 Consultando dicionário...");
     const respDic = await Dic.consultar(pedidoDic, passo);
-    if (respDic) { NLUNeural.registrarSucessoAposFalha(texto, "traducao_texto"); ultimoTema = pedidoDic.q; RizikBrain.logTopic(pedidoDic.q); falar(respDic, "bot", "📖 dicionário"); return; }
+    if (respDic) {  ultimoTema = pedidoDic.q; RizikBrain.logTopic(pedidoDic.q); falar(respDic, "bot", "📖 dicionário"); return; }
   }
 
   const papo = Conversa.responder(texto, ctxConversa(tomInfo));
   if (papo) {
-    NLUNeural.registrarSucessoAposFalha(texto, /\bsabe\b|\bentende\b/.test(tn) ? "habilidades" : "conversa_geral");
+    
     falar(papo, "bot", "💬 conversa");
     return;
   }
 
   const mt = Mente.responder(texto, { alvo, history, cognitivePlan: planoCognitivoInicial });
   if (mt) {
-    NLUNeural.registrarSucessoAposFalha(texto, mt.pesquisa ? "pesquisa" : "termux_dev");
+    
     if (mt.noticias) return noticias(mt.q);
     if (mt.pesquisa) {
       const qEnriq = (/\b(alerta\s+(?:amarelo|laranja|vermelho|de\s+chuva|meteorologico|inmet|defesa\s+civil))\b/i.test(mt.pesquisa) && cidSalva && !tn.includes(sn(cidSalva)))
@@ -3183,14 +3183,14 @@ async function rotear(texto, profundidadeRoteamento = 0) {
     falar(mt.texto, "bot", mt.origem || "🧠 minha mente"); return;
   }
 
-  if (r.handled) { ultimoTema = null; Mente.limparTema?.(); NLUNeural.registrarSucessoAposFalha(texto, r.intent === "capabilities" ? "habilidades" : "conversa_geral"); falar(r.text, "bot", "🧠 minha memória"); return; }
+  if (r.handled) { ultimoTema = null; Mente.limparTema?.();  falar(r.text, "bot", "🧠 minha memória"); return; }
 
-  const graca = Prog.humor(texto); if (graca) { ultimoTema = null; NLUNeural.registrarSucessoAposFalha(texto, "humor_jogo"); falar(graca, "bot", "😄 meu repertório"); return; }
-  const prog = Prog.responder(texto); if (prog) { NLUNeural.registrarSucessoAposFalha(texto, "termux_dev"); falar(prog, "bot", "💻 programação"); return; }
+  const graca = Prog.humor(texto); if (graca) { ultimoTema = null;  falar(graca, "bot", "😄 meu repertório"); return; }
+  const prog = Prog.responder(texto); if (prog) {  falar(prog, "bot", "💻 programação"); return; }
 
   const podeBuscarCache = Mente.pergunta(texto) || parecePerguntaGeral(texto, tn) || /\b(pesquis|explica|resum|quem foi|o que e|historia)\b/.test(tn);
   const k = (!ehPedidoLink && podeBuscarCache) ? Saber.buscarConhecimento(texto) : null;
-  if (k) { NLUNeural.registrarSucessoAposFalha(texto, "pesquisa"); falar(k, "bot", "📚 o que aprendi"); return; }
+  if (k) {  falar(k, "bot", "📚 o que aprendi"); return; }
 
   if (/^\/[a-z0-9_-]+/i.test(texto.trim())) {
     texto = texto.trim().replace(/^\/+\s*/, "");
@@ -3250,7 +3250,7 @@ async function rotear(texto, profundidadeRoteamento = 0) {
         maxNewTokens: 128, requireKnowledgeIndex: false
       });
       if (respostaPropria?.text) {
-        NLUNeural.registrarSucessoAposFalha(texto, "conversa_geral");
+        
         falar(respostaPropria.text, "bot", respostaPropria.origin || "🧠 BACH própria");
         return;
       }
@@ -3268,7 +3268,7 @@ async function rotear(texto, profundidadeRoteamento = 0) {
       limit: 3
     });
     if (evidenciaLocal?.text) {
-      NLUNeural.registrarSucessoAposFalha(texto, "recuperacao_local");
+      
       falar(evidenciaLocal.text, "bot", evidenciaLocal.origin || "📚 recuperação local");
       return;
     }
