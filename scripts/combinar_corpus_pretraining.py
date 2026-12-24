@@ -167,8 +167,8 @@ def combine_corpora(
 
         combined_manifest = {
             "schema_version": 1,
-            "corpus_id": "bach-approved-gutenberg-plus-official-legislation-ptbr-2026-12-21",
-            "corpus": "BACH authorized long-form pretraining text — Gutenberg + official federal acts",
+            "corpus_id": "bach-candidate-gutenberg-plus-official-legislation-ptbr-2026-12-21",
+            "corpus": "BACH candidate long-form text — Gutenberg + official federal acts; strict preflight pending",
             "sources": all_sources,
             "documents": all_documents,
             "input_corpora": [
@@ -183,7 +183,11 @@ def combine_corpora(
             ],
             "excluded_acts": excluded,
             "whole_document_splits_preserved": True,
-            "all_source_permissions_checked": True,
+            "owner_permission_records_checked": True,
+            "independent_review_verification": "not_performed_by_combiner",
+            "training_authorized_by_preparer": False,
+            "sft_authorized_by_preparer": False,
+            "strict_preflight_required": True,
             "training_started": False,
             "active_corpus_modified": False,
             "checkpoint_modified": False,
@@ -195,7 +199,10 @@ def combine_corpora(
 
         report = {
             "schema_version": 1,
-            "status": "combined_authorized_pretraining_candidate",
+            "status": "combined_candidate_pending_strict_preflight",
+            "training_authorized_by_preparer": False,
+            "sft_authorized_by_preparer": False,
+            "strict_preflight_required": True,
             "source_counts": dict(sorted(source_counts.items())),
             "document_counts": dict(sorted(split_counts.items())),
             "characters_by_split": dict(sorted(split_chars.items())),
