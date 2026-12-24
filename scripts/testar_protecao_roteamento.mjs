@@ -30,7 +30,7 @@ assert.ok(source.includes("experimentalCommand"),
   "o usuário precisa poder ativar e desativar o modo experimental explicitamente");
 assert.doesNotMatch(source,/NLUNeural\.registrarSucessoAposFalha/,
   "uma nova mensagem não pode rotular automaticamente a falha anterior");
-assert.match(source,/rede_neural\.js\?v=85/);
+assert.match(source,/rede_neural\.js\?v=86/);
 assert.match(source,/nlu_neural\.js\?v=83/);
 assert.match(source,/compreensao_instrucoes\.js\?v=2/,
   "o parser atualizado precisa de uma nova chave de cache");
@@ -101,7 +101,7 @@ assert.ok(experimentalFailureGuardIndex > linkHandlingIndex &&
 assert.match(source,/if \(experimentalConversationTurn && proprioTentado\)/,
   "a proteção só pode atuar quando o turno é conversacional e o Transformer foi realmente tentado");
 assert.match(source,/geração experimental não validada/);
-assert.match(source,/rede_neural\.js\?v=85/,
+assert.match(source,/rede_neural\.js\?v=86/,
   "o classificador de intenções precisa usar a versão de cache revisada");
 assert.match(source,/nlu_neural\.js\?v=83/,
   "o NLU precisa usar a versão de cache que compartilha o classificador revisado");
