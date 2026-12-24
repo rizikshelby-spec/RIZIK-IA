@@ -1,6 +1,6 @@
 /* BACH AI 5.5 — REDE NEURAL PRÓPRIA BLINDADA (MLP 384->64->12 + Backpropagation + L2 + N-gramas)
  * 100% desenvolvida no projeto, sem modelos externos.
- * Classifica intenções em frases livres, gírias e erros de digitação, executa treino online
+ * Classifica intenções em frases livres, gírias e erros de digitação; correções passam por revisão
  * e migra exemplos aprendidos de versões anteriores automaticamente.
  */
 
@@ -298,7 +298,7 @@ function comando(raw) {
       "• Exemplos de teste: **" + (net.testSamples || 0) + "**\n" +
       "• Exemplos aprendidos na sessão: **" + (net.extraSamples?.length || 0) + "**\n" +
       "• Sugestões aguardando revisão: **" + revisarAprendizado().length + "**\n\n" +
-      "Comandos:\n• `/neural testar sua frase aqui`\n• `/neural revisar` • `/neural aprovar ID` • `/neural rejeitar ID`\n• `/neural treinar` • `/neural ensinar frase => intencao`";
+      "Comandos:\n• `/neural testar sua frase aqui`\n• `/neural revisar` • `/neural aprovar ID` • `/neural rejeitar ID`\n• `/neural treinar` • `/neural ensinar frase => intencao` (entra na fila; não treina na hora)";
   }
 
   if(/^revisar$/i.test(arg)){
@@ -334,16 +334,19 @@ function comando(raw) {
 
   m = arg.match(/^ensinar\s+(.+?)\s*=>\s*([a-z_]+)$/i);
   if (m) {
-    const ok = reinforce(m[1], m[2].toLowerCase());
-    if (!ok) return "Categoria inválida ou conteúdo bloqueado. Categorias:\n" + INTENCOES.map(x => "`" + x + "`").join(", ");
-    return "✅ Rede neural treinada! Agora `" + m[1] + "` aponta para **`" + m[2].toLowerCase() + "`** (" + (predict(m[1]).confidence * 100).toFixed(1) + "% de confiança).";
+    const suggestion = sugerirAprendizado(m[1], m[2].toLowerCase());
+    if (!suggestion.ok) return "Não foi possível criar a sugestão (" + (suggestion.reason || "erro") +
+      "). Categorias: " + INTENCOES.join(", ") + ".";
+    return "📝 Sugestão salva na fila local para revisão: **" + suggestion.id +
+      "**. Nenhum peso foi alterado. Use `/neural revisar` e depois `/neural aprovar " +
+      suggestion.id + "` somente se o rótulo estiver correto.";
   }
 
   if (/^ensinar\b/i.test(arg)) {
-    return "🧠 Use `=>` e a categoria no final. Ex.: `/neural ensinar Roii tudo bem? => saudacao`\n\nCategorias: " + INTENCOES.map(x => "`" + x + "`").join(", ");
+    return "🧠 Use `=>` e a categoria no final. Ex.: `/neural ensinar Oi, tudo bem? => saudacao`. A frase vai para revisão; os pesos só mudam após `/neural aprovar ID`.\n\nCategorias: " + INTENCOES.map(x => "`" + x + "`").join(", ");
   }
 
-  return "Use `/neural status`, `/neural testar frase`, `/neural treinar` ou `/neural ensinar Roii tudo bem? => saudacao`.";
+  return "Use `/neural status`, `/neural testar frase`, `/neural revisar`, `/neural treinar` ou `/neural ensinar Oi, tudo bem? => saudacao` (fila de revisão).";
 }
 
 function getStats() {

@@ -41,10 +41,13 @@ assert.equal(queue.list().length,0);
 const nluSource=readFileSync(new URL("../nlu_neural.js",import.meta.url),"utf8");
 assert.match(nluSource,/sugerirAprendizado/,"correções devem entrar na fila de revisão");
 assert.doesNotMatch(nluSource,/reinforce\(falhaTxt/,"a reformulação nunca deve atualizar pesos automaticamente");
-assert.match(nluSource,/Uma correção de conversa é apenas uma sugestão/);
+assert.match(nluSource,/function registrarSucessoAposFalha\(\)[\s\S]*?return false/);
+assert.match(nluSource,/function registrarCorrecaoExplicita/);
 
 
 const neuralSource=readFileSync(new URL("../rede_neural.js",import.meta.url),"utf8");
+assert.match(neuralSource,/const suggestion = sugerirAprendizado\(m\[1\], m\[2\]\.toLowerCase\(\)\)/,
+ "o comando ensinar deve criar uma proposta, não treinar diretamente");
 assert.ok(neuralSource.includes("if(!salvarLocal())"),"aprovação precisa verificar persistência dos pesos");
 assert.ok(neuralSource.includes("net.W1=previous.W1")&&neuralSource.includes("net.extraSamples=previous.extraSamples"),
  "se o salvamento falhar, pesos e exemplos devem voltar ao estado anterior");
