@@ -7,7 +7,7 @@ globalThis.localStorage={
 };
 const [{NLUNeural},{RedeNeural}]=await Promise.all([
  import("../nlu_neural.js"),
- import("../rede_neural.js?v=85")
+ import("../rede_neural.js?v=86")
 ]);
 const before=RedeNeural.getStats().learnedCount;
 assert.match(RedeNeural.comando("/neural revisar",false),/modo ADM/i);
