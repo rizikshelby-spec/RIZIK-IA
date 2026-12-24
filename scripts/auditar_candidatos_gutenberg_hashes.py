@@ -66,7 +66,7 @@ def validate_quarantine_manifest(manifest: dict[str, Any]) -> list[dict[str, Any
         if not isinstance(record, dict):
             raise ValueError("Registro de candidato inválido")
         source_id = record.get("source_id")
-        match = re.fullmatch(r"PG-(\\d+)", str(source_id))
+        match = re.fullmatch(r"PG-(\d+)", str(source_id))
         if not match:
             raise ValueError(f"ID Gutenberg inválido: {source_id}")
         ebook_id = match.group(1)
