@@ -81,15 +81,21 @@ jobs:
           root=Path("base-model")
           meta=json.loads((root/"manifest.json").read_text(encoding="utf-8"))
           source=json.loads((root/"preflight-source-readiness.json").read_text(encoding="utf-8"))
+          budget=json.loads((root/"preflight-token-budget.json").read_text(encoding="utf-8"))
+          budget_sha=hashlib.sha256((root/"preflight-token-budget.json").read_bytes()).hexdigest()
           strict=json.loads((root/"preflight-strict-pretraining.json").read_text(encoding="utf-8"))
           source_sha=hashlib.sha256((root/"fontes.json").read_bytes()).hexdigest()
           strict_sha=hashlib.sha256((root/"preflight-strict-pretraining.json").read_bytes()).hexdigest()
-          assert source["status"]=="passed" and strict["status"]=="passed"
+          assert source["status"]=="passed" and source["source_manifest_sha256"]==source_sha
+          assert strict["status"]=="passed" and strict["token_budget_sha256"]==budget_sha
+          assert budget["source_manifest_sha256"]==source_sha
+          assert meta["token_budget_sha256"]==budget_sha
+          assert meta["strict_preflight_token_budget_sha256"]==budget_sha
           assert meta["source_readiness_status"]=="passed" and meta["strict_preflight_status"]=="passed"
           assert meta["split_manifest_sha256"]==source_sha
           assert meta["strict_preflight_source_manifest_sha256"]==source_sha
           assert meta["strict_preflight_sha256"]==strict_sha
-          assert strict["summary"]["train_tokens_per_parameter"]>=20.0
+          assert strict["summary"]["tokens_per_parameter"]>=20.0
           PY
       - uses: actions/setup-python@v5
         with:
