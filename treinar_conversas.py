@@ -307,7 +307,10 @@ def split_conversations(rows,seed=20261213):
         if current_size < minimum_holdout_examples:
             fitting = [group for group in remaining if len(group) <= deficit]
             if fitting:
-                return max(fitting, key=len)
+                # Prefere o menor componente que cabe no déficit. Assim,
+                # famílias grandes permanecem no treino quando os grupos
+                # pequenos independentes já bastam para os holdouts.
+                return min(fitting, key=len)
             # Nenhum grupo cabe no déficit: escolhe o menor excesso possível.
             return min(remaining, key=len)
         # Já atingiu o tamanho; só faltam componentes independentes.
