@@ -1,11 +1,12 @@
 name: Ativar BACHGPT v2 como núcleo experimental
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/ativar-bachgpt-v2-experimental.yml"
   workflow_dispatch:
+    inputs:
+      approval_phrase:
+        description: "Digite exatamente AUTORIZO ATIVAR BACHGPT V2 COMO NÚCLEO EXPERIMENTAL"
+        required: true
+        type: string
 
 permissions:
   actions: write
@@ -21,6 +22,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
+      - name: Confirmar autorização humana explícita para ativação experimental
+        env:
+          APPROVAL_PHRASE: ${{ inputs.approval_phrase }}
+        run: |
+          test "$APPROVAL_PHRASE" = "AUTORIZO ATIVAR BACHGPT V2 COMO NÚCLEO EXPERIMENTAL" || {
+            echo "::error::Autorização ausente ou incorreta; o núcleo experimental não será ativado."
+            exit 1
+          }
+
       - name: Baixar repositório
         uses: actions/checkout@v4
         with:
