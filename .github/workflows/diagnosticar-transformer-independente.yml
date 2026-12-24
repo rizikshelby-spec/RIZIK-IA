@@ -4,11 +4,17 @@ on:
     branches: [main]
     paths:
       - "scripts/diagnosticar_transformer_independente.py"
+      - "scripts/avaliar_generalizacao_neural.py"
+      - "scripts/testar_prompt_context_neural.py"
+      - "treinar_conversas.py"
       - ".github/workflows/diagnosticar-transformer-independente.yml"
   pull_request:
     branches: [main]
     paths:
       - "scripts/diagnosticar_transformer_independente.py"
+      - "scripts/avaliar_generalizacao_neural.py"
+      - "scripts/testar_prompt_context_neural.py"
+      - "treinar_conversas.py"
       - ".github/workflows/diagnosticar-transformer-independente.yml"
   workflow_dispatch:
 permissions:
@@ -60,7 +66,8 @@ jobs:
           python -m pip install --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple -r requirements-motor.txt
       - name: Validar sintaxe e executar comparação diagnóstica
         run: |
-          python -m py_compile scripts/diagnosticar_transformer_independente.py motor_generativo.py tokenizador_bpe.py
+          python -m py_compile scripts/diagnosticar_transformer_independente.py scripts/avaliar_generalizacao_neural.py scripts/testar_prompt_context_neural.py motor_generativo.py tokenizador_bpe.py treinar_conversas.py
+          python -m unittest scripts.testar_prompt_context_neural -v
           python scripts/diagnosticar_transformer_independente.py --candidate-dir artifacts/diagnostic-input --output artifacts/transformer-diagnostic/report.json
       - name: Preservar o relatório diagnóstico fora do corpus
         if: always()
