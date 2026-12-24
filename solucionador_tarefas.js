@@ -204,7 +204,7 @@ function solveAgeRelation(text) {
 function solveLogic(text) {
   const raw = String(text);
   const all = [...raw.matchAll(/\bTodos?\s+(?:os|as)\s+([\p{L}\s-]+?)\s+s[aã]o\s+([\p{L}\s-]+?)[.!?]/giu)];
-  const some = raw.match(/\bAlgum(?:a|as|s)?\s+(?:os|as)?\s*([\p{L}\s-]+?)\s+s[aã]o\s+([\p{L}\s-]+?)[.!?]/iu);
+  const some = raw.match(/\b(?:alguns?|algumas?)\s+(?:os|as)?\s*([\p{L}\s-]+?)\s+s[aã]o\s+([\p{L}\s-]+?)[.!?]/iu);
   if (!/\b(concluir|conclus[aã]o|podemos|inferir|resulta|implica)\b/i.test(raw)) return null;
 
   if (all.length >= 2) {
