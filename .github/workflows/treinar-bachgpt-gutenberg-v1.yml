@@ -46,8 +46,8 @@ jobs:
 
       - name: Validar código, direitos, splits e regressões antes de treinar
         run: |
-          python -m py_compile motor_generativo.py validar_corpus.py scripts/preparar_gutenberg_bach.py scripts/auditar_caminho_generativo.py
-          python -m unittest scripts.testar_motor_generativo scripts.testar_validar_corpus scripts.testar_preparar_gutenberg_bach -v
+          python -m py_compile motor_generativo.py validar_corpus.py scripts/preparar_gutenberg_bach.py scripts/auditar_caminho_generativo.py scripts/preflight_strict_pretraining.py
+          python -m unittest scripts.testar_motor_generativo scripts.testar_validar_corpus scripts.testar_preparar_gutenberg_bach scripts.testar_preflight_strict_pretraining scripts.testar_integracao_preflight_motor -v
 
       - name: Preparar todas as obras aprovadas com hashes e direitos conferidos
         run: |
@@ -139,6 +139,18 @@ jobs:
           )},ensure_ascii=False,indent=2))
           PY
 
+      - name: Preservar relatório do preflight estrito (inclusive quando o treino for bloqueado)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bach-preflight-strict-pretraining
+          path: |
+            artifacts/bach-core/preflight-source-readiness.json
+            artifacts/bach-core/preflight-source-readiness.json
+            artifacts/bach-core/preflight-strict-pretraining.json
+          if-no-files-found: warn
+          retention-days: 90
+
       - name: Exportar ONNX e verificar equivalência numérica
         run: |
           python exportar_motor_onnx.py \
@@ -204,6 +216,7 @@ jobs:
             artifacts/bach-core/bach_core.onnx
             artifacts/bach-core/tokenizer.json
             artifacts/bach-core/manifest.json
+            artifacts/bach-core/preflight-strict-pretraining.json
             artifacts/bach-core/fontes.json
             artifacts/bach-core/preparation-report.json
             artifacts/bach-core/NOTICE-GUTENBERG.txt

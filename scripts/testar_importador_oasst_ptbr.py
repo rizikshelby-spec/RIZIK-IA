@@ -352,6 +352,12 @@ class OASSTImportTests(unittest.TestCase):
             self.assertFalse(source["license_review"]["owner_authorization"]["independent_legal_opinion"])
             self.assertEqual(source["license_review"]["reviewer"], "project_owner")
             self.assertEqual(source["license_review"]["review_date"], "2026-12-21")
+            self.assertEqual(source["reviewed_document_sha256"], source["dataset_file_sha256"])
+            for role in ("content_review", "independent_rights_review", "commercial_review"):
+                self.assertEqual(source[role]["decision"], "pending")
+                self.assertEqual(source[role]["reviewer_pseudonym"], "")
+                self.assertEqual(source[role]["document_sha256"], "")
+                self.assertIs(source[role]["independent_from_project_owner"], False)
             self.assertIn(source["dataset_revision"], authorization["source_revisions"])
             self.assertEqual(source["license_review"]["spdx"], "Apache-2.0")
         self.assertIn(
