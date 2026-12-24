@@ -9,11 +9,6 @@ import re
 from pathlib import Path
 from typing import Callable
 
-import torch
-from motor_generativo import BACHGPT
-from tokenizador_bpe import ByteBPETokenizer
-
-
 TASKS = [
     ("n01", "comprehension", "Leia: A caixa vermelha contém 3 livros e a caixa azul contém 5 cadernos. O que há na caixa azul?"),
     ("n02", "comprehension", "O relatório informa que a ponte foi vistoriada em março e reaberta em maio. Em que mês ela reabriu?"),
@@ -83,6 +78,10 @@ def score_answer(task_id: str, answer: str) -> bool:
 
 
 def load_candidate(folder: Path, role: str, base_checkpoint_sha: str, base_tokenizer_sha: str):
+    import torch
+    from motor_generativo import BACHGPT
+    from tokenizador_bpe import ByteBPETokenizer
+
     manifest_path = folder / "manifest.json"
     tokenizer_path = folder / "tokenizer.json"
     checkpoint_path = folder / "bach_core.pt"
@@ -163,8 +162,8 @@ def load_candidate(folder: Path, role: str, base_checkpoint_sha: str, base_token
     }
 
 
-@torch.inference_mode()
 def evaluate(model, tokenizer, max_new_tokens: int) -> list[dict]:
+    import torch
     results = []
     for task_id, category, prompt in TASKS:
         rendered = f"Usuário:\n{prompt.strip()}\nBACH:\n"
@@ -172,15 +171,16 @@ def evaluate(model, tokenizer, max_new_tokens: int) -> list[dict]:
         was_truncated = len(prompt_ids) > model.context
         prompt_ids = prompt_ids[-model.context:]
         input_ids = torch.tensor([prompt_ids], dtype=torch.long)
-        generated = model.generate(
-            input_ids,
-            max_new_tokens=max_new_tokens,
-            temperature=0.7,
-            top_k=1,
-            eos_token_id=tokenizer.eos_token_id,
-            repetition_penalty=1.0,
-            repetition_window=64,
-        )[0, len(prompt_ids):].tolist()
+        with torch.inference_mode():
+            generated = model.generate(
+                input_ids,
+                max_new_tokens=max_new_tokens,
+                temperature=0.7,
+                top_k=1,
+                eos_token_id=tokenizer.eos_token_id,
+                repetition_penalty=1.0,
+                repetition_window=64,
+            )[0, len(prompt_ids):].tolist()
         eos_reached = bool(generated and generated[-1] == tokenizer.eos_token_id)
         visible_ids = [token for token in generated if token != tokenizer.eos_token_id]
         answer = tokenizer.decode(visible_ids).strip()
@@ -200,6 +200,8 @@ def evaluate(model, tokenizer, max_new_tokens: int) -> list[dict]:
 
 
 def main() -> int:
+    import torch
+
     parser = argparse.ArgumentParser()
     parser.add_argument("--base-dir", required=True, type=Path)
     parser.add_argument("--chat-dir", required=True, type=Path)
