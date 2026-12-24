@@ -116,3 +116,55 @@ O gate atual em treinar_conversas.py exige, antes da criação do otimizador, no
 A preparação OASST atual também não alcança, sozinha, o mínimo de 500 conversas de treino, mesmo antes de reservar validação/teste. Pares de preferência não devem ser contados como conversas SFT. A prioridade, portanto, é concluir as revisões independentes e ampliar dados humanos PT-BR autorizados com diversidade real de autoria e privacidade revisada. **Nenhum SFT novo deve começar** até os direitos, a diversidade, a escala e o preflight estrito passarem.
 
 Essa auditoria é diagnóstica. Não altera pesos, não cria holdouts, não libera o pacote OASST e não aprova a BACH neuralmente.
+
+
+## Adendo — paridade BPE, orçamento de contexto e reavaliação (24/12/2026)
+
+### Correções técnicas verificadas
+
+- A comparação Python/JavaScript do Byte-BPE v2 ganhou vetores de regressão para UTF-8, acentos, emojis, EOS e fronteiras entre segmentos. O teste real com Node.js passou no workflow do núcleo generativo (run `51625703748`, commit `a3c098cbf6c7cf2f2dc98dacb23b45fa3f2c6475`).
+- O avaliador direto de 23 tarefas (`scripts/avaliar_generalizacao_neural.py`) e o diagnóstico de 20 tarefas (`scripts/diagnosticar_transformer_independente.py`) agora usam as mesmas funções de orçamento/corte que o runtime ONNX: `plan_context_budget()` e `truncate_prompt_ids()`, do treinamento conversacional.
+- Os prompts são tokenizados nas mesmas fronteiras do SFT. O histórico assistant recebe EOS; o orçamento reserva tokens para a resposta e o corte, quando necessário, preserva cabeça e cauda.
+- Três testes novos cobrem prompt curto, prompt acima do contexto, corte head-tail e histórico multi-turno com EOS. O workflow independente de 20 tarefas executou esses testes antes de gerar o relatório.
+
+### Reavaliação independente após o alinhamento
+
+**20 tarefas inéditas, comparação da base preservada com o candidato SFT rejeitado** (workflow run `51625778226`, commit `69bcec1eacb0ac0d8a757f1a1be7f87cac9a860b`):
+
+| Métrica | Base | Candidato SFT |
+|---|---:|---:|
+| Respostas não vazias | 20/20 | 20/20 |
+| Heurística superficial de variedade | 20/20 | 20/20 |
+| EOS alcançado | 0/20 | 0/20 |
+| Marcadores lexicais | 0/57 | 1/57 |
+| Prompts truncados | 0/20 | 0/20 |
+
+A heurística de variedade superficial não mede coerência, correção ou cumprimento de instruções. Os marcadores são sinais lexicais fracos, não uma avaliação semântica. O diagnóstico não aprovou o candidato.
+
+**23 tarefas neurais diretas**, executadas novamente no workflow principal (run `51625848971`, commit `1676b1ba871caac2c35cf7a15e6d414a547aa59d`):
+
+- Camada determinística: 23/23.
+- Transformer base: 0/23; EOS 0/23.
+- Candidato SFT: 0/23; EOS 2/23 (8,70%).
+- Conteúdo correto no candidato: 0/23.
+- Pesos do SFT diferentes em 53/53 tensores e 2.608.511 valores; mudança sem ganho mensurável nas tarefas.
+- Prompts truncados: 0/23; a entrada completa coube no contexto nas 23 tarefas.
+- Candidato não publicado; quality gate e revisão humana permanecem falsos.
+
+Os textos gerados continuam sem sentido semântico em exemplos de compreensão, matemática, português, lógica e instruções. Como os dois conjuntos foram executados sem truncamento, a perda de contexto não explica o fracasso observado. A correção BPE evita divergência de representação; o orçamento evita que a entrada consuma o espaço reservado à saída. Nenhuma das duas correções cria capacidade linguística ou conhecimento que não foram aprendidos pelos pesos.
+
+### Estado de CI e segurança
+
+No commit `1676b1ba871caac2c35cf7a15e6d414a547aa59d`, os workflows `Validar BACH AI` (run `51625848971`) e `pages build and deployment` (run `51625847432`) terminaram com sucesso. A aprovação da CI confirma os testes de código, não a aprovação neural.
+
+- `training_started=false`
+- `sft_started=false`
+- `weights_modified=false` durante esta auditoria
+- `checkpoint_approved=false`
+- `publication_approved=false`
+- Os 31 casos congelados permaneceram fora dos diagnósticos e não foram alterados.
+
+### Próxima causa a resolver
+
+A evidência atual aponta para insuficiência de dados e generalização: o pré-treino autorizado está muito abaixo do piso de escala do projeto e concentrado em poucos autores; o candidato SFT histórico está abaixo dos mínimos atuais de conversas e tokens-alvo, e sua loss de validação começou a piorar após a primeira época. O pacote OASST continua bloqueado por revisão independente de direitos/escopo e por poucos componentes de autoria. A correção não é repetir treino, aumentar EOS ou afrouxar os gates. A próxima etapa é completar revisões humanas por hash, ampliar fontes e diálogos humanos efetivamente autorizados e diversificados, reexecutar o preflight e só considerar SFT depois de todos os mínimos passarem.
+
