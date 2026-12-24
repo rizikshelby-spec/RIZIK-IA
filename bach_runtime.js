@@ -162,6 +162,15 @@ function planContextBudget(promptTokenCount,contextSize,requestedNewTokens,useKv
   omittedPromptTokens:Math.max(0,promptTokens-promptBudget)};
 }
 
+export function truncatePromptIds(promptIds,promptBudget){
+ const ids=Array.from(promptIds||[]);
+ const budget=Math.max(1,Math.floor(Number(promptBudget)||1));
+ if(ids.length<=budget)return ids;
+ const headCount=Math.min(budget,Math.max(1,Math.floor(budget*0.35)));
+ const tailCount=budget-headCount;
+ return tailCount>0?ids.slice(0,headCount).concat(ids.slice(-tailCount)):ids.slice(0,headCount);
+}
+
 export function encodePromptSegments(prompt,segments,tokenizer){
   const raw=String(prompt??"");
   if(!tokenizer||typeof tokenizer.encode!=="function")throw new Error("Tokenizer inválido para codificar o prompt.");
@@ -194,14 +203,7 @@ async function generate(prompt,options={}){
   const contextPlan=planContextBudget(promptTokenCount,context,requested,kv);
   const maxNew=contextPlan.maxNewTokens;
   const promptBudget=contextPlan.promptBudget;
-  let ids;
-  if(promptIds.length>promptBudget){
-    const headCount=Math.max(1,Math.floor(promptBudget*0.35));
-    const tailCount=Math.max(1,promptBudget-headCount);
-    ids=promptIds.slice(0,headCount).concat(promptIds.slice(-tailCount));
-  }else{
-    ids=promptIds.slice(-promptBudget);
-  }
+  const ids=truncatePromptIds(promptIds,promptBudget);
   if(!ids.length)ids=[0];
   const promptTokensUsed=ids.length;
   const promptTruncated=promptTokenCount>promptTokensUsed;
