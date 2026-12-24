@@ -752,7 +752,7 @@ def main():
       "source_manifest_sha256":training_provenance.get("source_manifest_sha256"),
       "neural_update":neural_update
     }
-    (out/"integrity.json").write_text(json.dumps(integrity,ensure_ascii=False,indent=2)+"\\n",encoding="utf-8")
+    (out/"integrity.json").write_text(json.dumps(integrity,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     print(json.dumps({
       "train_conversations":meta["train_conversations"],
       "validation_conversations":meta["validation_conversations"],
