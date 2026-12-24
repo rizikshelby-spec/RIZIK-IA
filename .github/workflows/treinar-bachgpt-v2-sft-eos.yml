@@ -1,11 +1,12 @@
 name: Experimento SFT BACHGPT v2 — comparação pareada EOS
 
 on:
-  workflow_run:
-    workflows: ["BACHGPT — pré-treino Gutenberg pt-BR (candidato isolado)"]
-    types: [completed]
   workflow_dispatch:
     inputs:
+      approval_phrase:
+        description: "Digite exatamente AUTORIZO SFT COM DADOS HUMANOS E DIREITOS APROVADOS"
+        required: true
+        type: string
       eos_loss_weight:
         description: "Peso do token EOS (1.0 a 10.0)"
         required: true
@@ -18,11 +19,7 @@ on:
       oasst_run_id:
         description: "Execução que contém o pacote OASST PT-BR já revisado"
         required: true
-        default: "50837345500"
         type: string
-  push:
-    paths:
-      - "scripts/trigger-sft-eos-experiment.txt"
 
 permissions:
   actions: read
@@ -34,12 +31,31 @@ concurrency:
 
 jobs:
   sft-eos-experiment:
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') || github.event_name == 'push'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
       - name: Baixar repositório
         uses: actions/checkout@v4
+
+      - name: Exigir autorização humana e validar execuções oficiais de pré-treino e OASST
+        env:
+          APPROVAL_PHRASE: ${{ inputs.approval_phrase }}
+          BASE_RUN_ID: ${{ inputs.base_run_id }}
+          OASST_RUN_ID: ${{ inputs.oasst_run_id }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$APPROVAL_PHRASE" = "AUTORIZO SFT COM DADOS HUMANOS E DIREITOS APROVADOS"
+          [[ "$BASE_RUN_ID" =~ ^[0-9]+$ ]]
+          [[ "$OASST_RUN_ID" =~ ^[0-9]+$ ]]
+          base_json="$(gh run view "$BASE_RUN_ID" --repo "$GITHUB_REPOSITORY" --json workflowName,status,conclusion,event,headBranch)"
+          echo "$base_json"
+          echo "$base_json" | jq -e '.workflowName == "BACHGPT — pré-treino Gutenberg pt-BR (candidato isolado)" and .status == "completed" and .conclusion == "success" and .event == "workflow_dispatch" and .headBranch == "main"' >/dev/null
+          oasst_json="$(gh run view "$OASST_RUN_ID" --repo "$GITHUB_REPOSITORY" --json workflowName,status,conclusion,event,headBranch)"
+          echo "$oasst_json"
+          echo "$oasst_json" | jq -e '.workflowName == "Importar conversas humanas OpenAssistant PT-BR (OASST1 + OASST2)" and .status == "completed" and .conclusion == "success" and .event == "workflow_dispatch" and .headBranch == "main"' >/dev/null
 
       - name: Configurar Python
         uses: actions/setup-python@v5
@@ -61,7 +77,7 @@ jobs:
         with:
           name: bachgpt-v2-gutenberg-base-candidate
           repository: ${{ github.repository }}
-          run-id: ${{ inputs.base_run_id || github.event.workflow_run.id || '50875349309' }}
+          run-id: ${{ inputs.base_run_id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: artifacts/v2-preserved
 
@@ -72,13 +88,26 @@ jobs:
           test -s artifacts/v2-preserved/bach-chat/benchmark.json
           test -s artifacts/v2-preserved/bach-core/fontes.json
           test -s artifacts/v2-preserved/bach-core/preflight-strict-pretraining.json
+          test -s artifacts/v2-preserved/bach-core/preflight-source-rights.json
+          test -s artifacts/v2-preserved/bach-core/preflight-token-budget.json
           test -s artifacts/v2-preserved/bach-core/preparation-report.json
           test -s artifacts/v2-preserved/bach-core/NOTICE-GUTENBERG.txt
           python - <<'PY'
-          import json
+          import hashlib,json
           from pathlib import Path
           root=Path("artifacts/v2-preserved")
           meta=json.loads((root/"bach-core/manifest.json").read_text(encoding="utf-8"))
+          source_rights=json.loads((root/"bach-core/preflight-source-rights.json").read_text(encoding="utf-8"))
+          strict=json.loads((root/"bach-core/preflight-strict-pretraining.json").read_text(encoding="utf-8"))
+          budget_path=root/"bach-core/preflight-token-budget.json"
+          budget_sha=hashlib.sha256(budget_path.read_bytes()).hexdigest()
+          source_manifest_sha=hashlib.sha256((root/"bach-core/fontes.json").read_bytes()).hexdigest()
+          assert source_rights["status"]=="passed" and source_rights["manifest_sha256"]==source_manifest_sha
+          assert strict["status"]=="passed" and strict["manifest_sha256"]==source_manifest_sha
+          assert strict["token_budget_sha256"]==budget_sha
+          assert meta["source_rights_preflight_sha256"]==hashlib.sha256((root/"bach-core/preflight-source-rights.json").read_bytes()).hexdigest()
+          assert meta["strict_preflight_sha256"]==hashlib.sha256((root/"bach-core/preflight-strict-pretraining.json").read_bytes()).hexdigest()
+          assert meta["token_budget_sha256"]==budget_sha
           assert meta["trained_from_scratch"] is True
           assert meta["architecture"]=="BACHGPT-byte-bpe-decoder-v2"
           assert meta["tokenizer_type"]=="byte-bpe-v2"
@@ -96,7 +125,7 @@ jobs:
         with:
           name: bach-openassistant-ptbr-candidate
           repository: ${{ github.repository }}
-          run-id: ${{ inputs.oasst_run_id || '50837345500' }}
+          run-id: ${{ inputs.oasst_run_id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: corpus_conversas/candidatos/openassistant_ptbr
 
