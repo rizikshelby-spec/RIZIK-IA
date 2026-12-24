@@ -34,6 +34,7 @@ on:
       - "bach_runtime.js"
       - "llm.js"
       - "bach_worker.js"
+      - "solucionador_tarefas.js"
       - "artifacts/bach-core/**"
       - "bach_autoria_respostas.js"
       - "bach_percepcao.js"
