@@ -687,11 +687,11 @@ def fingerprint_state_dict(state_dict):
             raise TypeError(f"Estado neural contém valor não tensor: {name}.")
         tensor = value.detach().cpu().contiguous()
         digest.update(name.encode("utf-8"))
-        digest.update(b"\\0")
+        digest.update(bytes([0]))
         digest.update(str(tensor.dtype).encode("ascii"))
-        digest.update(b"\\0")
+        digest.update(bytes([0]))
         digest.update(json.dumps(list(tensor.shape), separators=(",", ":")).encode("ascii"))
-        digest.update(b"\\0")
+        digest.update(bytes([0]))
         digest.update(tensor.numpy().tobytes(order="C"))
     return digest.hexdigest()
 
@@ -982,7 +982,7 @@ def main():
       "source_manifest_sha256":training_provenance.get("source_manifest_sha256"),
       "neural_update":neural_update
     }
-    (out/"integrity.json").write_text(json.dumps(integrity,ensure_ascii=False,indent=2)+"\\n",encoding="utf-8")
+    (out/"integrity.json").write_text(json.dumps(integrity,ensure_ascii=False,indent=2)+chr(10),encoding="utf-8")
     print(json.dumps({
       "train_conversations":meta["train_conversations"],
       "validation_conversations":meta["validation_conversations"],
