@@ -85,10 +85,24 @@ jobs:
       - name: Avaliar checkpoint-base antes de qualquer SFT
         run: |
           test -s base-model/bach-core/preflight-strict-pretraining.json
+          test -s base-model/bach-core/preflight-source-rights.json
+          test -s base-model/bach-core/preflight-token-budget.json
           python - <<'PY'
-          import json
+          import hashlib,json
           from pathlib import Path
           preflight=json.loads(Path("base-model/bach-core/preflight-strict-pretraining.json").read_text(encoding="utf-8"))
+          source_rights=json.loads(Path("base-model/bach-core/preflight-source-rights.json").read_text(encoding="utf-8"))
+          budget_path=Path("base-model/bach-core/preflight-token-budget.json")
+          budget_sha=hashlib.sha256(budget_path.read_bytes()).hexdigest()
+          source_manifest_sha=hashlib.sha256(Path("base-model/bach-core/fontes.json").read_bytes()).hexdigest()
+          assert source_rights["status"]=="passed"
+          assert source_rights["manifest_sha256"]==source_manifest_sha
+          assert preflight["status"]=="passed"
+          assert preflight["manifest_sha256"]==source_manifest_sha
+          assert preflight["token_budget_sha256"]==budget_sha
+          assert manifest["source_rights_preflight_sha256"]==hashlib.sha256(Path("base-model/bach-core/preflight-source-rights.json").read_bytes()).hexdigest()
+          assert manifest["strict_preflight_sha256"]==hashlib.sha256(Path("base-model/bach-core/preflight-strict-pretraining.json").read_bytes()).hexdigest()
+          assert manifest["token_budget_sha256"]==budget_sha
           assert preflight.get("status") == "passed", "Preflight estrito não aprovado; SFT bloqueado."
           manifest=json.loads(Path("base-model/bach-core/manifest.json").read_text(encoding="utf-8"))
           assert manifest.get("trained_from_scratch") is True, "O checkpoint selecionado não é o modelo-base próprio."
