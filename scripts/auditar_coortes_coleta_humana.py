@@ -11,6 +11,7 @@ import argparse
 import hashlib
 import json
 import sys
+import unicodedata
 from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
@@ -53,6 +54,11 @@ def _read_jsonl(path: str | Path, label: str) -> list[dict[str, Any]]:
 def _canonical_messages_hash(messages: list[dict[str, Any]]) -> str:
     payload = json.dumps(messages, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     return hashlib.sha256(payload).hexdigest()
+
+
+def _normalize_message_for_duplicate_check(value: str) -> str:
+    normalized = unicodedata.normalize("NFKC", value).casefold()
+    return " ".join(normalized.split())
 
 
 def _validate_messages(messages: Any) -> str | None:
@@ -183,6 +189,7 @@ def audit_collection(
     approved_consents = 0
 
     category_set = set(plan.get("categories", []))
+    seen_message_text: dict[tuple[str, str], tuple[str, str]] = {}
     for row in conversations:
         conversation_id = str(row.get("conversation_id", "")).strip()
         cohort_id = str(row.get("cohort_id", "")).strip()
@@ -195,11 +202,26 @@ def audit_collection(
             continue
         cohort = cohort_by_id[cohort_id]
         conversation_counts_by_cohort[cohort_id] += 1
+        outer_split = cohort.get("outer_split")
 
         message_error = _validate_messages(row.get("messages"))
         if message_error:
             blockers.append(f"{conversation_id}: {message_error}")
             continue
+
+        for message in row["messages"]:
+            role = message["role"]
+            normalized = _normalize_message_for_duplicate_check(message["content"])
+            if not normalized:
+                continue
+            key = (role, normalized)
+            previous = seen_message_text.setdefault(key, (outer_split, conversation_id))
+            if previous[0] != outer_split:
+                blockers.append(
+                    f"{conversation_id}: mensagem {role} normalizada duplicada entre "
+                    f"splits ({previous[1]} em {previous[0]} e {conversation_id} em {outer_split}); "
+                    "quarentena e revisão humana obrigatórias."
+                )
 
         category = str(row.get("category", "")).strip()
         if category not in category_set:
