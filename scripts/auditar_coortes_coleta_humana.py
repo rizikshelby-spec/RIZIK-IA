@@ -110,12 +110,13 @@ def _structural_signature(row: dict[str, Any]) -> tuple[Any, ...] | None:
         return None
     shape = []
     for message in messages:
-        normalized = _normalize_message_for_duplicate_check(message["content"])
+        raw_content = message["content"]
+        normalized = _normalize_message_for_duplicate_check(raw_content)
         tokens = normalized.split()
         shape.append((
             message["role"],
             min(len(tokens) // 10, 20),
-            min(normalized.count("\\n") + 1, 10),
+            min(raw_content.count("\\n") + 1, 10),
             "?" in normalized,
             any(mark in normalized for mark in ("def ", "function ", "const ", "SELECT ")),
             any(mark in normalized for mark in ("- ", "* ", "1. ", "• ")),
