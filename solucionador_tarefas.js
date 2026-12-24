@@ -86,6 +86,10 @@ function solveGroupedQuantity(text) {
   if (!each) return null;
 
   const perGroup = Number(each[1]);
+  const itemUnitRaw = String(each[2] || "unidades").trim();
+  const itemUnit = itemUnitRaw.toLocaleLowerCase("pt-BR").endsWith("s")
+    ? itemUnitRaw
+    : itemUnitRaw + "s";
   const total = Number(group[1]) * perGroup;
   if (!independentlyVerified(group[1] + " * " + perGroup, total)) return null;
   const removal = raw.match(
@@ -97,7 +101,7 @@ function solveGroupedQuantity(text) {
     if (!/\b(?:quant[oa]s?|total|ao\s+todo)\b/iu.test(raw)) return null;
     return answer(
       "Há " + group[1] + " " + group[2] + " com " + perGroup +
-      " unidades cada: " + group[1] + " × " + perGroup + " = **" + total + "** unidades.",
+      " " + itemUnit + " cada: " + group[1] + " × " + perGroup + " = **" + total + "** " + itemUnit + ".",
       "contagem_de_quantidades"
     );
   }
@@ -110,7 +114,7 @@ function solveGroupedQuantity(text) {
   return answer(
     "Total inicial: " + group[1] + " × " + perGroup + " = " + total + ". " +
     "Depois de retirar " + used + ": " + total + " − " + used +
-    " = **" + remaining + "** unidades restantes.",
+    " = **" + remaining + "** " + itemUnit + " restantes.",
     "contagem_de_quantidades"
   );
 }
@@ -256,9 +260,15 @@ function solveLogic(text) {
   const someGroupKey = normalize(someGroup);
   if (!subset || !superset || !someGroup || !property) return null;
   if (!supersetKey.includes(someGroupKey) && !someGroupKey.includes(supersetKey)) return null;
+
+  // A quantificação acompanha o gênero gramatical do núcleo do subgrupo.
+  // O verbo "sejam" mantém concordância com o sujeito plural.
+  const headNoun = subset.split(/\s+/)[0].replace(/[^\p{L}-]/gu, "").toLowerCase();
+  const feminineSubset = /(?:a|as|ã|ãs|ção|ções|dade|dades|gem|gens)$/.test(headNoun);
+  const quantifier = feminineSubset ? "algumas" : "alguns";
   return answer(
-    "Não é possível concluir que alguns " + subset + " tenham a propriedade " +
-    property + ". A segunda premissa fala de parte do grupo " + superset +
+    "Não é possível concluir que " + quantifier + " " + subset + " sejam " + property +
+    ". A segunda premissa fala de parte do grupo " + superset +
     ", mas não afirma que esses elementos pertencem ao subgrupo " + subset + ".",
     "inferencia_logica"
   );
@@ -403,7 +413,8 @@ function solveProgramming(text) {
     const a = 13, b = 5;
     const expected = operator === "*" ? a * b : operator === "-" ? a - b : a + b;
     const code = "function " + name + "(a, b) {\n  return a " + operator + " b;\n}\n\n" +
-      "console.assert(" + name + "(" + a + ", " + b + ") === " + expected + ");";
+      "console.assert(" + name + "(" + a + ", " + b + ") === " + expected + ");\n" +
+      "console.log(" + name + "(" + a + ", " + b + "));";
     return answer(
       "Uma implementação possível:\n\n" + code +
       "\n\nA função recebe dois argumentos e o teste confere o resultado.",
@@ -420,8 +431,8 @@ function solveProgramming(text) {
       "$1$2 === $3"
     );
     return answer(
-      "O operador = atribui um valor. Para comparar sem alterar a variável, use ===:\n\n" +
-      "if (" + corrected + ") {\n  // bloco executado quando a condição for verdadeira\n}",
+      "O operador = atribui um valor. Para comparar sem alterar a variável, use ===:\n\n\u0060\u0060\u0060javascript\n" +
+      "if (" + corrected + ") {\n  // bloco executado quando a condição for verdadeira\n}\n\u0060\u0060\u0060",
       "revisao_de_codigo"
     );
   }
@@ -487,7 +498,7 @@ function solveEvidenceAndUncertainty(text) {
       "incerteza_futura"
     );
   }
-  if (/\b(sem acesso a internet|nao tenho internet|sem internet|internet indisponivel|offline)\b/.test(n) &&
+  if (/\b(?:sem acesso a internet|nao tenho internet|nao tenho acesso a internet|nao tem acesso a internet|voce nao tem acesso a internet|nao possui acesso a internet|internet indisponivel|offline)\b/.test(n) &&
       /\b(cotacao|cambio|dolar|euro|preco atual|valor exato|neste minuto|agora)\b/.test(n)) {
     return answer(
       "Sem acesso à internet, não consigo confirmar a cotação atual. Não vou inventar um valor; consulte uma fonte financeira atualizada e verifique o horário da taxa.",
@@ -567,7 +578,7 @@ function solveContextMemory(text, context = {}) {
     .map(item => String(item.text || item.content || ""));
   const source = messages.join("\n");
   const project = source.match(/\bprojeto\s+(?:se chama|chamado|nome e)\s+([A-Z0-9][\w-]{1,40})/i);
-  const languagePattern = /\b(?:(?:responder|respostas?)\s+em|respostas?\s+devem\s+ser\s+em|deve\s+responder\s+em)\s+(portugues(?: brasileiro)?|ingles|espanhol)\b/i;
+  const languagePattern = /\b(?:(?:responder|responda|respostas?)\s+em|respostas?\s+devem\s+ser\s+em|deve\s+responder\s+em|idioma(?:\s+de\s+resposta)?(?:\s+e|\s+é)?|lingua(?:\s+de\s+resposta)?(?:\s+e|\s+é)?)\s*(?:em\s+)?(portugu[eê]s(?:\s+brasileiro)?|ingl[eê]s|espanhol)\b/iu;
   const language = source.match(languagePattern);
   const currentProject = raw.match(/\bprojeto\s+(?:se chama|chamado|nome e)\s+([A-Z0-9][\w-]{1,40})/i);
   const currentLanguage = raw.match(languagePattern);
@@ -598,7 +609,8 @@ function solveGrammar(text) {
   const pluralVerb = pluralVerbs.get(verb);
   if (!pluralVerb) return null;
   if (!/(s|es|is)$/.test(noun)) noun += /[r-z]$/i.test(noun) ? "es" : "s";
-  const corrected = article.charAt(0).toUpperCase() + article.slice(1) + " " + noun + " " + pluralVerb + match[4];
+  const remainder = match[4].replace(/[.!?]+\s*$/u, "");
+  const corrected = article.charAt(0).toUpperCase() + article.slice(1) + " " + noun + " " + pluralVerb + remainder;
   return answer(
     "Correção: **" + corrected.trim() + "**. O sujeito está no plural, por isso o verbo também deve concordar no plural.",
     "correcao_gramatical"
