@@ -70,8 +70,10 @@ class SFTReadinessRegressionTests(unittest.TestCase):
     def test_validation_restores_training_mode_when_evaluation_raises(self):
         model = Mock()
         model.training = True
-        with patch("treinar_conversas.batch_examples", return_value=("x", "y", "mask")), \\
-             patch("treinar_conversas.masked_loss_components", side_effect=RuntimeError("falha simulada")):
+        with (
+            patch("treinar_conversas.batch_examples", return_value=("x", "y", "mask")),
+            patch("treinar_conversas.masked_loss_components", side_effect=RuntimeError("falha simulada")),
+        ):
             with self.assertRaisesRegex(RuntimeError, "falha simulada"):
                 evaluate_masked_loss(
                     model, [object()], 1, "cpu", eos_token_id=2047, eos_loss_weight=4.5
