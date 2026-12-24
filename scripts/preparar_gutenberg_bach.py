@@ -28,6 +28,7 @@ MAX_DOWNLOAD_ATTEMPTS = 5
 TRANSIENT_HTTP_STATUS = {408, 425, 429, 500, 502, 503, 504}
 USER_AGENT = "BACHGPT-approved-public-domain-corpus/1.0"
 BACH_LICENSE_MARKER = "Public-Domain-Reviewed-Brazil"
+PREPARATION_STATUS = "CANDIDATE_PREPARED_PENDING_STRICT_PREFLIGHT"
 
 
 def sha256_bytes(payload: bytes) -> str:
@@ -272,6 +273,9 @@ def build_source_record(work: dict, registry_record: dict[str, str], approval_ev
         "license_evidence_url": registry_record["license_evidence_url"],
         "attribution_obligations": registry_record["attribution_obligations"],
         "review_status": "three_independent_item_level_reviews_approved",
+        "independent_review_verification": "validated_by_preparer_against_exact_text_sha256",
+        "training_authorized_by_preparer": False,
+        "strict_preflight_required": True,
         "content_review": _review_record(
             registry_record,
             "content",
@@ -373,8 +377,12 @@ def prepare_corpus(
             "source_manifest_sha256": sha256_bytes(manifest_path.read_bytes()),
             "rights_registry_sha256": sha256_bytes(registry_path.read_bytes()),
             "authorization_evidence": approval_evidence,
-            "rights_scope": "Brazilian public-domain source texts; training, commercial use and checkpoint distribution are approved in the item-level registry.",
-            "review_limitation": "Three independent item-level reviews are required and recorded per exact cleaned-text SHA-256; this workflow does not itself provide a legal opinion.",
+            "rights_scope": "Brazilian public-domain source texts with three independent item-level reviews checked against exact cleaned-text SHA-256; strict corpus scale, authorship diversity and holdout preflight remain required.",
+            "review_limitation": "This workflow validates item-level rights evidence but does not authorize pretraining or SFT. The exact-manifest strict preflight must pass before any tokenizer training or optimizer step.",
+            "independent_review_verification": "validated_by_preparer_against_exact_text_sha256",
+            "training_authorized_by_preparer": False,
+            "sft_authorized_by_preparer": False,
+            "strict_preflight_required": True,
             "sources": sources,
             "documents": documents,
         }
@@ -383,7 +391,12 @@ def prepare_corpus(
             encoding="utf-8",
         )
         report = {
-            "status": "AUTHORIZED_CORPUS_PREPARED",
+            "status": PREPARATION_STATUS,
+            "preparation_complete": True,
+            "independent_review_verification": "validated_by_preparer_against_exact_text_sha256",
+            "training_authorized_by_preparer": False,
+            "sft_authorized_by_preparer": False,
+            "strict_preflight_required": True,
             "authorization_evidence": approval_evidence,
             "source_commit": source_commit,
             "work_count": len(documents),
