@@ -211,14 +211,17 @@ function solveLogic(text) {
   if (!/\b(concluir|conclus[aã]o|podemos|inferir|resulta|implica)\b/i.test(raw)) return null;
 
   if (all.length >= 2) {
-    const first = all[0].slice(1).map(normalize);
-    const second = all[1].slice(1).map(normalize);
-    const subset = first[0].trim();
-    const middle = first[1].trim();
-    const secondSubject = second[0].trim();
-    const conclusion = second[1].trim();
+    // Preserve acentos do texto original; normalize apenas para comparar os termos.
+    const first = all[0].slice(1).map(value => value.trim().toLocaleLowerCase("pt-BR"));
+    const second = all[1].slice(1).map(value => value.trim().toLocaleLowerCase("pt-BR"));
+    const subset = first[0];
+    const middle = first[1];
+    const secondSubject = second[0];
+    const conclusion = second[1];
+    const middleKey = normalize(middle);
+    const secondSubjectKey = normalize(secondSubject);
     if (subset && middle && secondSubject && conclusion &&
-        (middle === secondSubject || middle.includes(secondSubject) || secondSubject.includes(middle))) {
+        (middleKey === secondSubjectKey || middleKey.includes(secondSubjectKey) || secondSubjectKey.includes(middleKey))) {
       return answer(
         "Pelas duas premissas universais, todos os " + subset + " pertencem ao grupo " +
         middle + ", e todos os " + middle + " pertencem ao grupo " + conclusion +
@@ -229,14 +232,16 @@ function solveLogic(text) {
     }
   }
 
-  const first = raw.match(/\bTodos?\s+(?:os|as)\s+([\p{L}\s-]+?)\s+s[aã]o\s+([\p{L}\s-]+?)[.!?]/iu);
+  const first = raw.match(/\\bTodos?\\s+(?:os|as)\\s+([\\p{L}\\s-]+?)\\s+s[aã]o\\s+([\\p{L}\\s-]+?)[.!?]/iu);
   if (!first || !some) return null;
-  const subset = normalize(first[1]).trim();
-  const superset = normalize(first[2]).trim();
-  const someGroup = normalize(some[1]).trim();
-  const property = normalize(some[2]).trim();
+  const subset = first[1].trim().toLocaleLowerCase("pt-BR");
+  const superset = first[2].trim().toLocaleLowerCase("pt-BR");
+  const someGroup = some[1].trim().toLocaleLowerCase("pt-BR");
+  const property = some[2].trim().toLocaleLowerCase("pt-BR");
+  const supersetKey = normalize(superset);
+  const someGroupKey = normalize(someGroup);
   if (!subset || !superset || !someGroup || !property) return null;
-  if (!superset.includes(someGroup) && !someGroup.includes(superset)) return null;
+  if (!supersetKey.includes(someGroupKey) && !someGroupKey.includes(supersetKey)) return null;
   return answer(
     "Não é possível concluir que alguns " + subset + " tenham a propriedade " +
     property + ". A segunda premissa fala de parte do grupo " + superset +
