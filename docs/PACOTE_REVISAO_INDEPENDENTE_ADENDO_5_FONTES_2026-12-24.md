@@ -29,7 +29,7 @@ A fila de revisão passa a ter 44 alvos documentais: 23 fontes do corpus atual, 
 
 ## Estado e bloqueios
 
-Os cinco textos limpos foram gerados apenas em diretório temporário e não foram commitados nem enviados ao artefato; o suplemento local contém somente filas e relatórios de hashes/métricas, nunca os livros. Todas as permissões de treinamento, uso comercial e distribuição de checkpoint permanecem `false`; os itens não têm split, não foram importados para corpus/RAG/embeddings e não alteraram qualquer checkpoint.
+Os cinco textos limpos foram gerados no runner em quarentena. O workflow de importação [51682941800](https://github.com/rizikshelby-spec/RIZIK-IA/actions/runs/51682941800) preservou um artefato temporário de candidatos para revisão; dele foram extraídos somente estes cinco arquivos exatos para o suplemento local. Os textos não foram commitados no repositório, importados ao corpus ativo, incorporados ao RAG/embeddings ou usados em treinamento. Todas as permissões de treinamento, uso comercial e distribuição de checkpoint permanecem `false`; os itens não têm split, não foram importados para corpus/RAG/embeddings e não alteraram qualquer checkpoint.
 
 O teste de sobreposição de sequências de sete palavras encontrou zero sinal de duplicação pelos limiares heurísticos configurados. Isso não substitui comparação editorial/manual. *Contos Paraenses*, *Contos do Norte* e *Entre as Nymphéas* permanecem uma só família de autoria para qualquer cálculo de diversidade ou split.
 
@@ -41,7 +41,10 @@ O teste de sobreposição de sequências de sete palavras encontrou zero sinal d
 Foi gerado um arquivo suplementar independente para facilitar o trabalho dos revisores:
 
 - Nome local: `bach-review-supplement-5-gutenberg-2026-12-24.zip`
-- SHA-256 e tamanho: serão registrados após a regeneração do suplemento com a vinculação aos hashes de texto limpo.
+- SHA-256: `3f92411f20c4e4155062c0ff1719da084b662271f3592124adb295e68025398b`
+- Tamanho: 240.645 bytes
+- Conteúdo: 5 textos limpos oficiais, 15 slots de revisão vazios, relatório de hashes limpos, comparação de sobreposição, README e SHA256SUMS internos.
+- Verificação local: os cinco textos internos reproduzem exatamente seus `clean_text_sha256`; a fila contém 15 linhas e todos os campos de revisor/decisão/data/evidência/hash revisado permanecem vazios.
 - Não contém o ZIP histórico de 39 registros nem os textos integrais das cinco obras.
 
 Este arquivo é apenas um suplemento prático de revisão. O ZIP original de 39 registros mantém seu hash original e não foi reconstruído/substituído. O suplemento não constitui revisão humana nem aprovação de uso.
