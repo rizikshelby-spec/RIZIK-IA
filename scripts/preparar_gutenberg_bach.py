@@ -289,9 +289,8 @@ def build_source_record(work: dict, registry_record: dict[str, str], approval_ev
         ),
         "rights_registry_record": dict(registry_record),
         "review_scope_note": (
-            "Os pareceres independentes permanecem pendentes enquanto os campos do registro estiverem vazios. "
-            "Cada revisor deve informar o SHA-256 do texto que efetivamente analisou; o preparador nunca "
-            "preenche esse hash em nome do revisor."
+            "O preparador só emite este registro após validar três revisões independentes, por pessoas distintas, "
+            "com evidência e SHA-256 idêntico ao texto limpo. O preparador não cria nem preenche decisões humanas."
         ),
     }
 
