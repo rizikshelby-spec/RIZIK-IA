@@ -87,6 +87,7 @@ function solveGroupedQuantity(text) {
 
   const perGroup = Number(each[1]);
   const total = Number(group[1]) * perGroup;
+  if (!independentlyVerified(group[1] + " * " + perGroup, total)) return null;
   const removal = raw.match(
     /\b(?:bebo|bebi|usei|retirei|consumi|gastei|vendi|perdi|doei|foram\s+usadas?)\s+(\d+)\b/iu
   );
@@ -103,7 +104,8 @@ function solveGroupedQuantity(text) {
 
   const used = Number(removal[1]);
   const remaining = total - used;
-  if (!Number.isSafeInteger(remaining) || remaining < 0) return null;
+  if (!Number.isSafeInteger(remaining) || remaining < 0 ||
+      !independentlyVerified("(" + group[1] + " * " + perGroup + ") - " + used, remaining)) return null;
   if (!/\b(restam|restar|sobram|sobrar|quant[oa]s?)\b/iu.test(raw)) return null;
   return answer(
     "Total inicial: " + group[1] + " × " + perGroup + " = " + total + ". " +
