@@ -85,9 +85,9 @@ class PrepareBachGutenbergTests(unittest.TestCase):
         self.assertEqual(source["content_review"]["decision"], "")
         self.assertFalse(source["content_review"]["independent_from_project_owner"])
         self.assertFalse(source["content_review"]["privacy_reviewed"])
-        self.assertEqual(source["content_review"]["document_sha256"], work["clean_sha256"])
-        self.assertEqual(source["independent_rights_review"]["document_sha256"], work["clean_sha256"])
-        self.assertEqual(source["commercial_review"]["document_sha256"], work["clean_sha256"])
+        self.assertEqual(source["content_review"]["document_sha256"], "")
+        self.assertEqual(source["independent_rights_review"]["document_sha256"], "")
+        self.assertEqual(source["commercial_review"]["document_sha256"], "")
         self.assertFalse(source["commercial_review"]["checkpoint_distribution_permitted"])
 
     def test_expanded_batch_accepts_new_work_only_with_matching_review_record(self):
