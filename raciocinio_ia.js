@@ -5,6 +5,7 @@
 
 import { RizikBrain } from "./brain.js?v=79";
 import { GerenciadorDialogo } from "./gerenciador_dialogo.js?v=78";
+import { Intelligence } from "./intelligence.js";
 
 const norm = t => String(t || "").slice(0, 900).toLowerCase().normalize("NFD")
   .replace(/[\u0300-\u036f]/g, "")
@@ -457,12 +458,28 @@ function resolverCalculoDireto(raw){
   result=parseArithmetic(expression);
  }
  if(result===null)return null;
+
+ // Conferência independente: não publica um número se o parser secundário
+ // divergir, falhar ou produzir resultado não finito.
+ const verificationExpression=percent
+  ? "("+percent[1].replace(",",".")+"/100)*("+percent[2]+")"
+  : expression;
+ let independentResult;
+ try{
+  independentResult=Intelligence.calculate(verificationExpression);
+ }catch{
+  return null;
+ }
+ const tolerance=Math.max(1e-12,Math.max(Math.abs(result),Math.abs(independentResult))*1e-10);
+ if(!Number.isFinite(independentResult)||Math.abs(result-independentResult)>tolerance)return null;
+
  const formatted=new Intl.NumberFormat("pt-BR",{maximumFractionDigits:8}).format(Object.is(result,-0)?0:result);
  return {
-  texto:"🧮 **Cálculo verificado**\n\n"+expression+" = **"+formatted+"**",
+  texto:"🧮 **Cálculo verificado por dois motores**\n\n"+expression+" = **"+formatted+"**",
   origem:"🧮 cálculo determinístico",
   ultimoTema:"cálculo "+expression+" = "+formatted,
-  value:result
+  value:result,
+  verification:{status:"matched",engine:"Intelligence.calculate",value:independentResult,tolerance}
  };
 }
 

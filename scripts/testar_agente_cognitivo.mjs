@@ -19,6 +19,16 @@ const fullHow = AgenteCognitivo.plan("Como funciona a fotossíntese?", { history
 assert.equal(fullHow.referenceResolved,false,"pergunta completa com objeto novo não herda conversa anterior");
 assert.equal(AgenteCognitivo.resolveReference("Por quê?",history).resolved,true,"por quê isolado pode continuar a conversa");
 
+const percentageQuestion = AgenteCognitivo.plan("Quanto é 18% de 250?");
+assert.equal(percentageQuestion.execution.route, "deterministic",
+  "perguntas naturais de porcentagem devem chegar ao solucionador local");
+assert.equal(percentageQuestion.shouldResearch, false,
+  "uma porcentagem com dados fornecidos não deve acionar pesquisa externa");
+
+const decimalPercentage = AgenteCognitivo.plan("Quanto é 12,5% de 80?");
+assert.equal(decimalPercentage.execution.route, "deterministic");
+assert.equal(decimalPercentage.shouldResearch, false);
+
 const newQuestion = AgenteCognitivo.plan("Qual é a capital do Chile?", { history });
 assert.equal(newQuestion.referenceResolved, false, "pergunta factual nova não pode herdar o tópico anterior");
 assert.doesNotMatch(newQuestion.query, /honda|fazer|contexto recente/i, "pergunta nova não pode herdar o tópico anterior");
