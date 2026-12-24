@@ -119,10 +119,83 @@ assert.equal(
   "mensagens sem tarefa clara devem continuar no fluxo normal"
 );
 
+
+
+// Novos testes: restrições, ambiguidade, limites e variações de português.
+assert.equal(
+  SolucionadorTarefas.responder("Calcule 1/2 de 20 e responda apenas o número."),
+  null,
+  "uma restrição de formato não suportada deve voltar ao planejador geral"
+);
+
+assert.equal(
+  SolucionadorTarefas.responder("Calcule 1/2 de 20 e explique por que o resultado é esse."),
+  null,
+  "duas tarefas na mesma mensagem não devem ser reduzidas à primeira"
+);
+
+assert.equal(
+  SolucionadorTarefas.responder("Um item de R$ 100 recebeu desconto de 10% e aumento de 5%. Qual o valor?"),
+  null,
+  "percentuais e operações concorrentes são ambíguos"
+);
+
+assert.equal(
+  SolucionadorTarefas.responder("Crie uma função chamada combinar para somar e multiplicar dois números."),
+  null,
+  "não escolher arbitrariamente uma entre várias operações"
+);
+
+const animalGrammar = run("Corrija a concordância: 'Os animal corre no campo'.");
+assert.match(animalGrammar.texto, /Os animais correm no campo/);
+
+const papelGrammar = run("Corrija a concordância: 'Os papel está na mesa'.");
+assert.match(papelGrammar.texto, /Os papéis estão na mesa/);
+
+const metricKm = run("Converta 2 km para m.");
+assert.match(metricKm.texto, /2\.000 metros/);
+
+const metricCm = run("Converta 5 metros para centímetros.");
+assert.match(metricCm.texto, /500 centímetros/);
+
+assert.equal(
+  SolucionadorTarefas.responder("Calcule 9/0 de 81."),
+  null,
+  "fração com denominador zero deve ser recusada"
+);
+
+assert.equal(
+  SolucionadorTarefas.responder("Calcule 9/8 de 81."),
+  null,
+  "fração imprópria fora do escopo conservador deve ser recusada"
+);
+
+assert.equal(
+  SolucionadorTarefas.responder("Tenho 2 caixas. Cada caixa contém 4 peças. Usei 9 peças. Quantas restam?"),
+  null,
+  "quantidade removida maior que o total deve ser recusada"
+);
+
+const verbalHalf = run("Quanto é metade de 90?");
+assert.match(verbalHalf.texto, /\*\*45\*\*/);
+
+const decimalFraction = run("Calcule 1/4 de 10,5.");
+assert.match(decimalFraction.texto, /\*\*2,625\*\*/);
+
+const thousandDiscount = run("Um produto custa R$ 1.250,00 e recebeu desconto de 10%. Qual o preço final?");
+assert.match(thousandDiscount.texto, /R\$\s*125,00/);
+assert.match(thousandDiscount.texto, /R\$\s*1\.125,00/);
+
+const grammarFeminine = run("Corrija a concordância: 'As menina brinca no parque'.");
+assert.match(grammarFeminine.texto, /As meninas brincam no parque/);
+
+const grammarIrregular = run("Corrija a concordância: 'Os menino vai para casa'.");
+assert.match(grammarIrregular.texto, /Os meninos vão para casa/);
+
 console.log(JSON.stringify({
   status: "passed",
   suite: "solucionadores determinísticos generalizáveis",
-  cases: 19,
+  cases: 36,
   benchmark31: "não importado, não lido e não modificado",
   training: false,
   weights: "inalterados"
