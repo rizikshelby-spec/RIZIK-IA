@@ -580,13 +580,39 @@ function buildPromptSegments(prompt) {
  return segments;
 }
 
-function buildExperimentalPromptSegments(question, instructionHint="") {
+function buildExperimentalPromptSegments(question, instructionHint="", history=[]) {
  const query=String(question||"").trim();
- const hint=String(instructionHint||"").trim().slice(0,420);
- if(!query||query.length>420)return null;
+ const hint=String(instructionHint||"").trim().slice(0,180);
+ if(!query||query.length>320)return null;
+ const rows=(Array.isArray(history)?history:[]).slice(-5);
+ const recent=[];
+ let historyChars=0;
+ for(let index=rows.length-1;index>=0;index--){
+  const row=rows[index];
+  const role=row?.type==="user"||row?.role==="user"?"user":
+   (row?.type==="bot"||row?.role==="assistant"||row?.role==="bot"?"assistant":"");
+  const raw=String(row?.text??row?.content??"").trim();
+  if(!role||!raw||raw===query)continue;
+  const remaining=160-historyChars;
+  if(remaining<=0)break;
+  const content=raw.slice(-Math.min(100,remaining));
+  if(!content)continue;
+  recent.unshift({role,content});
+  historyChars+=content.length;
+ }
  const content=hint?query+"\n\nRegras da solicitação:\n"+hint:query;
- if(content.length>760)return null;
- return ["Usuário:\n",content+"\n","BACH:\n"];
+ if(content.length>500)return null;
+ const segments=[];
+ for(const item of recent){
+  segments.push(item.role==="user"?"Usuário:\n":"BACH:\n");
+  segments.push(item.role==="assistant"
+   ?{text:item.content+"\n",appendEos:true}
+   :item.content+"\n");
+ }
+ segments.push("Usuário:\n",content+"\n","BACH:\n");
+ const joined=segments.map(part=>typeof part==="string"?part:part.text).join("");
+ if(joined.length>700)return null;
+ return segments;
 }
 function buildExperimentalInstructionHint(cognitivePlan) {
  const plan=cognitivePlan && cognitivePlan.instructionPlan;
@@ -601,9 +627,17 @@ function buildExperimentalInstructionHint(cognitivePlan) {
  if(plan.language)parts.push("Idioma: "+plan.language);
  return parts.join(". ").slice(0,420);
 }
-function buildExperimentalPrompt(question) {
- const segments=buildExperimentalPromptSegments(question);
- return segments?segments.join(""):null;
+function buildExperimentalPrompt(question, instructionHint="", history=[]) {
+ const segments=buildExperimentalPromptSegments(question,instructionHint,history);
+ return segments?segments.map(part=>typeof part==="string"?part:part.text).join(""):null;
+}
+
+function isSeverelyDegenerateOutput(value) {
+ const text=String(value||"").trim();
+ if(!text||/([^\s])\1{7,}/u.test(text))return true;
+ const tokens=text.normalize("NFKC").toLocaleLowerCase("pt-BR").match(/[\p{L}\p{N}]+/gu)||[];
+ if(tokens.length>=12&&new Set(tokens).size/tokens.length<0.20)return true;
+ return false;
 }
 function isCoherentOutput(value) {
  const text=String(value||"").trim();
@@ -799,9 +833,17 @@ async function respond(question, options={}) {
   const memory=shouldLoadMemory(question,1)
    ?String(typeof options.getMemoryContext==="function"?options.getMemoryContext()||"":options.memory||"").slice(0,140)
    :"";
-  const experimentalHint=buildExperimentalInstructionHint(options.cognitivePlan);
-  const experimentalPromptSegments=buildExperimentalPromptSegments(question,experimentalHint);
-  const experimentalPrompt=experimentalPromptSegments?experimentalPromptSegments.join(""):null;
+  const memoryHint=memory?"Memória pertinente: "+memory.slice(0,100):"";
+  const instructionHint=[
+   buildExperimentalInstructionHint(options.cognitivePlan),
+   memoryHint
+  ].filter(Boolean).join(". ").slice(0,180);
+  const experimentalPromptSegments=buildExperimentalPromptSegments(
+   question,instructionHint,options.history||[]
+  );
+  const experimentalPrompt=experimentalPromptSegments
+   ?experimentalPromptSegments.map(part=>typeof part==="string"?part:part.text).join("")
+   :null;
   if(!experimentalPrompt){
    return {
     text:"O cérebro experimental está ligado, mas esta versão trabalha melhor com mensagens curtas. Divida o pedido em uma pergunta menor.",
@@ -830,14 +872,16 @@ async function respond(question, options={}) {
   let experimentalAnswer=String(generatedExperimental||"").trim();
   let experimentalAudit=auditGeneratedAnswer(experimentalAnswer,options.cognitivePlan && options.cognitivePlan.instructionPlan);
   let experimentalRepaired=false;
-  if(!isCoherentOutput(experimentalAnswer)||!experimentalAudit.passed){
-   const retryIssues=[];
-   if(!isCoherentOutput(experimentalAnswer))retryIssues.push("resposta incoerente ou vazia");
-   retryIssues.push(...experimentalAudit.issues);
-   const retryHint="Respeite todas as tarefas, formatos e restrições da mensagem original. Corrija estas falhas: "+retryIssues.join("; ")+".";
-   const retrySegments=buildExperimentalPromptSegments(question,retryHint);
+
+  // Só descartamos saídas realmente vazias/repetitivas. Erros de gramática,
+  // formato ou cumprimento ficam visíveis como rascunho para avaliação humana.
+  if(isSeverelyDegenerateOutput(experimentalAnswer)){
+   const retryHint="A saída anterior ficou vazia ou repetitiva. Responda naturalmente à mensagem e ao histórico, sem repetir palavras.";
+   const retrySegments=buildExperimentalPromptSegments(
+    question,retryHint,options.history||[]
+   );
    if(!retrySegments)return null;
-   const retry=await llm.generate(retrySegments.join(""),{
+   const retry=await llm.generate(retrySegments.map(part=>typeof part==="string"?part:part.text).join(""),{
     maxNewTokens:Math.max(8,Math.min(48,Number(options.maxNewTokens)||40)),
     temperature:0.28,
     topK:Math.min(20,Number(options.topK)||16),
@@ -847,15 +891,21 @@ async function respond(question, options={}) {
    });
    experimentalAnswer=String(retry||"").trim();
    experimentalAudit=auditGeneratedAnswer(experimentalAnswer,options.cognitivePlan && options.cognitivePlan.instructionPlan);
-   if(!isCoherentOutput(experimentalAnswer)||!experimentalAudit.passed)return null;
    experimentalRepaired=true;
   }
+  if(isSeverelyDegenerateOutput(experimentalAnswer))return null;
+
+  const experimentalPassed=isCoherentOutput(experimentalAnswer)&&experimentalAudit.passed;
   return {
-   text:experimentalAnswer,
-   origin:"🧪 BACH • Transformer próprio experimental",
+   text:experimentalPassed
+    ?experimentalAnswer
+    :"🧪 Rascunho experimental — ainda não validado; pode conter erros.\n\n"+experimentalAnswer,
+   origin:experimentalPassed
+    ?"🧪 BACH • Transformer próprio experimental"
+    :"🧪 BACH • Transformer experimental (revisar resposta)",
    experimental:true,
    hits:0,
-   responseAudit:{...experimentalAudit,repaired:experimentalRepaired}
+   responseAudit:{...experimentalAudit,passed:experimentalPassed,repaired:experimentalRepaired}
   };
  }
 
