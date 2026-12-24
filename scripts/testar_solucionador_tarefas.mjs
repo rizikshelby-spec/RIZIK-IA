@@ -176,7 +176,7 @@ assert.equal(
 );
 
 assert.equal(
-  SolucionadorTarefas.responder("Uma compra custa R$ 100 e aumenta 125%."),
+  SolucionadorTarefas.responder("O anúncio fala de desconto de 125% e aumento de 8%."),
   null,
   "entradas sem uma pergunta ou tarefa clara não precisam ser interceptadas"
 );
