@@ -517,7 +517,7 @@ def main():
     ap.add_argument("--eval-interval",type=int,default=100)
     ap.add_argument("--eval-batches",type=int,default=64)
     ap.add_argument("--min-train-tokens-per-parameter",type=float,default=DEFAULT_MIN_TRAIN_TOKENS_PER_PARAMETER,
-                    help="Bloqueia o início do treino se a contagem BPE do corpus de treino por parâmetro ficar abaixo do limite (padrão 20; use 0 somente em testes controlados).")
+                    help="O preflight estrito aplica piso imutável de 20 tokens por parâmetro; valores menores são rejeitados.")
     args=ap.parse_args()
     if args.eval_interval < 1 or args.eval_batches < 1:
         raise SystemExit("eval-interval e eval-batches precisam ser positivos.")
