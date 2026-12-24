@@ -131,9 +131,9 @@ try {
       // e deixaria a auditoria vazia mesmo quando o parser fosse usado no chat.
       const moduleScripts = Array.from(document.querySelectorAll('script[type="module"]'))
         .map(script => script.textContent || "")
-        .join("\\n");
+        .join("\n");
       const moduleMatch = moduleScripts.match(
-        /loadMod\\(\\s*["']compreensao_instrucoes\\.js["']\\s*,\\s*["']([^"']+)["']/
+        /loadMod\(\s*["']compreensao_instrucoes\.js["']\s*,\s*["']([^"']+)["']/
       );
       if (!moduleMatch) {
         return { ready: false, reason: "Não foi possível identificar a URL do parser carregado pelo index.html." };
