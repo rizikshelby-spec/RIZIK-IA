@@ -411,7 +411,7 @@ function solveScience(text) {
       "ciencia_biologia"
     );
   }
-  if (/\bestados?\s+fisicos?\s+da\s+materia\b/.test(n) &&
+  if (/\bestados?\s+fisicos?\s+(?:(?:mais\s+)?comuns?\s+)?da\s+materia\b/.test(n) &&
       /\b(quais|tres|comuns|diferem|particulas)\b/.test(n)) {
     return answer(
       "Os três estados mais comuns são **sólido, líquido e gasoso**. Eles diferem pela organização, distância e liberdade de movimento das partículas.",
