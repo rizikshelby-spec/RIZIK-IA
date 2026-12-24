@@ -22,11 +22,11 @@ assert.ok(source.indexOf("const planoEspecialista = Especialistas.plan(texto")<
   "o planejamento deve acontecer antes da primeira geração");
 assert.match(source,/!planoCognitivoInicial\.shouldResearch/,
   "a geração livre não deve responder antes da rota de pesquisa");
-assert.match(source,/allowExperimentalGeneration\\s*:\\s*experimentalConversationTurn/,
+assert.match(source,/allowExperimentalGeneration\s*:\s*experimentalConversationTurn/,
   "somente turnos de conversa com opt-in local podem usar o Transformer-base experimental");
-assert.match(source,/experimentalChatEnabled\\(\\)/,
+assert.ok(source.includes("experimentalChatEnabled()"),
   "o modo experimental precisa ser opt-in local, não ativado na inicialização normal");
-assert.match(source,/experimentalCommand/,
+assert.ok(source.includes("experimentalCommand"),
   "o usuário precisa poder ativar e desativar o modo experimental explicitamente");
 assert.match(source,/compreensao_instrucoes\.js\?v=2/,
   "o parser atualizado precisa de uma nova chave de cache");
