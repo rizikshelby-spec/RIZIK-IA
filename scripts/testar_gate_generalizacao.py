@@ -38,12 +38,20 @@ def valid_report():
         "publication_approved": False,
         "neural_generalization": {
             "passed": True,
+            "model_role": "approved_conversational_checkpoint",
             "checkpoint_sha256": "a" * 64,
+            "tokenizer_sha256": "b" * 64,
+            "onnx_sha256": "c" * 64,
+            "manifest_sha256": "d" * 64,
             "tasks_total": 20,
             "tasks_passed": 20,
+            "eos_rate": 0.75,
+            "published": True,
+            "quality_gate_passed": True,
+            "human_review_approved": True,
             "benchmark31_excluded": True,
             "tasks": [
-                {"id": f"NEURAL-{index:02d}", "passed": True, "source": "independent", "derived_from_benchmark31": False}
+                {"id": f"NEURAL-{index:02d}", "passed": True, "source": "independent-neural-inference", "derived_from_benchmark31": False}
                 for index in range(1, 21)
             ],
         },
@@ -179,6 +187,44 @@ class IndependentGeneralizationGateTests(unittest.TestCase):
                 import os
                 os.chdir(root)
                 with self.assertRaisesRegex(ValueError, "run_id do relatório"):
+                    validate(path.name, digest, "12345")
+            finally:
+                os.chdir(old_cwd)
+
+    def test_rejects_unapproved_neural_checkpoint(self):
+        cases = [
+            ("model_role", "unapproved_sft_candidate", "modelo conversacional aprovado"),
+            ("published", False, "published precisa ser true"),
+            ("quality_gate_passed", False, "quality_gate_passed precisa ser true"),
+            ("human_review_approved", False, "human_review_approved precisa ser true"),
+            ("eos_rate", 0.0, "taxa de EOS"),
+        ]
+        for field, value, message in cases:
+            with self.subTest(field=field), tempfile.TemporaryDirectory() as temp:
+                root = Path(temp)
+                report = valid_report()
+                report["neural_generalization"][field] = value
+                path, digest = self._write(root, report)
+                old_cwd = Path.cwd()
+                try:
+                    import os
+                    os.chdir(root)
+                    with self.assertRaisesRegex(ValueError, message):
+                        validate(path.name, digest, "12345")
+                finally:
+                    os.chdir(old_cwd)
+
+    def test_rejects_missing_onnx_hash(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            report = valid_report()
+            report["neural_generalization"].pop("onnx_sha256")
+            path, digest = self._write(root, report)
+            old_cwd = Path.cwd()
+            try:
+                import os
+                os.chdir(root)
+                with self.assertRaisesRegex(ValueError, "SHA-256 exato de onnx_sha256"):
                     validate(path.name, digest, "12345")
             finally:
                 os.chdir(old_cwd)
