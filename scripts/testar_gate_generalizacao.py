@@ -38,7 +38,7 @@ def valid_report():
         "publication_approved": False,
         "neural_generalization": {
             "passed": True,
-            "model_role": "approved_conversational_checkpoint",
+            "model_role": "candidate_neural_evidence_only",
             "checkpoint_sha256": "a" * 64,
             "tokenizer_sha256": "b" * 64,
             "onnx_sha256": "c" * 64,
@@ -47,10 +47,14 @@ def valid_report():
             "tasks_total": 20,
             "tasks_passed": 20,
             "eos_rate": 0.75,
-            "published": True,
-            "quality_gate_passed": True,
-            "human_review_approved": True,
+            "published": False,
+            "quality_gate_passed": False,
+            "human_review_approved": False,
             "weights_changed": True,
+            "integrity_verified": True,
+            "learning_signal_verified": True,
+            "validation_improved": True,
+            "optimizer_steps": 735,
             "benchmark31_excluded": True,
             "tasks": [
                 {"id": f"NEURAL-{index:02d}", "passed": True, "source": "independent", "derived_from_benchmark31": False}
@@ -193,13 +197,13 @@ class IndependentGeneralizationGateTests(unittest.TestCase):
             finally:
                 os.chdir(old_cwd)
 
-    def test_rejects_unapproved_neural_checkpoint(self):
+    def test_rejects_missing_or_false_neural_learning_evidence(self):
         cases = [
-            ("model_role", "unapproved_sft_candidate", "modelo conversacional aprovado"),
-            ("published", False, "published precisa ser true"),
-            ("quality_gate_passed", False, "quality_gate_passed precisa ser true"),
-            ("human_review_approved", False, "human_review_approved precisa ser true"),
             ("weights_changed", False, "weights_changed precisa ser true"),
+            ("integrity_verified", False, "integrity_verified precisa ser true"),
+            ("learning_signal_verified", False, "learning_signal_verified precisa ser true"),
+            ("validation_improved", False, "validation_improved precisa ser true"),
+            ("optimizer_steps", 0, "optimizer_steps precisa comprovar passos reais"),
             ("eos_rate", 0.0, "taxa de EOS"),
         ]
         for field, value, message in cases:
