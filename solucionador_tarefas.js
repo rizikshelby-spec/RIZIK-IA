@@ -370,7 +370,7 @@ function solveProgramming(text) {
   const raw = String(text);
   const fn = raw.match(/\bfun[cç][aã]o\s+(?:javascript\s+)?(?:chamada\s+)?([A-Za-z_$][\w$]*)\b/i);
   if (fn && /\b(dois\s+n[uú]meros|dois\s+valores)\b/i.test(raw) &&
-      /\b(soma|somar|multiplic|produto|subtra|diferen[cç]a)\b/i.test(raw)) {
+      /\b(?:som\w*|multiplic\w*|produto|subtra\w*|diferen[cç]a)\b/i.test(raw)) {
     const n = normalize(raw);
     const operator = /\b(?:multiplic\w*|produto)\b/.test(n) ? "*" :
       /\b(?:subtra\w*|diferenca)\b/.test(n) ? "-" : "+";
