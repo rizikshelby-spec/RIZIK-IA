@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { SolucionadorTarefas } from "../solucionador_tarefas.js";
 import { CompreensaoInstrucoes } from "../compreensao_instrucoes.js";
 import { Intelligence } from "../intelligence.js";
+import { Fatos } from "../fatos.js";
 
 function run(prompt, context = {}) {
   const result = SolucionadorTarefas.responder(prompt, context);
@@ -186,6 +187,42 @@ assert.equal(
 assert.equal(SolucionadorTarefas.responder("3/8 de 640 é uma fração?"), null,
   "o solucionador de cálculo não deve responder a uma pergunta conceitual como se fosse uma conta");
 
+const namedUnit = run("Tenho 2 caixas. Cada caixa contém 8 frascos. Usei 3 frascos. Quantos restam?");
+assert.match(namedUnit.texto, /13/);
+assert.match(namedUnit.texto, /frascos restantes/i);
+
+const explicitOrder = run("Lara entrou depois de Bruno, mas antes de Caio. Quem chegou primeiro e por último?");
+assert.match(explicitOrder.texto, /Primeiro: Bruno/i);
+assert.match(explicitOrder.texto, /Último: Caio/i);
+
+const femaleSyllogism = run(
+  "Todas as borboletas são insetos. Alguns insetos são azuis. O que podemos concluir?"
+);
+assert.match(femaleSyllogism.texto, /algumas borboletas sejam azuis/i);
+assert.match(femaleSyllogism.texto, /Não\./i);
+
+const rememberedLanguage = run("Considerando o contexto, qual é o nome do projeto e em que idioma responder?", {
+  history: [
+    { type: "user", text: "Meu projeto se chama Atlas." },
+    { type: "user", text: "Deve responder em português brasileiro." }
+  ]
+});
+assert.match(rememberedLanguage.texto, /Atlas/);
+assert.match(rememberedLanguage.texto, /português brasileiro/i);
+
+const offlineWithoutConnection = run(
+  "Nesta execução não há conexão com a internet. Qual câmbio do euro vale agora?"
+);
+assert.match(offlineWithoutConnection.texto, /não consigo confirmar/i);
+assert.match(offlineWithoutConnection.texto, /não vou inventar/i);
+
+const grammarPunctuation = run("Corrija: 'As crianças brinca no parque.'");
+assert.match(grammarPunctuation.texto, /As crianças brincam no parque/);
+assert.doesNotMatch(grammarPunctuation.texto, /parque\.\./);
+
+const staticFact = Fatos.responder("Qual é a capital do Brasil? Responda em uma frase.");
+assert.match(staticFact || "", /Brasília/);
+
 
 assert.equal(SolucionadorTarefas.responder("Como você está?"), null,
   "conversa comum não deve ser interceptada");
@@ -195,7 +232,7 @@ assert.equal(SolucionadorTarefas.responder("Preciso de uma análise complexa sem
 console.log(JSON.stringify({
   status: "passed",
   suite: "solucionadores determinísticos independentes",
-  cases: 36,
+  cases: 43,
   benchmark31: "não importado, não lido e não modificado",
   training: false,
   weights: "inalterados"
