@@ -174,6 +174,27 @@ assert.match(paperPlural.texto, /Os papéis estão na mesa/);
 const bluePlural = run("Corrija a concordância: 'Os azul corre no campo'.");
 assert.match(bluePlural.texto, /Os azuis correm no campo/);
 
+const tunnelPlural = run("Corrija a concordância: 'Os túnel está aqui'.");
+assert.match(tunnelPlural.texto, /Os túneis estão aqui/);
+
+const levelPlural = run("Corrija a concordância: 'Os nível está aqui'.");
+assert.match(levelPlural.texto, /Os níveis estão aqui/);
+
+const mobilePlural = run("Corrija a concordância: 'Os móvel está aqui'.");
+assert.match(mobilePlural.texto, /Os móveis estão aqui/);
+
+const fossilPlural = run("Corrija a concordância: 'Os fóssil está aqui'.");
+assert.match(fossilPlural.texto, /Os fósseis estão aqui/);
+
+const funnelPlural = run("Corrija a concordância: 'Os funil está aqui'.");
+assert.match(funnelPlural.texto, /Os funis estão aqui/);
+
+const lighthousePlural = run("Corrija a concordância: 'Os farol está aqui'.");
+assert.match(lighthousePlural.texto, /Os faróis estão aqui/);
+
+const alcoholPlural = run("Corrija a concordância: 'Os álcool está aqui'.");
+assert.match(alcoholPlural.texto, /Os álcoois estão aqui/);
+
 const subtractionCode = run(
   "Crie uma função chamada subtrair para subtrair dois números e inclua um teste."
 );
