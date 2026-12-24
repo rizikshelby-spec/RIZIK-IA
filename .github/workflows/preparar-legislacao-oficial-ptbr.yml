@@ -74,12 +74,10 @@ jobs:
               validate_approved_batch(manifest, registry)
           except PermissionError as exc:
               message=str(exc)
-              if "independent content reviewer is missing" not in message:
-                  raise
               with open(__import__("os").environ["GITHUB_OUTPUT"],"a",encoding="utf-8") as out:
                   out.write("approved=false\n")
-                  out.write("status=blocked_pending_independent_reviews\n")
-              print(json.dumps({"status":"blocked_pending_independent_reviews","reason":message,"download_started":False,"training_started":False}))
+                  out.write("status=blocked_pending_authorization_or_review\n")
+              print(json.dumps({"status":"blocked_pending_authorization_or_review","reason":message,"download_started":False,"training_started":False}))
           else:
               with open(__import__("os").environ["GITHUB_OUTPUT"],"a",encoding="utf-8") as out:
                   out.write("approved=true\n")
