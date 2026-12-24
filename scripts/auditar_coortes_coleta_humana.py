@@ -97,6 +97,8 @@ def audit_collection(
         raise ValueError("Registro de coortes precisa conter lista cohorts.")
     cohort_by_id: dict[str, dict[str, Any]] = {}
     split_counts = Counter()
+    registry_participant_cohort: dict[str, str] = {}
+    registry_participant_role: dict[str, str] = {}
     for entry in cohort_rows:
         if not isinstance(entry, dict):
             blockers.append("Registro contém coorte que não é objeto.")
@@ -126,6 +128,18 @@ def audit_collection(
                 blockers.append(f"{cohort_id}: coorte ativa exige um autor assistant e três autores prompt registrados.")
             if assistant_assignment in (assigned_prompt_list or []):
                 blockers.append(f"{cohort_id}: o autor assistant não pode ser autor prompt da mesma coorte.")
+        assigned_people = []
+        if isinstance(assistant_assignment, str) and assistant_assignment.strip():
+            assigned_people.append((assistant_assignment.strip(), "assistant"))
+        if isinstance(assigned_prompt_list, list):
+            assigned_people.extend((str(x).strip(), "user") for x in assigned_prompt_list if isinstance(x, str) and x.strip())
+        for pseudonym, role in assigned_people:
+            previous_cohort = registry_participant_cohort.setdefault(pseudonym, cohort_id)
+            previous_role = registry_participant_role.setdefault(pseudonym, role)
+            if previous_cohort != cohort_id:
+                blockers.append(f"Registro reserva participante em mais de uma coorte: {pseudonym}.")
+            if previous_role != role:
+                blockers.append(f"Registro reserva participante em papéis diferentes: {pseudonym}.")
         quotas = entry.get("category_quotas")
         expected_categories = set(plan.get("categories", []))
         if not isinstance(quotas, dict) or set(quotas) != expected_categories or any(quotas.get(x) != 6 for x in expected_categories):
