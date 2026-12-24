@@ -241,6 +241,33 @@ def prepare_candidate(
     stats["accepted_unique_sentences"] = {
         split: len(rows) for split, rows in rows_by_split.items()
     }
+
+    # A official sentence split can still leak an underlying source/work across
+    # partitions. Keep source names out of the report; use stable hashes for
+    # diagnostics and require a human review before treating the partitions as
+    # independent pretraining/holdout families.
+    source_splits: dict[str, set[str]] = {}
+    source_counts_by_split: dict[str, int] = {}
+    for split, rows in rows_by_split.items():
+        source_ids = set()
+        for row in rows:
+            source_key = normalize_text(str(row.get("source", "")))
+            if not source_key:
+                continue
+            source_hash = hashlib.sha256(source_key.encode("utf-8")).hexdigest()
+            source_ids.add(source_hash)
+            source_splits.setdefault(source_hash, set()).add(split)
+        source_counts_by_split[split] = len(source_ids)
+    overlapping_sources = {
+        source_hash: sorted(splits)
+        for source_hash, splits in sorted(source_splits.items())
+        if len(splits) > 1
+    }
+    stats["source_family_counts_by_split"] = source_counts_by_split
+    stats["cross_split_source_family_count"] = len(overlapping_sources)
+    stats["cross_split_source_family_hashes"] = overlapping_sources
+    stats["source_split_independence_passed"] = not overlapping_sources
+
     stats["rejected_by_reason"] = dict(sorted(stats["rejected_by_reason"].items()))
     stats["duplicate_text_removed"] = dict(sorted(stats["duplicate_text_removed"].items()))
     stats["source_missing"] = dict(sorted(stats["source_missing"].items()))
@@ -273,7 +300,11 @@ def prepare_candidate(
         "commercial_use_allowed": False,
         "legal_reviewed": False,
         "status": "candidate_pending_human_review",
-        "split_policy": "Use only official train/dev/test memberships; no split mixing; duplicates are removed with train > validation > test precedence.",
+        "split_policy": "Use only official train/dev/test memberships; no split mixing; normalized duplicate text is removed with train > validation > test precedence; source-family intersections are measured and require human review.",
+        "source_family_counts_by_split": source_counts_by_split,
+        "cross_split_source_family_count": len(overlapping_sources),
+        "cross_split_source_family_hashes": overlapping_sources,
+        "source_split_independence_passed": not overlapping_sources,
         "privacy_controls": {
             "audio_imported": False,
             "speaker_identifiers_exported": False,
