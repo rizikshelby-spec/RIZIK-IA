@@ -104,6 +104,19 @@ class NeuralUpdateEvidenceTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "checkpoint não corresponde"):
                 validate(root)
 
+    def test_blocks_tampered_onnx_when_integrity_records_its_hash(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "candidate"
+            checkpoint, tokenizer, manifest, integrity_path = self._candidate(root)
+            onnx = root / "bach_core.onnx"
+            onnx.write_bytes(b"validated-onnx")
+            integrity = json.loads(integrity_path.read_text(encoding="utf-8"))
+            integrity["onnx_sha256"] = sha(onnx)
+            integrity_path.write_text(json.dumps(integrity, indent=2) + "\\n", encoding="utf-8")
+            onnx.write_bytes(b"tampered-onnx")
+            with self.assertRaisesRegex(ValueError, "ONNX diverge"):
+                validate(root)
+
     def test_blocks_manifest_hash_mismatch(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp) / "candidate"
