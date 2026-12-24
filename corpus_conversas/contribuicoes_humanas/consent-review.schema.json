@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/rizikshelby-spec/RIZIK-IA/blob/main/corpus_conversas/contribuicoes_humanas/consent-review.schema.json",
-  "title": "Registro de consentimento e revisão humana da BACH",
-  "description": "Schema de metadados pseudonimizados. Comprovantes assinados e dados de identidade ficam em repositório privado, nunca neste arquivo público.",
+  "title": "Registro v2 de consentimento, direitos autorais e revisão humana da BACH",
+  "description": "Schema pseudonimizado v2. Consentimento para tratamento de dados pessoais e concessão/licença de direitos autorais são registrados separadamente. Comprovantes assinados e identidade ficam em sistema privado, nunca neste arquivo.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -24,7 +24,7 @@
   ],
   "properties": {
     "schema_version": {
-      "const": 1
+      "const": 2
     },
     "conversation_id": {
       "type": "string",
@@ -83,7 +83,8 @@
           "consent_version",
           "private_evidence_ref",
           "permissions",
-          "withdrawal_limit_acknowledged"
+          "withdrawal_limit_acknowledged",
+          "contribution_rights"
         ],
         "properties": {
           "pseudonymous_id": {
@@ -143,6 +144,54 @@
           },
           "withdrawal_limit_acknowledged": {
             "const": true
+          },
+          "contribution_rights": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Concessão/licença de direitos sobre o texto autoral; não substitui o consentimento LGPD nem o instrumento jurídico assinado.",
+            "required": [
+              "grant_version",
+              "private_grant_ref",
+              "grant_signed",
+              "text_reproduction_and_storage",
+              "text_adaptation_and_formatting",
+              "generative_model_training",
+              "sft_finetuning",
+              "commercial_model_operation",
+              "derived_checkpoint_distribution"
+            ],
+            "properties": {
+              "grant_version": {
+                "type": "string",
+                "minLength": 1
+              },
+              "private_grant_ref": {
+                "type": "string",
+                "minLength": 3,
+                "description": "Referência opaca a instrumento assinado armazenado privadamente; nunca URL pública."
+              },
+              "grant_signed": {
+                "type": "boolean"
+              },
+              "text_reproduction_and_storage": {
+                "type": "boolean"
+              },
+              "text_adaptation_and_formatting": {
+                "type": "boolean"
+              },
+              "generative_model_training": {
+                "type": "boolean"
+              },
+              "sft_finetuning": {
+                "type": "boolean"
+              },
+              "commercial_model_operation": {
+                "type": "boolean"
+              },
+              "derived_checkpoint_distribution": {
+                "type": "boolean"
+              }
+            }
           }
         }
       }
@@ -370,6 +419,31 @@
                       "const": true
                     },
                     "adaptation": {
+                      "const": true
+                    },
+                    "derived_checkpoint_distribution": {
+                      "const": true
+                    }
+                  }
+                },
+                "contribution_rights": {
+                  "properties": {
+                    "grant_signed": {
+                      "const": true
+                    },
+                    "text_reproduction_and_storage": {
+                      "const": true
+                    },
+                    "text_adaptation_and_formatting": {
+                      "const": true
+                    },
+                    "generative_model_training": {
+                      "const": true
+                    },
+                    "sft_finetuning": {
+                      "const": true
+                    },
+                    "commercial_model_operation": {
                       "const": true
                     },
                     "derived_checkpoint_distribution": {
