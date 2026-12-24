@@ -25,7 +25,7 @@ REQUIRED_REVIEW_ROLES = (
 )
 REVIEW_FIELDS = {
     "reviewer_pseudonym", "decision", "review_date", "evidence_ref",
-    "independent_from_project_owner",
+    "independent_from_project_owner", "document_sha256",
 }
 RIGHTS_SCOPE_FIELDS = (
     "jurisdiction_brazil", "rights_verified", "training_permitted",
@@ -105,6 +105,184 @@ def _source_review_blockers(source: dict[str, Any], source_id: str) -> list[str]
         if source.get(flag) is not True:
             blockers.append(f"{source_id}: {flag} não está true.")
     return blockers
+
+
+
+def audit_source_rights_before_tokenizer(
+    data_dir: str | Path,
+    manifest_path: str | Path,
+) -> dict[str, Any]:
+    """Validate independent reviews and exact text hashes before BPE is trained."""
+    data_root = Path(data_dir)
+    manifest_file = Path(manifest_path)
+    blockers: list[str] = []
+    try:
+        manifest = _load_json(manifest_file, "Manifesto")
+    except (OSError, ValueError) as exc:
+        return {
+            "schema_version": 1,
+            "status": "blocked",
+            "blockers": [str(exc)],
+            "training_started": False,
+            "tokenizer_training_started": False,
+            "optimizer_started": False,
+            "checkpoint_modified": False,
+        }
+
+    manifest_sha = hashlib.sha256(manifest_file.read_bytes()).hexdigest()
+    sources = manifest.get("sources")
+    documents = manifest.get("documents")
+    if not isinstance(sources, list) or not isinstance(documents, list):
+        blockers.append("Manifesto precisa conter listas sources e documents.")
+        sources, documents = [], []
+    if manifest.get("whole_document_splits_preserved") is not True:
+        blockers.append("Manifesto não confirma separação por documento inteiro.")
+    if manifest.get("training_started") is True or manifest.get("checkpoint_modified") is True:
+        blockers.append("Manifesto declara treino iniciado ou checkpoint modificado.")
+
+    source_by_id: dict[str, dict[str, Any]] = {}
+    for source in sources:
+        if not isinstance(source, dict):
+            blockers.append("Manifesto contém fonte que não é objeto.")
+            continue
+        source_id = str(source.get("id", "")).strip()
+        if not source_id or source_id in source_by_id:
+            blockers.append(f"ID de fonte ausente/duplicado: {source_id!r}.")
+            continue
+        source_by_id[source_id] = source
+        blockers.extend(_source_review_blockers(source, source_id))
+
+    seen_paths: set[str] = set()
+    seen_hashes: dict[str, str] = {}
+    referenced_sources: set[str] = set()
+    for index, document in enumerate(documents, 1):
+        if not isinstance(document, dict):
+            blockers.append(f"Documento {index} não é objeto.")
+            continue
+        relative_text = str(document.get("path", "")).strip()
+        source_id = str(document.get("source_id", "")).strip()
+        if not relative_text or relative_text in seen_paths:
+            blockers.append(f"Documento {index}: caminho ausente/duplicado.")
+            continue
+        seen_paths.add(relative_text)
+        source = source_by_id.get(source_id)
+        if source is None:
+            blockers.append(f"{relative_text}: source_id ausente do manifesto.")
+            continue
+        referenced_sources.add(source_id)
+        relative = Path(relative_text)
+        if relative.is_absolute() or ".." in relative.parts:
+            blockers.append(f"{relative_text}: caminho fora da raiz do corpus.")
+            continue
+        file_path = data_root / relative
+        if not file_path.is_file():
+            blockers.append(f"{relative_text}: arquivo não encontrado.")
+            continue
+        expected_sha = str(document.get("sha256", "")).strip().lower()
+        if not SHA256_RE.fullmatch(expected_sha):
+            blockers.append(f"{relative_text}: SHA-256 inválido no manifesto.")
+            continue
+        actual_sha = hashlib.sha256(file_path.read_bytes()).hexdigest()
+        if actual_sha != expected_sha:
+            blockers.append(f"{relative_text}: SHA-256 real diverge do manifesto.")
+        if actual_sha in seen_hashes:
+            blockers.append(
+                f"{relative_text}: conteúdo duplicado com {seen_hashes[actual_sha]}."
+            )
+        else:
+            seen_hashes[actual_sha] = relative_text
+        for review_field, role in REQUIRED_REVIEW_ROLES:
+            review = source.get(review_field)
+            if isinstance(review, dict):
+                review_sha = str(review.get("document_sha256", "")).strip().lower()
+                if review_sha != actual_sha:
+                    blockers.append(
+                        f"{source_id}: {review_field} não está vinculado ao SHA-256 "
+                        f"do texto efetivamente carregado ({role})."
+                    )
+    family_splits: dict[str, set[str]] = defaultdict(set)
+    train_author_chars: Counter[str] = Counter()
+    train_authors: set[str] = set()
+    validation_authors: set[str] = set()
+    test_authors: set[str] = set()
+    literary_chars = 0
+    for document in documents:
+        if not isinstance(document, dict):
+            continue
+        split = str(document.get("split", "")).strip()
+        if split not in {"train", "validation", "test"}:
+            blockers.append(f"{document.get('path')}: partição ausente/inválida antes do tokenizer.")
+        families = document.get("families")
+        if not isinstance(families, dict):
+            blockers.append(f"{document.get('path')}: famílias ausentes antes do tokenizer.")
+        else:
+            for family_key in ("origin", "authorship", "task", "structure"):
+                family_value = str(families.get(family_key, "")).strip()
+                if not family_value:
+                    blockers.append(
+                        f"{document.get('path')}: família {family_key} ausente antes do tokenizer."
+                    )
+                elif family_key != "task":
+                    family_splits[f"{family_key}:{family_value}"].add(split)
+        if str(document.get("content_family", "")) == "literature":
+            author = str(document.get("author", "")).strip()
+            characters = document.get("characters")
+            if not author or not isinstance(characters, int) or characters <= 0:
+                blockers.append(
+                    f"{document.get('path')}: literatura sem autoria/caracteres válidos."
+                )
+                continue
+            if split == "train":
+                train_authors.add(author)
+                train_author_chars[author] += characters
+                literary_chars += characters
+            elif split == "validation":
+                validation_authors.add(author)
+            elif split == "test":
+                test_authors.add(author)
+    actual_splits = {str(row.get("split", "")).strip() for row in documents if isinstance(row, dict)}
+    if actual_splits != {"train", "validation", "test"}:
+        blockers.append("O manifesto precisa conter treino, validação e teste antes do tokenizer.")
+    for family, splits in family_splits.items():
+        if len(splits) > 1:
+            blockers.append(
+                f"Família atravessa partições antes do tokenizer: {family} -> {sorted(splits)}."
+            )
+    dominant_share = (
+        max(train_author_chars.values(), default=0) / literary_chars
+        if literary_chars else 1.0
+    )
+    if len(train_authors) < 4:
+        blockers.append(
+            f"Autores literários distintos no treino: {len(train_authors)}; mínimo 4 antes do tokenizer."
+        )
+    if dominant_share > 0.50:
+        blockers.append(
+            f"Concentração do autor dominante antes do tokenizer: {dominant_share:.6f}; máximo 0.50."
+        )
+    if not (validation_authors - train_authors):
+        blockers.append("Validation sem autoria literária inédita antes do tokenizer.")
+    if not (test_authors - train_authors):
+        blockers.append("Test sem autoria literária inédita antes do tokenizer.")
+
+    unused_sources = set(source_by_id) - referenced_sources
+    if unused_sources:
+        blockers.append(
+            "Fontes sem documento associado: " + ", ".join(sorted(unused_sources)) + "."
+        )
+
+    return {
+        "schema_version": 1,
+        "status": "passed" if not blockers else "blocked",
+        "manifest_sha256": manifest_sha,
+        "documents_checked": len(seen_paths),
+        "sources_checked": len(source_by_id),
+        "blockers": blockers,
+        "training_started": False,
+        "tokenizer_training_started": False,
+        "optimizer_started": False,
+        "checkpoint_modified": False,
+    }
 
 
 def audit_preflight(
@@ -197,6 +375,16 @@ def audit_preflight(
         actual_hash = hashlib.sha256(file_path.read_bytes()).hexdigest()
         if actual_hash != expected_hash:
             blockers.append(f"{path_value}: SHA-256 real diverge do manifesto.")
+        source_reviews = source_by_id[source_id]
+        for review_field, role in REQUIRED_REVIEW_ROLES:
+            review = source_reviews.get(review_field)
+            if isinstance(review, dict):
+                review_hash = str(review.get("document_sha256", "")).strip().lower()
+                if review_hash != actual_hash:
+                    blockers.append(
+                        f"{source_id}: {review_field} não corresponde ao SHA-256 "
+                        f"do documento carregado ({role})."
+                    )
         if actual_hash in seen_hashes:
             blockers.append(f"{path_value}: conteúdo duplicado com {seen_hashes[actual_hash]}.")
         else:
