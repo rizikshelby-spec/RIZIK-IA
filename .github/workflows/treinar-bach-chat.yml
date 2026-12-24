@@ -40,6 +40,18 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      - name: Validar execução-base oficial aprovada antes de baixar o checkpoint
+        env:
+          BASE_RUN_ID: ${{ inputs.base_run_id }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$BASE_RUN_ID" =~ ^[0-9]+$ ]] || { echo "::error::base_run_id inválido."; exit 1; }
+          base_json="$(gh run view "$BASE_RUN_ID" --repo "$GITHUB_REPOSITORY" --json workflowName,status,conclusion,event,headBranch)"
+          echo "$base_json"
+          echo "$base_json" | jq -e '.workflowName == "BACHGPT — pré-treino Gutenberg pt-BR (candidato isolado)" and .status == "completed" and .conclusion == "success" and .event == "workflow_dispatch" and .headBranch == "main"' >/dev/null
+
       - name: Confirmar autorização humana explícita
         env:
           APPROVAL_PHRASE: ${{ inputs.approval_phrase }}
