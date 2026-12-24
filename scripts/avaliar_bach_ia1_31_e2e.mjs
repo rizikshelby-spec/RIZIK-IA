@@ -117,6 +117,11 @@ try {
     await route.continue();
   });
 
+  // Impede que uma publicação concorrente misture versões do site em um
+  // único benchmark. O fingerprint é fixado no primeiro carregamento e
+  // conferido novamente em cada recarga entre casos.
+  let pinnedSiteFingerprint = null;
+
   async function loadAndInstrument() {
     const response = await page.goto(SITE + (SITE.includes("?") ? "&" : "?") + "bach-ia1-e2e=" + Date.now(), {
       waitUntil: "domcontentloaded", timeout: 60000
@@ -140,6 +145,25 @@ try {
       }
       const modulePath = moduleMatch[1];
       const moduleUrl = new URL(modulePath, location.href).href;
+      const digest = async value => {
+        const bytes = new TextEncoder().encode(value);
+        const hash = await crypto.subtle.digest("SHA-256", bytes);
+        return Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, "0")).join("");
+      };
+      const htmlResponse = await fetch(location.href, { cache: "no-store" });
+      if (!htmlResponse.ok) return { ready: false, reason: "Não foi possível calcular o fingerprint do HTML publicado." };
+      const parserResponse = await fetch(moduleUrl, { cache: "no-store" });
+      if (!parserResponse.ok) return { ready: false, reason: "Não foi possível calcular o fingerprint do parser publicado." };
+      const [htmlSha256, parserSha256] = await Promise.all([
+        htmlResponse.text().then(digest),
+        parserResponse.text().then(digest)
+      ]);
+      const fingerprint = {
+        build: document.querySelector('meta[name="bach-audit-build"]')?.content || "",
+        modulePath,
+        htmlSha256,
+        parserSha256
+      };
       const module = await import(moduleUrl);
       const engine = module.CompreensaoInstrucoes;
       if (!engine || typeof engine.interpretar !== "function") {
@@ -155,15 +179,24 @@ try {
       window.__BACH_IA1_E2E_AUDIT__ = captured;
       return {
         ready: true,
-        build: document.querySelector('meta[name="bach-audit-build"]')?.content || "",
+        build: fingerprint.build,
         module: moduleUrl,
-        modulePath
+        modulePath,
+        fingerprint
       };
     });
     if (!loaded.ready) {
       throw new Error(loaded.reason || "O módulo IA 1 não foi carregado na versão publicada.");
     }
-    report.site_build = loaded.build;
+    if (pinnedSiteFingerprint && JSON.stringify(loaded.fingerprint) !== JSON.stringify(pinnedSiteFingerprint)) {
+      throw new Error(
+        "O GitHub Pages mudou durante a avaliação dos 31 casos; a execução foi invalidada para evitar misturar versões. " +
+        JSON.stringify({ expected: pinnedSiteFingerprint, actual: loaded.fingerprint })
+      );
+    }
+    if (!pinnedSiteFingerprint) pinnedSiteFingerprint = loaded.fingerprint;
+    report.site_build = pinnedSiteFingerprint.build;
+    report.site_fingerprint = pinnedSiteFingerprint;
     report.parser_module = loaded.modulePath;
     return loaded;
   }
