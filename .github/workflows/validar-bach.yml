@@ -13,6 +13,7 @@ concurrency:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   validar:
@@ -82,6 +83,27 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+
+      - name: Instalar dependências da inferência BACH própria
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple -r requirements-motor.txt
+
+      - name: Baixar o pacote experimental preservado para inferência somente leitura
+        uses: actions/download-artifact@v4
+        with:
+          name: bachgpt-v2-oasst-candidate
+          repository: ${{ github.repository }}
+          run-id: 50815117936
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: artifacts/preserved-neural-candidate
+
+      - name: Executar 23 tarefas inéditas diretamente no Transformer
+        run: |
+          python -m py_compile scripts/avaliar_generalizacao_neural.py
+          python scripts/avaliar_generalizacao_neural.py \
+            --artifact-dir artifacts/preserved-neural-candidate \
+            --report avaliacao/resultados/generalizacao-independente.json
 
       - name: Testar preparação e proveniência do corpus público candidato
         run: |
