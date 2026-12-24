@@ -20,7 +20,7 @@ class MotorStrictPreflightIntegrationTests(unittest.TestCase):
         self.assertLess(rights_block, tokenizer_train)
         self.assertLess(tokenizer_train, optimizer_create)
         self.assertIn("preflight-source-rights.json", source)
-        self.assertIn("tokenizer_training_started", source)
+        self.assertIn("source_rights_report[\"status\"]!=\"passed\"", source)
 
 
 if __name__ == "__main__":
