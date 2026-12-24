@@ -313,6 +313,20 @@ def audit_collection(
             if not isinstance(namespace, dict):
                 namespace = {}
                 blockers.append(f"{conversation_id}: families_namespace ausente ou inválido no registro da coorte.")
+            expected_namespace_suffixes = {
+                "origin": ":conversation:",
+                "authorship": ":assistant:",
+                "task": ":task:",
+                "structure": ":structure:",
+            }
+            for namespace_key, suffix in expected_namespace_suffixes.items():
+                expected_prefix = f"{cohort_id}{suffix}"
+                declared_prefix = namespace.get(namespace_key)
+                if not isinstance(declared_prefix, str) or declared_prefix != expected_prefix:
+                    blockers.append(
+                        f"{conversation_id}: namespace {namespace_key} ausente, inválido "
+                        f"ou não exclusivo da coorte {cohort_id}."
+                    )
             task_prefix = namespace.get("task")
             structure_prefix = namespace.get("structure")
             task_prefix = task_prefix if isinstance(task_prefix, str) else ""
