@@ -435,7 +435,7 @@ def main():
         raise SystemExit(str(exc)) from exc
     minimum_ratio=scale_gate["minimum_train_tokens_per_parameter"]
     opt=torch.optim.AdamW(model.parameters(),lr=args.lr,weight_decay=0.1)
-    best=float("inf");out=Path(args.out_dir);out.mkdir(parents=True,exist_ok=True)
+    out=Path(args.out_dir);out.mkdir(parents=True,exist_ok=True)
     patience=0;max_patience=8;min_delta=1e-4
     loss_curve=[]
     train_bytes=max(1,sum(len(document.encode("utf-8")) for _,document in train_docs))
@@ -446,6 +446,11 @@ def main():
     )
     baseline["train_bits_per_byte"]=baseline["train_loss"]*len(train)/train_bytes/math.log(2)
     baseline["validation_bits_per_byte"]=baseline["validation_loss"]*len(val)/validation_bytes/math.log(2)
+    # Só selecionar checkpoints que superem a validação do estado inicial.
+    # Antes, best=inf aceitava a primeira avaliação mesmo se ela regredisse.
+    best=float(baseline["validation_loss"])
+    if not math.isfinite(best):
+        raise SystemExit("Validação inicial não finita; pré-treinamento bloqueado.")
     loss_curve.append({"step":0,**baseline,"last_minibatch_loss":None})
     print(
         f"step=0 train_loss={baseline['train_loss']:.4f} "
