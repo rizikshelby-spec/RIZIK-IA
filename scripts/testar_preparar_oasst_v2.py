@@ -1,12 +1,14 @@
+import hashlib
 import json
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from scripts.importar_oasst_ptbr import make_source_manifest
-from scripts.preparar_oasst_v2 import prepare
+from scripts.preparar_oasst_v2 import build_preference_sft_examples, prepare
 
 
 def fixture_rows(count=60):
@@ -36,6 +38,60 @@ def fixture_rows(count=60):
     return rows
 
 
+def approved_source_manifest_for_test():
+    """Fixture sintético de teste; nunca usado pela importação real."""
+    manifest = make_source_manifest()
+    for index, source in enumerate(manifest["sources"], 1):
+        digest = source["dataset_file_sha256"]
+        source["training_permission"] = True
+        source["commercial_use_allowed"] = True
+        source["legal_reviewed"] = True
+        source["review_status"] = "approved_test_fixture_only"
+        source["reviewed_document_sha256"] = digest
+        source["content_review"] = {
+            "reviewer_pseudonym": f"test-content-{index}",
+            "decision": "approved",
+            "review_date": "2026-12-23",
+            "evidence_ref": f"test-content-evidence-{index}",
+            "independent_from_project_owner": True,
+            "document_sha256": digest,
+            "edition_integrity_verified": True,
+            "third_party_materials_reviewed": True,
+            "privacy_reviewed": True,
+        }
+        source["independent_rights_review"] = {
+            "reviewer_pseudonym": f"test-rights-{index}",
+            "decision": "approved",
+            "review_date": "2026-12-23",
+            "evidence_ref": f"test-rights-evidence-{index}",
+            "independent_from_project_owner": True,
+            "document_sha256": digest,
+            "jurisdiction_brazil": True,
+            "rights_verified": True,
+            "training_permitted": True,
+            "adaptation_permitted": True,
+        }
+        source["commercial_review"] = {
+            "reviewer_pseudonym": f"test-commercial-{index}",
+            "decision": "approved",
+            "review_date": "2026-12-23",
+            "evidence_ref": f"test-commercial-evidence-{index}",
+            "independent_from_project_owner": True,
+            "document_sha256": digest,
+            "model_training_permitted": True,
+            "commercial_use_permitted": True,
+            "checkpoint_distribution_permitted": True,
+        }
+    manifest.update({
+        "status": "approved_test_fixture_only",
+        "training_permission": True,
+        "commercial_use_allowed": True,
+        "legal_reviewed": True,
+        "independent_reviews_complete": True,
+    })
+    return manifest
+
+
 class PrepareOASSTV2Tests(unittest.TestCase):
     def test_cli_resolves_project_modules_when_run_as_script(self):
         script = Path(__file__).resolve().with_name("preparar_oasst_v2.py")
@@ -56,11 +112,11 @@ class PrepareOASSTV2Tests(unittest.TestCase):
             candidate = root / "candidate"
             candidate.mkdir()
             (candidate / "fontes.json").write_text(
-                json.dumps(make_source_manifest(), ensure_ascii=False),
+                json.dumps(approved_source_manifest_for_test(), ensure_ascii=False),
                 encoding="utf-8"
             )
             (candidate / "conversas.jsonl").write_text(
-                "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in fixture_rows()),
+                "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in fixture_rows(240)),
                 encoding="utf-8"
             )
 
@@ -99,29 +155,310 @@ class PrepareOASSTV2Tests(unittest.TestCase):
                 report["input_conversations"]
             )
             self.assertTrue(report["no_external_holdout_in_training"])
-            self.assertGreaterEqual(report["pretraining_documents"], 3)
-            self.assertGreater(report["pretraining_characters"], 500)
+            self.assertEqual(report["pretraining_documents"], 0)
+            self.assertEqual(report["pretraining_status"], "blocked_same_oasst_source_reserved_for_sft_only")
+            self.assertEqual(report["preference_data"]["preference_examples_added"], 0)
             self.assertEqual(report["status"], "prepared_and_validated")
+            self.assertGreaterEqual(report["partition_summary"]["validation"]["conversations"], 10)
+            self.assertGreaterEqual(report["partition_summary"]["test"]["conversations"], 10)
+            self.assertGreaterEqual(report["partition_summary"]["validation"]["families"]["authorship"], 3)
+            self.assertGreaterEqual(report["partition_summary"]["test"]["families"]["authorship"], 3)
+            self.assertFalse((output / "corpus").exists())
 
-            corpus_manifest = json.loads(
-                (output / "corpus" / "fontes.json").read_text(encoding="utf-8")
+    def test_human_rank_zero_preference_adds_only_chosen_answer_and_deduplicates(self):
+        with tempfile.TemporaryDirectory() as td:
+            candidate=Path(td)/"candidate"
+            candidate.mkdir()
+            conversations=fixture_rows(30)
+            candidate_manifest=approved_source_manifest_for_test()
+            data_path=candidate/"conversas.jsonl"
+            manifest_path=candidate/"fontes.json"
+            preferences_path=candidate/"preferencias.jsonl"
+            data_path.write_text(
+                "".join(json.dumps(row,ensure_ascii=False)+"\n" for row in conversations),
+                encoding="utf-8"
             )
-            self.assertEqual(len(corpus_manifest["documents"]), report["pretraining_documents"])
-            self.assertTrue(all(item["sha256"] for item in corpus_manifest["documents"]))
-            family_owners = {}
-            for doc_index, item in enumerate(corpus_manifest["documents"]):
-                for family_id in item["family_ids"]:
-                    self.assertNotIn(
-                        family_id,
-                        family_owners,
-                        "uma mesma árvore não pode aparecer em dois documentos de pré-treino",
-                    )
-                    family_owners[family_id] = doc_index
-            self.assertEqual(
-                sum(item["conversations"] for item in corpus_manifest["documents"]),
-                len(sft_rows),
-                "a contagem do texto de pré-treino deve preservar todas as conversas train",
+            manifest_path.write_text(json.dumps(candidate_manifest,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+            existing=conversations[0]["messages"]
+            source_id="OPENASSISTANT-OASST1-PTBR"
+            family={
+                "origin":"openassistant:oasst1:tree:preference-tree",
+                "authorship":"openassistant:author-cluster:opaque123",
+                "task":"openassistant:oasst1:preference:preference-tree",
+                "structure":"openassistant:oasst1:pair:prompt:chosen:rejected"
+            }
+            pairs=[
+                {
+                    "prompt":"Pergunta humana nova sobre porcentagem.",
+                    "chosen":"Resposta humana escolhida com explicação correta.",
+                    "rejected":"Resposta rejeitada não deve entrar no SFT.",
+                    "source_id":source_id,
+                    "preference_signal":"human_rank",
+                    "chosen_value":0,
+                    "rejected_value":1,
+                    "families":family,
+                    "source_record_ids":["oasst1:p1","oasst1:c1","oasst1:r1"]
+                },
+                {
+                    "prompt":existing[0]["content"],
+                    "chosen":existing[1]["content"],
+                    "rejected":"Resposta duplicada rejeitada.",
+                    "source_id":source_id,
+                    "preference_signal":"human_rank",
+                    "chosen_value":0,
+                    "rejected_value":1,
+                    "families":{**family,"structure":"openassistant:oasst1:pair:duplicate"},
+                    "source_record_ids":["oasst1:p2","oasst1:c2","oasst1:r2"]
+                },
+                {
+                    "prompt":"Pergunta sem rank humano.",
+                    "chosen":"Resposta sem preferência humana explícita.",
+                    "rejected":"Alternativa.",
+                    "source_id":source_id,
+                    "preference_signal":"human_quality",
+                    "chosen_value":0.9,
+                    "rejected_value":0.2,
+                    "families":family,
+                    "source_record_ids":["oasst1:p3","oasst1:c3","oasst1:r3"]
+                }
+            ]
+            preferences_path.write_text(
+                "".join(json.dumps(pair,ensure_ascii=False)+"\n" for pair in pairs),
+                encoding="utf-8"
             )
+            report={
+                "training_permission":True,
+                "commercial_use_allowed":True,
+                "conversations_sha256":hashlib.sha256(data_path.read_bytes()).hexdigest(),
+                "preferences_sha256":hashlib.sha256(preferences_path.read_bytes()).hexdigest(),
+                "source_manifest_sha256":hashlib.sha256(manifest_path.read_bytes()).hexdigest()
+            }
+            (candidate/"relatorio_importacao.json").write_text(json.dumps(report),encoding="utf-8")
+            rows,stats=build_preference_sft_examples(
+                candidate,candidate_manifest["sources"],
+                [{"messages":existing}]
+            )
+            self.assertEqual(len(rows),1)
+            self.assertEqual(rows[0]["messages"][1]["content"],pairs[0]["chosen"])
+            self.assertNotIn(pairs[0]["rejected"],json.dumps(rows))
+            self.assertEqual(rows[0]["training_signal"],"human_rank_0")
+            self.assertEqual(rows[0]["source_record_ids"],["oasst1:p1","oasst1:c1"])
+            self.assertNotIn("oasst1:r1",rows[0]["source_record_ids"])
+            self.assertEqual(stats["preference_examples_added"],1)
+            self.assertEqual(stats["preference_examples_deduplicated"],1)
+            self.assertEqual(stats["preference_examples_rejected"],1)
+
+
+    def test_insufficient_authorship_families_write_blocked_report_without_holdouts(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            candidate = root / "candidate"
+            candidate.mkdir()
+            rows = fixture_rows(60)
+            for row in rows:
+                row["families"]["authorship"] = "one-assistant-author"
+            (candidate / "fontes.json").write_text(
+                json.dumps(approved_source_manifest_for_test(), ensure_ascii=False),
+                encoding="utf-8"
+            )
+            (candidate / "conversas.jsonl").write_text(
+                "".join(json.dumps(row, ensure_ascii=False) + chr(10) for row in rows),
+                encoding="utf-8"
+            )
+            output = root / "prepared"
+            report = prepare(candidate, output, seed=20261223)
+            self.assertEqual(report["status"], "blocked_insufficient_author_clusters")
+            self.assertEqual(report["independent_family_counts"]["authorship"], 1)
+            self.assertFalse(report["training_started"])
+            self.assertFalse(report["sft_started"])
+            self.assertTrue(report["no_external_holdout_in_training"])
+            self.assertTrue((output / "preparacao.json").is_file())
+            self.assertFalse((output / "sft").exists())
+            self.assertFalse((output / "holdout").exists())
+
+    def test_tiny_train_partition_is_blocked_before_sft_or_holdout_creation(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            candidate = root / "candidate"
+            candidate.mkdir()
+            rows = fixture_rows(24)
+            for index, row in enumerate(rows):
+                row["families"] = {
+                    "origin": f"origin-{index}",
+                    "authorship": f"author-{index}",
+                    "task": f"task-{index}",
+                    "structure": f"structure-{index}",
+                }
+            (candidate / "fontes.json").write_text(
+                json.dumps(approved_source_manifest_for_test(), ensure_ascii=False),
+                encoding="utf-8"
+            )
+            (candidate / "conversas.jsonl").write_text(
+                "".join(json.dumps(row, ensure_ascii=False) + chr(10) for row in rows),
+                encoding="utf-8"
+            )
+            output = root / "prepared"
+            with patch(
+                "scripts.preparar_oasst_v2.split_conversations",
+                return_value=(rows[:4], rows[4:14], rows[14:24]),
+            ):
+                report = prepare(candidate, output, seed=20261223)
+            self.assertEqual(report["status"], "blocked_train_partition_not_viable")
+            self.assertEqual(report["partition_summary"]["train"]["conversations"], 4)
+            self.assertEqual(report["partition_summary"]["validation"]["conversations"], 10)
+            self.assertEqual(report["partition_summary"]["test"]["conversations"], 10)
+            self.assertFalse(report["training_started"])
+            self.assertFalse(report["sft_started"])
+            self.assertTrue((output / "preparacao.json").is_file())
+            self.assertFalse((output / "sft").exists())
+            self.assertFalse((output / "holdout").exists())
+
+    def test_tiny_external_holdouts_are_blocked_before_sft_or_holdout_creation(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            candidate = root / "candidate"
+            candidate.mkdir()
+            rows = fixture_rows(12)
+            for index, row in enumerate(rows):
+                family = f"independent-group-{index}"
+                row["families"] = {
+                    "origin": f"origin-{family}",
+                    "authorship": f"author-{family}",
+                    "task": f"task-{family}",
+                    "structure": f"structure-{family}",
+                }
+            (candidate / "fontes.json").write_text(
+                json.dumps(approved_source_manifest_for_test(), ensure_ascii=False),
+                encoding="utf-8"
+            )
+            (candidate / "conversas.jsonl").write_text(
+                "".join(json.dumps(row, ensure_ascii=False) + chr(10) for row in rows),
+                encoding="utf-8"
+            )
+            output = root / "prepared"
+            report = prepare(candidate, output, seed=20261223)
+            self.assertIn(
+                report["status"],
+                {"blocked_insufficient_author_clusters", "blocked_external_holdout_too_small"},
+            )
+            self.assertTrue(report["training_blockers"])
+            if report["status"] == "blocked_external_holdout_too_small":
+                self.assertLess(report["partition_summary"]["validation"]["conversations"], 10)
+                self.assertLess(report["partition_summary"]["test"]["conversations"], 10)
+            self.assertFalse(report["training_started"])
+            self.assertFalse(report["sft_started"])
+            self.assertTrue((output / "preparacao.json").is_file())
+            self.assertFalse((output / "sft").exists())
+            self.assertFalse((output / "holdout").exists())
+
+    def test_external_holdouts_need_three_independent_authorship_families(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            candidate = root / "candidate"
+            candidate.mkdir()
+            rows = fixture_rows(30)
+            for index, row in enumerate(rows):
+                if index < 10:
+                    author = f"train-author-{index}"
+                elif index < 20:
+                    author = f"validation-author-{index % 2}"
+                else:
+                    author = f"test-author-{index % 2}"
+                row["families"] = {
+                    "origin": f"origin-{index}",
+                    "authorship": author,
+                    "task": f"task-{index}",
+                    "structure": f"structure-{index}",
+                }
+            (candidate / "fontes.json").write_text(
+                json.dumps(approved_source_manifest_for_test(), ensure_ascii=False),
+                encoding="utf-8"
+            )
+            (candidate / "conversas.jsonl").write_text(
+                "".join(json.dumps(row, ensure_ascii=False) + chr(10) for row in rows),
+                encoding="utf-8"
+            )
+            output = root / "prepared"
+            with patch(
+                "scripts.preparar_oasst_v2.split_conversations",
+                return_value=(rows[:10], rows[10:20], rows[20:30]),
+            ):
+                report = prepare(candidate, output, seed=20261223)
+            self.assertEqual(report["status"], "blocked_external_holdout_too_small")
+            self.assertEqual(report["partition_summary"]["validation"]["conversations"], 10)
+            self.assertEqual(report["partition_summary"]["test"]["conversations"], 10)
+            self.assertEqual(report["partition_summary"]["validation"]["families"]["authorship"], 2)
+            self.assertEqual(report["partition_summary"]["test"]["families"]["authorship"], 2)
+            self.assertTrue(any("famílias de autoria" in blocker for blocker in report["training_blockers"]))
+            self.assertFalse(report["training_started"])
+            self.assertFalse(report["sft_started"])
+            self.assertFalse((output / "sft").exists())
+            self.assertFalse((output / "holdout").exists())
+
+    def test_temporary_reconstruction_labels_never_count_as_authorship_families(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            candidate = root / "candidate"
+            candidate.mkdir()
+            rows = fixture_rows(60)
+            for index, row in enumerate(rows):
+                row["families"]["authorship"] = f"openassistant:unselected-tree:{index}"
+            (candidate / "fontes.json").write_text(
+                json.dumps(approved_source_manifest_for_test(), ensure_ascii=False),
+                encoding="utf-8"
+            )
+            (candidate / "conversas.jsonl").write_text(
+                "".join(json.dumps(row, ensure_ascii=False) + chr(10) for row in rows),
+                encoding="utf-8"
+            )
+            output = root / "prepared"
+            report = prepare(candidate, output, seed=20261223)
+            self.assertEqual(report["status"], "blocked_insufficient_author_clusters")
+            self.assertEqual(report["independent_family_counts"]["authorship"], 0)
+            self.assertEqual(report["unselected_reconstruction_rows"], 60)
+            self.assertTrue(any("rótulos temporários" in item for item in report["training_blockers"]))
+            self.assertFalse(report["training_started"])
+            self.assertFalse(report["sft_started"])
+            self.assertFalse((output / "sft").exists())
+            self.assertFalse((output / "holdout").exists())
+
+    def test_small_external_holdouts_block_sft_before_creating_any_split_files(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            candidate = root / "candidate"
+            candidate.mkdir()
+            rows = fixture_rows(23)
+            for index, row in enumerate(rows):
+                row["families"] = {
+                    "origin": f"origin-{index}",
+                    "authorship": "one-large-author" if index < 15 else f"author-{index}",
+                    "task": f"task-{index}",
+                    "structure": f"structure-{index}",
+                }
+            (candidate / "fontes.json").write_text(
+                json.dumps(approved_source_manifest_for_test(), ensure_ascii=False),
+                encoding="utf-8"
+            )
+            (candidate / "conversas.jsonl").write_text(
+                "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows),
+                encoding="utf-8"
+            )
+            output = root / "prepared"
+            report = prepare(candidate, output, seed=20261223)
+            self.assertIn(
+                report["status"],
+                {"blocked_insufficient_author_clusters", "blocked_external_holdout_too_small"},
+            )
+            self.assertTrue(report["training_blockers"])
+            if report["status"] == "blocked_external_holdout_too_small":
+                self.assertGreaterEqual(report["partition_summary"]["train"]["conversations"], 10)
+                self.assertLess(report["partition_summary"]["validation"]["conversations"], 10)
+                self.assertLess(report["partition_summary"]["test"]["conversations"], 10)
+            self.assertFalse(report["training_started"])
+            self.assertFalse(report["sft_started"])
+            self.assertTrue((output / "preparacao.json").is_file())
+            self.assertFalse((output / "sft").exists())
+            self.assertFalse((output / "holdout").exists())
 
     def test_rejects_dataset_without_license_approval(self):
         with tempfile.TemporaryDirectory() as td:
@@ -129,14 +466,19 @@ class PrepareOASSTV2Tests(unittest.TestCase):
             candidate = root / "candidate"
             candidate.mkdir()
             manifest = make_source_manifest()
-            manifest["sources"][0]["training_permission"] = False
             (candidate / "fontes.json").write_text(json.dumps(manifest), encoding="utf-8")
             (candidate / "conversas.jsonl").write_text(
                 "".join(json.dumps(row) + "\n" for row in fixture_rows()),
                 encoding="utf-8"
             )
-            with self.assertRaisesRegex(ValueError, "sem permissão de treino"):
-                prepare(candidate, root / "prepared")
+            report = prepare(candidate, root / "prepared")
+            self.assertEqual(report["status"], "blocked_source_rights_review_pending")
+            self.assertFalse(report["training_started"])
+            self.assertFalse(report["sft_started"])
+            self.assertTrue(report["training_blockers"])
+            self.assertTrue((root / "prepared" / "preparacao.json").is_file())
+            self.assertFalse((root / "prepared" / "sft").exists())
+            self.assertFalse((root / "prepared" / "holdout").exists())
 
 
 if __name__ == "__main__":

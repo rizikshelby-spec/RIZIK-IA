@@ -16,9 +16,12 @@ class OpenAssistantImportTests(unittest.TestCase):
         self.assertEqual(len(manifest["sources"]), 2)
         for source, dataset in zip(manifest["sources"], DATASETS):
             self.assertEqual(source["license"], "Apache-2.0")
-            self.assertTrue(source["training_permission"])
-            self.assertTrue(source["commercial_use_allowed"])
-            self.assertTrue(source["legal_reviewed"])
+            self.assertFalse(source["training_permission"])
+            self.assertFalse(source["commercial_use_allowed"])
+            self.assertFalse(source["legal_reviewed"])
+            self.assertEqual(source["review_status"], "pending_three_independent_reviews_bound_to_exact_dataset_file_sha256")
+            self.assertEqual(source["reviewed_document_sha256"], source["dataset_file_sha256"])
+            self.assertTrue(source["training_authorization"]["approved"])
             self.assertEqual(source["dataset_revision"], dataset["revision"])
             self.assertTrue(source["license_review"]["attribution_required"])
             self.assertTrue(source["privacy_controls"]["user_ids_exported"] is False)
@@ -59,6 +62,7 @@ class OpenAssistantImportTests(unittest.TestCase):
             "text": "Resposta humana revisada.",
             "message_id": "message-1",
             "message_tree_id": "tree-1",
+            "user_id": "author-1",
         }
         self.assertIsNone(rejection_reason(base))
         self.assertEqual(rejection_reason({**base, "synthetic": True}), "synthetic_or_unknown")

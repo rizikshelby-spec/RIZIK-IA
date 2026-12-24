@@ -5,12 +5,20 @@ on:
     paths:
       - "scripts/importar_oasst_ptbr.py"
       - "scripts/testar_importador_oasst_ptbr.py"
+      - "scripts/preparar_oasst_v2.py"
+      - "scripts/testar_preparar_oasst_v2.py"
+      - "treinar_conversas.py"
+      - "validar_corpus.py"
       - ".github/workflows/importar-oasst-ptbr.yml"
   pull_request:
     branches: [main]
     paths:
       - "scripts/importar_oasst_ptbr.py"
       - "scripts/testar_importador_oasst_ptbr.py"
+      - "scripts/preparar_oasst_v2.py"
+      - "scripts/testar_preparar_oasst_v2.py"
+      - "treinar_conversas.py"
+      - "validar_corpus.py"
       - ".github/workflows/importar-oasst-ptbr.yml"
   workflow_dispatch:
     inputs:
@@ -51,6 +59,68 @@ jobs:
             python scripts/importar_oasst_ptbr.py
           fi
 
+      - name: Preservar candidato OASST em quarentena antes do preflight SFT
+        uses: actions/upload-artifact@v4
+        with:
+          name: bach-openassistant-ptbr-candidate
+          path: corpus_conversas/candidatos/openassistant_ptbr/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Instalar dependências do preparador de SFT
+        run: |
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple -r requirements-motor.txt
+
+      - name: Registrar bloqueio de preparação até revisão humana independente
+        run: |
+          set -euo pipefail
+          python -m py_compile scripts/preparar_oasst_v2.py treinar_conversas.py validar_corpus.py
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          candidate=Path("corpus_conversas/candidatos/openassistant_ptbr")
+          manifest=json.loads((candidate/"fontes.json").read_text(encoding="utf-8"))
+          import_report=json.loads((candidate/"relatorio_importacao.json").read_text(encoding="utf-8"))
+          assert manifest["status"]=="pending_three_independent_reviews"
+          assert manifest["training_permission"] is False
+          assert manifest["commercial_use_allowed"] is False
+          assert manifest["legal_reviewed"] is False
+          assert manifest["independent_reviews_complete"] is False
+          assert import_report["training_permission"] is False
+          assert import_report["commercial_use_allowed"] is False
+          assert import_report["legal_reviewed"] is False
+          blockers=[]
+          for source in manifest["sources"]:
+              assert source["reviewed_document_sha256"]==source["dataset_file_sha256"]
+              for role in ("content_review","independent_rights_review","commercial_review"):
+                  review=source[role]
+                  assert review["decision"]=="pending"
+                  assert review["document_sha256"]==source["dataset_file_sha256"]
+                  assert review["reviewer_pseudonym"]==""
+                  blockers.append(f"{source['id']}: revisão independente {role} pendente.")
+          root=Path("artifacts/oasst-v2-training-candidate")
+          root.mkdir(parents=True,exist_ok=True)
+          report={
+              "schema_version":1,
+              "status":"blocked_pending_independent_reviews",
+              "base_conversations":import_report["eligible_conversation_paths"],
+              "human_preference_pairs":import_report["human_preference_pairs"],
+              "training_blockers":blockers,
+              "training_started":False,
+              "sft_started":False,
+              "no_external_holdout_in_training":True,
+              "sft_artifacts_created":False,
+              "holdout_artifacts_created":False,
+              "checkpoints_modified":False,
+              "source_manifest_sha256":import_report["source_manifest_sha256"],
+              "next_required_action":"Obter três revisões humanas independentes por fonte, vinculadas ao SHA-256 exato, antes de gerar SFT ou holdouts."
+          }
+          (root/"preparacao.json").write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+          assert not (root/"sft").exists()
+          assert not (root/"holdout").exists()
+          print(json.dumps(report,ensure_ascii=False,indent=2))
+          PY
+
       - name: Mostrar resumo agregado sem expor dados de usuários
         run: |
           python - <<'PY'
@@ -63,6 +133,8 @@ jobs:
               "rows_read_total": report["rows_read_total"],
               "eligible_conversation_paths": report["eligible_conversation_paths"],
               "eligible_messages": report["eligible_messages"],
+              "authorship_diagnostics": report["authorship_diagnostics"],
+              "rejected_messages_by_reason": report["rejected_messages_by_reason"],
               "human_preference_pairs": report["human_preference_pairs"],
               "preference_signal_counts": report["preference_signal_counts"],
               "preference_training_started": report["preference_training_started"],
@@ -74,10 +146,10 @@ jobs:
           }, ensure_ascii=False, indent=2))
           PY
 
-      - name: Guardar candidato para revisão humana
+      - name: Guardar preparação SFT e holdouts segregados (sem treinar)
         uses: actions/upload-artifact@v4
         with:
-          name: bach-openassistant-ptbr-candidate
-          path: corpus_conversas/candidatos/openassistant_ptbr/
+          name: bach-oasst-v2-prepared-sft-candidate
+          path: artifacts/oasst-v2-training-candidate/
           if-no-files-found: error
           retention-days: 14

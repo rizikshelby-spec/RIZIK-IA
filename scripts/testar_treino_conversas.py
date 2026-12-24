@@ -1,4 +1,4 @@
-import tempfile, unittest, json
+import tempfile, unittest, json, hashlib
 from pathlib import Path
 import torch
 from motor_generativo import CharTokenizer, BACHGPT
@@ -31,6 +31,53 @@ class ConversationalTrainingTests(unittest.TestCase):
         self.assertTrue(sets[0].isdisjoint(sets[2]))
         self.assertTrue(sets[1].isdisjoint(sets[2]))
 
+    def test_largest_author_component_is_kept_in_train_and_holdouts_are_sized(self):
+        rows = []
+        for index in range(50):
+            rows.append({
+                "user": f"Pergunta humana de teste {index}.",
+                "assistant": f"Resposta humana de teste {index}.",
+                "messages": [
+                    {"role": "user", "content": f"Pergunta humana de teste {index}."},
+                    {"role": "assistant", "content": f"Resposta humana de teste {index}."},
+                ],
+                "families": {
+                    "origin": f"origin-{index}",
+                    "authorship": "one-large-author" if index < 20 else f"author-{index}",
+                    "task": f"task-{index}",
+                    "structure": f"structure-{index}",
+                },
+            })
+
+        train, validation, test = split_conversations(rows, seed=123)
+        self.assertGreaterEqual(len(train), 20)
+        self.assertGreaterEqual(len(validation), 10)
+        self.assertGreaterEqual(len(test), 10)
+        self.assertEqual(len(train) + len(validation) + len(test), len(rows))
+        self.assertIn("one-large-author", {row["families"]["authorship"] for row in train})
+
+        split_authors = [
+            {row["families"]["authorship"] for row in part}
+            for part in (train, validation, test)
+        ]
+        self.assertTrue(split_authors[0].isdisjoint(split_authors[1]))
+        self.assertTrue(split_authors[0].isdisjoint(split_authors[2]))
+        self.assertTrue(split_authors[1].isdisjoint(split_authors[2]))
+
+    def test_eight_independent_components_cannot_form_three_splits(self):
+        rows = []
+        for index, source_row in enumerate(self.rows[:8]):
+            row = dict(source_row)
+            row["families"] = {
+                "origin": f"origin-{index}",
+                "authorship": f"author-{index}",
+                "task": f"task-{index}",
+                "structure": f"structure-{index}",
+            }
+            rows.append(row)
+        with self.assertRaisesRegex(ValueError, "pelo menos 9"):
+            split_conversations(rows, seed=123)
+
     def test_same_question_never_leaks_between_splits(self):
         duplicate=dict(self.rows[0])
         duplicate["assistant"]="segunda resposta"
@@ -48,6 +95,15 @@ class ConversationalTrainingTests(unittest.TestCase):
 
     def test_shared_family_never_leaks_between_splits(self):
         rows=[dict(row,families=dict(row["families"])) for row in self.rows]
+        extra=dict(self.rows[0])
+        extra["user"]="Pergunta independente extra para completar o treino."
+        extra["assistant"]="Resposta independente extra."
+        extra["messages"]=[
+            {"role":"user","content":extra["user"]},
+            {"role":"assistant","content":extra["assistant"]},
+        ]
+        extra["families"]=families(99)
+        rows.append(extra)
         rows[1]["families"]["origin"]=rows[0]["families"]["origin"]
         parts=split_conversations(rows,7)
         owner={}
@@ -137,6 +193,22 @@ class ConversationalTrainingTests(unittest.TestCase):
             p.write_text('{"user":"oi"}',encoding="utf-8")
             with self.assertRaises(ValueError):
                 load_conversations(p)
+
+    def test_load_conversations_preserves_auditable_human_preference_provenance(self):
+        with tempfile.TemporaryDirectory() as td:
+            path=Path(td)/"preference.jsonl"
+            rows=[dict(row) for row in self.rows]
+            rows[0]["source_record_ids"]=["oasst1:tree-prompt","oasst1:chosen-rank0","oasst1:rejected-rank1"]
+            rows[0]["training_signal"]="human_rank_0"
+            path.write_text("\n".join(json.dumps(row,ensure_ascii=False) for row in rows),encoding="utf-8")
+            loaded=load_conversations(path)
+            self.assertEqual(loaded[0]["source_record_ids"],rows[0]["source_record_ids"])
+            self.assertEqual(loaded[0]["training_signal"],"human_rank_0")
+
+            rows[0]["training_signal"]="synthetic_generated"
+            path.write_text("\n".join(json.dumps(row,ensure_ascii=False) for row in rows),encoding="utf-8")
+            with self.assertRaisesRegex(ValueError,"training_signal não permitido"):
+                load_conversations(path)
 
     def test_validation_preview_uses_the_same_bpe_segment_boundaries_as_training(self):
         tokens=[bytes([i]) for i in range(256)]+[b"\nO"]
@@ -318,7 +390,28 @@ class ConversationalTrainingTests(unittest.TestCase):
                 "sources":[{
                     "id":"S1","title":"Conteúdo humano original","author":"Equipe",
                     "license":"Original-Author","training_permission":True,
-                    "commercial_use_allowed":False,"legal_reviewed":False,
+                    "commercial_use_allowed":True,"legal_reviewed":True,
+                    "dataset_file_sha256":hashlib.sha256(b"source-document-v1").hexdigest(),
+                    "reviewed_document_sha256":hashlib.sha256(b"source-document-v1").hexdigest(),
+                    "training_authorization":{"approved":True,"explicit_owner_approval":True},
+                    "content_review":{
+                        "reviewer_pseudonym":"reviewer-content-01","decision":"approved","review_date":"2026-12-23",
+                        "evidence_ref":"evidence-content-01","independent_from_project_owner":True,
+                        "document_sha256":hashlib.sha256(b"source-document-v1").hexdigest(),
+                        "edition_integrity_verified":True,"third_party_materials_reviewed":True,"privacy_reviewed":True
+                    },
+                    "independent_rights_review":{
+                        "reviewer_pseudonym":"reviewer-rights-01","decision":"approved","review_date":"2026-12-23",
+                        "evidence_ref":"evidence-rights-01","independent_from_project_owner":True,
+                        "document_sha256":hashlib.sha256(b"source-document-v1").hexdigest(),
+                        "jurisdiction_brazil":True,"rights_verified":True,"training_permitted":True,"adaptation_permitted":True
+                    },
+                    "commercial_review":{
+                        "reviewer_pseudonym":"reviewer-commercial-01","decision":"approved","review_date":"2026-12-23",
+                        "evidence_ref":"evidence-commercial-01","independent_from_project_owner":True,
+                        "document_sha256":hashlib.sha256(b"source-document-v1").hexdigest(),
+                        "model_training_permitted":True,"commercial_use_permitted":True,"checkpoint_distribution_permitted":True
+                    },
                     "review_note":"Conteúdo autorizado para experimento.",
                     "permission_reference":"Autorização documentada da equipe."
                 }]
@@ -326,11 +419,15 @@ class ConversationalTrainingTests(unittest.TestCase):
             data.write_text(raw_data,encoding="utf-8")
             sources.write_text(raw_sources,encoding="utf-8")
             result=build_training_provenance(data)
-            import hashlib
             self.assertEqual(result["dataset_sha256"],hashlib.sha256(data.read_bytes()).hexdigest())
             self.assertEqual(result["source_manifest_sha256"],hashlib.sha256(sources.read_bytes()).hexdigest())
             self.assertEqual(result["training_source_ids"],["S1"])
             self.assertEqual(result["training_sources"][0]["training_permission"],True)
+            self.assertTrue(result["training_sources"][0]["independent_reviews_approved"])
+            self.assertEqual(
+                result["training_sources"][0]["reviewed_document_sha256"],
+                hashlib.sha256(b"source-document-v1").hexdigest()
+            )
 
     def test_training_provenance_blocks_revoked_or_missing_permission(self):
         with tempfile.TemporaryDirectory() as td:
@@ -349,6 +446,82 @@ class ConversationalTrainingTests(unittest.TestCase):
                 }]
             }),encoding="utf-8")
             with self.assertRaisesRegex(ValueError,"permissões revogadas"):
+                build_training_provenance(data)
+
+    def test_training_provenance_blocks_missing_independent_reviews(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)
+            data=root/"conversas.jsonl"
+            sources=root/"fontes.json"
+            data.write_text(json.dumps({"source_id":"S1","user":"Pergunta","assistant":"Resposta"})+"\n",encoding="utf-8")
+            sources.write_text(json.dumps({
+                "schema_version":1,
+                "sources":[{
+                    "id":"S1","title":"OASST pendente","author":"Contributors",
+                    "license":"Apache-2.0","training_permission":True,
+                    "commercial_use_allowed":True,"legal_reviewed":True,
+                    "dataset_file_sha256":"a"*64,"reviewed_document_sha256":"a"*64,
+                    "training_authorization":{"approved":True,"explicit_owner_approval":True}
+                }]
+            }),encoding="utf-8")
+            with self.assertRaisesRegex(ValueError,"revisões independentes incompletas"):
+                build_training_provenance(data)
+
+    def test_training_provenance_blocks_review_hash_mismatch(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)
+            data=root/"conversas.jsonl"
+            sources=root/"fontes.json"
+            data.write_text(json.dumps({"source_id":"S1","user":"Pergunta","assistant":"Resposta"})+"\n",encoding="utf-8")
+            digest=hashlib.sha256(b"source-document-v1").hexdigest()
+            wrong="0"*64
+            source={
+                "id":"S1","title":"Fonte","author":"Equipe","license":"Original-Author",
+                "training_permission":True,"commercial_use_allowed":True,"legal_reviewed":True,
+                "dataset_file_sha256":digest,"reviewed_document_sha256":digest,
+                "training_authorization":{"approved":True,"explicit_owner_approval":True}
+            }
+            roles={
+                "content_review":{
+                    "reviewer_pseudonym":"reviewer-content","decision":"approved","review_date":"2026-12-23",
+                    "evidence_ref":"evidence-content","independent_from_project_owner":True,"document_sha256":digest,
+                    "edition_integrity_verified":True,"third_party_materials_reviewed":True,"privacy_reviewed":True
+                },
+                "independent_rights_review":{
+                    "reviewer_pseudonym":"reviewer-rights","decision":"approved","review_date":"2026-12-23",
+                    "evidence_ref":"evidence-rights","independent_from_project_owner":True,"document_sha256":wrong,
+                    "jurisdiction_brazil":True,"rights_verified":True,"training_permitted":True,"adaptation_permitted":True
+                },
+                "commercial_review":{
+                    "reviewer_pseudonym":"reviewer-commercial","decision":"approved","review_date":"2026-12-23",
+                    "evidence_ref":"evidence-commercial","independent_from_project_owner":True,"document_sha256":digest,
+                    "model_training_permitted":True,"commercial_use_permitted":True,"checkpoint_distribution_permitted":True
+                }
+            }
+            source.update(roles)
+            sources.write_text(json.dumps({"schema_version":1,"sources":[source]}),encoding="utf-8")
+            with self.assertRaisesRegex(ValueError,"document_sha256 não corresponde"):
+                build_training_provenance(data)
+
+    def test_training_provenance_requires_three_distinct_reviewers(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)
+            data=root/"conversas.jsonl"
+            sources=root/"fontes.json"
+            data.write_text(json.dumps({"source_id":"S1","user":"Pergunta","assistant":"Resposta"})+"\n",encoding="utf-8")
+            digest=hashlib.sha256(b"source-document-v1").hexdigest()
+            source={
+                "id":"S1","title":"Fonte","author":"Equipe","license":"Original-Author",
+                "training_permission":True,"commercial_use_allowed":True,"legal_reviewed":True,
+                "dataset_file_sha256":digest,"reviewed_document_sha256":digest,
+                "training_authorization":{"approved":True,"explicit_owner_approval":True}
+            }
+            base={"decision":"approved","review_date":"2026-12-23","independent_from_project_owner":True,"document_sha256":digest}
+            source["content_review"]={**base,"reviewer_pseudonym":"reviewer-same","evidence_ref":"evidence-content","edition_integrity_verified":True,"third_party_materials_reviewed":True,"privacy_reviewed":True}
+            source["independent_rights_review"]={**base,"reviewer_pseudonym":"reviewer-same","evidence_ref":"evidence-rights","jurisdiction_brazil":True,"rights_verified":True,"training_permitted":True,"adaptation_permitted":True}
+            source["commercial_review"]={**base,"reviewer_pseudonym":"reviewer-commercial","evidence_ref":"evidence-commercial","model_training_permitted":True,"commercial_use_permitted":True,"checkpoint_distribution_permitted":True}
+            sources.write_text(json.dumps({"schema_version":1,"sources":[source]}),encoding="utf-8")
+            with self.assertRaisesRegex(ValueError,"não são três pessoas distintas"):
                 build_training_provenance(data)
 
     def test_training_provenance_rejects_unknown_source_ids(self):

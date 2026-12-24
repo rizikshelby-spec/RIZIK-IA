@@ -1,13 +1,98 @@
 #!/usr/bin/env python3
 """Treino conversacional supervisionado do modelo próprio BACH, sem outro modelo."""
 from __future__ import annotations
-import argparse, hashlib, json, math, random, unicodedata
+import argparse, hashlib, json, math, random, re, unicodedata
+from datetime import date
 from pathlib import Path
 import torch
 from torch.nn import functional as F
 from motor_generativo import BACHGPT
 from tokenizador_bpe import ByteBPETokenizer
 from validar_corpus import validate_conversation_corpus, conversation_messages
+
+SOURCE_REVIEW_ROLES = (
+    ("content_review", "content_quality"),
+    ("independent_rights_review", "rights_and_license"),
+    ("commercial_review", "commercial_and_checkpoint_scope"),
+)
+SOURCE_REVIEW_BASE_FIELDS = {
+    "reviewer_pseudonym", "decision", "review_date", "evidence_ref",
+    "independent_from_project_owner", "document_sha256",
+}
+SOURCE_REVIEW_SCOPE_FIELDS = {
+    "content_review": (
+        "edition_integrity_verified", "third_party_materials_reviewed", "privacy_reviewed"
+    ),
+    "independent_rights_review": (
+        "jurisdiction_brazil", "rights_verified", "training_permitted", "adaptation_permitted"
+    ),
+    "commercial_review": (
+        "model_training_permitted", "commercial_use_permitted",
+        "checkpoint_distribution_permitted"
+    ),
+}
+SOURCE_SHA256_RE = re.compile(r"^[a-fA-F0-9]{64}$")
+SOURCE_EVIDENCE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{2,127}$")
+
+
+def _independent_source_review_blockers(source, source_id):
+    blockers = []
+    reviewed_hash = str(source.get("reviewed_document_sha256", "")).strip().lower()
+    expected_hash = str(
+        source.get("dataset_file_sha256")
+        or source.get("document_sha256")
+        or source.get("sha256")
+        or ""
+    ).strip().lower()
+    if not SOURCE_SHA256_RE.fullmatch(reviewed_hash):
+        blockers.append(f"{source_id}: reviewed_document_sha256 ausente/inválido.")
+    if not SOURCE_SHA256_RE.fullmatch(expected_hash):
+        blockers.append(f"{source_id}: SHA-256 do documento-fonte exato ausente/inválido.")
+    elif reviewed_hash != expected_hash:
+        blockers.append(f"{source_id}: reviewed_document_sha256 não corresponde ao documento-fonte fixado.")
+
+    reviewer_ids = []
+    for field, role in SOURCE_REVIEW_ROLES:
+        review = source.get(field)
+        if not isinstance(review, dict):
+            blockers.append(f"{source_id}: falta {field} independente ({role}).")
+            continue
+        missing = sorted(SOURCE_REVIEW_BASE_FIELDS - set(review))
+        if missing:
+            blockers.append(f"{source_id}: {field} sem campos obrigatórios: {', '.join(missing)}.")
+            continue
+        reviewer = str(review.get("reviewer_pseudonym", "")).strip()
+        if not reviewer:
+            blockers.append(f"{source_id}: {field}.reviewer_pseudonym ausente.")
+        else:
+            reviewer_ids.append(reviewer.casefold())
+        if review.get("decision") != "approved":
+            blockers.append(f"{source_id}: {field} não está aprovado.")
+        try:
+            date.fromisoformat(str(review.get("review_date", "")))
+        except (TypeError, ValueError):
+            blockers.append(f"{source_id}: {field}.review_date inválida.")
+        evidence = str(review.get("evidence_ref", "")).strip()
+        if not SOURCE_EVIDENCE_RE.fullmatch(evidence):
+            blockers.append(f"{source_id}: {field}.evidence_ref ausente/inválida.")
+        if review.get("independent_from_project_owner") is not True:
+            blockers.append(f"{source_id}: {field} não confirma independência do proprietário.")
+        if str(review.get("document_sha256", "")).strip().lower() != reviewed_hash:
+            blockers.append(f"{source_id}: {field}.document_sha256 não corresponde ao texto revisado.")
+        for scope_field in SOURCE_REVIEW_SCOPE_FIELDS[field]:
+            if review.get(scope_field) is not True:
+                blockers.append(f"{source_id}: {field}.{scope_field} não está aprovado.")
+    if len(reviewer_ids) == len(SOURCE_REVIEW_ROLES) and len(set(reviewer_ids)) != len(SOURCE_REVIEW_ROLES):
+        blockers.append(f"{source_id}: revisores de conteúdo, direitos e comercial não são três pessoas distintas.")
+
+    owner_authorization = source.get("training_authorization")
+    if not isinstance(owner_authorization, dict) or owner_authorization.get("approved") is not True or owner_authorization.get("explicit_owner_approval") is not True:
+        blockers.append(f"{source_id}: autorização explícita do proprietário ausente.")
+    for flag in ("training_permission", "commercial_use_allowed", "legal_reviewed"):
+        if source.get(flag) is not True:
+            blockers.append(f"{source_id}: {flag} não está aprovado após as revisões independentes.")
+    return blockers
+
 
 def build_training_provenance(data_path):
     """Vincula o checkpoint ao corpus e ao manifesto de permissões exatos."""
@@ -46,6 +131,14 @@ def build_training_provenance(data_path):
     revoked=[source_id for source_id in sorted(used) if by_id[source_id].get("training_permission") is not True]
     if revoked:
         raise ValueError("Treinamento bloqueado: permissões revogadas ou ausentes para: "+", ".join(revoked))
+    review_blockers = []
+    for source_id in sorted(used):
+        review_blockers.extend(_independent_source_review_blockers(by_id[source_id], source_id))
+    if review_blockers:
+        raise ValueError(
+            "Treinamento bloqueado por revisões independentes incompletas: "
+            + " ".join(dict.fromkeys(review_blockers))
+        )
     return {
         "dataset_sha256":hashlib.sha256(raw_data).hexdigest(),
         "source_manifest_sha256":hashlib.sha256(raw_manifest).hexdigest(),
@@ -54,7 +147,9 @@ def build_training_provenance(data_path):
             {
                 "id":source_id,
                 "license":str(by_id[source_id].get("license","")),
-                "training_permission":True
+                "training_permission":True,
+                "reviewed_document_sha256":str(by_id[source_id]["reviewed_document_sha256"]),
+                "independent_reviews_approved":True
             }
             for source_id in sorted(used)
         ]
@@ -92,14 +187,27 @@ def load_conversations(path):
         if key in seen:
             continue
         seen.add(key)
-        rows.append({
+        source_record_ids=obj.get("source_record_ids", [])
+        if not isinstance(source_record_ids, list) or any(
+            not isinstance(value, str) or not value.strip() for value in source_record_ids
+        ):
+            raise ValueError(f"Linha {number}: source_record_ids precisa ser uma lista de identificadores textuais.")
+        training_signal=obj.get("training_signal")
+        if training_signal is not None and training_signal not in {"human_rank_0"}:
+            raise ValueError(f"Linha {number}: training_signal não permitido: {training_signal!r}.")
+        normalized_row={
             "user":user,
             "assistant":assistant,
             "messages":messages,
             "source_id":source_id,
             "category":category,
             "families":{field:str(families[field]).strip() for field in ("origin","authorship","task","structure")}
-        })
+        }
+        if source_record_ids:
+            normalized_row["source_record_ids"]=list(source_record_ids)
+        if training_signal is not None:
+            normalized_row["training_signal"]=training_signal
+        rows.append(normalized_row)
     if len(rows)<10:
         raise ValueError("Adicione pelo menos 10 conversas válidas em formato JSONL.")
     return rows
@@ -156,15 +264,86 @@ def split_conversations(rows,seed=20261213):
             f"Isolamento independente bloqueado: apenas {len(groups)} famílias conectadas; "
             "são necessárias pelo menos 3 para treino, validação e teste."
         )
-    random.Random(seed).shuffle(groups)
-    n_test=max(1,round(len(groups)*0.1))
-    n_val=max(1,round(len(groups)*0.1))
-    n_train=len(groups)-n_test-n_val
-    if n_train<1:
-        raise ValueError("Famílias independentes insuficientes para três conjuntos.")
-    train_groups=groups[:n_train]
-    val_groups=groups[n_train:n_train+n_val]
-    test_groups=groups[n_train+n_val:]
+    rng = random.Random(seed)
+    rng.shuffle(groups)
+
+    minimum_groups_per_split = 3
+    minimum_train_examples = 10
+    minimum_holdout_examples = 10
+
+    if len(groups) < minimum_groups_per_split * 3:
+        raise ValueError(
+            f"Isolamento independente bloqueado: apenas {len(groups)} componentes; "
+            f"são necessários pelo menos {minimum_groups_per_split * 3} "
+            "(3 por partição)."
+        )
+
+    # Aloca componentes inteiros aos dois holdouts até que cada um tenha
+    # pelo menos três componentes e dez exemplos. A seleção best-fit evita
+    # reservar apenas grupos unitários quando existem componentes médios.
+    # Empates dependem da semente; nenhum grupo é dividido ou compartilhado.
+    remaining = list(groups)
+    holdouts = {
+        "validation": [],
+        "test": [],
+    }
+    holdout_sizes = {"validation": 0, "test": 0}
+    tie_order = ["validation", "test"]
+    rng.shuffle(tie_order)
+
+    def holdout_complete(name):
+        return (
+            len(holdouts[name]) >= minimum_groups_per_split
+            and holdout_sizes[name] >= minimum_holdout_examples
+        )
+
+    def choose_holdout_component(name):
+        current_size = holdout_sizes[name]
+        deficit = max(0, minimum_holdout_examples - current_size)
+        if current_size < minimum_holdout_examples:
+            fitting = [group for group in remaining if len(group) <= deficit]
+            if fitting:
+                return max(fitting, key=len)
+            # Nenhum grupo cabe no déficit: escolhe o menor excesso possível.
+            return min(remaining, key=len)
+        # Já atingiu o tamanho; só faltam componentes independentes.
+        return min(remaining, key=len)
+
+    while not all(holdout_complete(name) for name in ("validation", "test")):
+        incomplete = [
+            name for name in ("validation", "test")
+            if not holdout_complete(name)
+        ]
+        name = min(
+            incomplete,
+            key=lambda item: (
+                min(
+                    len(holdouts[item]) / minimum_groups_per_split,
+                    holdout_sizes[item] / minimum_holdout_examples,
+                ),
+                tie_order.index(item),
+            ),
+        )
+        group = choose_holdout_component(name)
+        remaining.remove(group)
+        holdouts[name].append(group)
+        holdout_sizes[name] += len(group)
+
+    if (
+        len(remaining) < minimum_groups_per_split
+        or sum(len(group) for group in remaining) < minimum_train_examples
+    ):
+        raise ValueError(
+            "Treino bloqueado: holdouts independentes deixariam apenas "
+            f"{len(remaining)} componentes e "
+            f"{sum(len(group) for group in remaining)} exemplos; "
+            f"mínimo operacional {minimum_groups_per_split} componentes e "
+            f"{minimum_train_examples} exemplos."
+        )
+
+    train_groups = remaining
+    val_groups = holdouts["validation"]
+    test_groups = holdouts["test"]
     flatten=lambda selected:[row for group in selected for row in group]
     return flatten(train_groups),flatten(val_groups),flatten(test_groups)
 
