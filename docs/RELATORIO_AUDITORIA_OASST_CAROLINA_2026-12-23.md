@@ -185,3 +185,42 @@ A classificação do relatório não pode ser confundida com aprovação neural:
 O validador `scripts/validar_gate_generalizacao.py` agora exige, além do SHA-256 e das quatro categorias runtime, um bloco separado de evidência neural aprovado: checkpoint identificado por SHA-256, no mínimo 20 tarefas neurais inéditas aprovadas, sem uso/derivação dos 31 casos. O workflow manual dos 31 casos baixa o artefato de uma execução anterior, confere o SHA-256, confirma que o JSON foi produzido pelo workflow oficial `Validar BACH AI` e que seu `run_id` corresponde ao informado no disparo manual; só então executa o gate antes de baixar o checkpoint ou iniciar a comparação.
 
 **Estado atual:** a suíte foi adicionada ao código e ao workflow; sua execução/artefato ainda precisa ser confirmada pela CI. Nenhuma generalização neural foi declarada. O baseline de 31 casos não deve ser repetido até passar a evidência neural independente.
+## Revalidação da PR #174 em 24/12/2026
+
+A branch foi atualizada sobre a main em 8e065223dac33cb380a081ead853b146ed609cf7, preservando as alterações da auditoria e dos gates. A PR permanece em rascunho; não foi mesclada.
+
+### Suíte independente e CI
+
+- Commit validado: 86176f3c462d5e0328b6a2d3af29f5e685b198b8.
+- Run 51612465253 — Validar BACH AI: sucesso.
+- Artifact 17778798821 — bach-independent-generalization-report.
+- SHA-256 do relatório: 3dacb13668e849ef9f535cb73cb6b30f9c9cc5637259c6ef50112a7dd71c4032.
+- Resultado do runtime: runtime_passed_neural_pending; 23 tarefas passaram de 23.
+- neural_generalization_passed=false; benchmark31_excluded=true; training_started=false.
+- Os testes unitários do gate passaram, inclusive o teste que rejeita um relatório apenas de runtime sem evidência neural.
+- Run 51612465501 — Validar BACH Generative Core: sucesso.
+- Run 51612465234 — testes de fine-tuning: sucesso; foi execução de testes, não treinamento.
+- Runs 51612465371 (revisão Gutenberg) e 51612465298 (validação da fila de autores): sucesso.
+
+A aprovação de runtime não comprova generalização do Transformer. Ainda é necessário produzir evidência neural independente, com checkpoint e hash identificados, antes de liberar a avaliação reservada dos 31 casos.
+
+### Revalidação OASST e bloqueio de SFT
+
+- Run 51612465218; artifacts 17778504586 (bach-openassistant-ptbr-candidate) e 17778572142 (bach-oasst-v2-prepared-sft-candidate).
+- 411 conversas-base; 516 conversas consideradas na composição do preflight.
+- 724 pares de preferência humana; 105 exemplos adicionados após deduplicação, 609 duplicados e 10 rejeitados.
+- Famílias independentes detectadas: origem 259, autoria 10, tarefa 364 e estrutura 516.
+- Split resultante: treino 513, validação 2 e teste 1; mínimo exigido: 26 em cada holdout.
+- Resultado: blocked_insufficient_author_holdouts.
+
+O relatório confirma sft_started=false, training_started=false, checkpoint_modified=false e no_sft_or_holdout_files_written=true. Portanto, o pacote preparado continua candidato em quarentena; nenhum SFT deve ser iniciado. O número de famílias de autoria (10) permanece abaixo do plano de coleta de 20 grupos independentes.
+
+Run 51612465318 preservou o pacote Carolina no artifact 17779266452 (bach-carolina-review-candidates); a conclusão do workflow valida a preparação e a quarentena, não aprova automaticamente os documentos para treinamento.
+
+### Proteção dos 31 casos
+
+O run automático 51612308081, criado pelo antigo gatilho de PR, falhou ao tentar baixar o relatório independente que não existia naquela execução. O passo de validação do gate, o download do checkpoint e a execução dos 31 casos foram ignorados; não houve nova avaliação desses casos.
+
+Para impedir recorrência, o workflow .github/workflows/avaliar-bachgpt-bpe-fixed-baseline.yml voltou a aceitar apenas workflow_dispatch, exigindo generalization_run_id e generalization_report_sha256. O gate verifica a evidência neural e a proveniência antes de permitir baixar o checkpoint. O relatório atual, com neural pendente, não satisfaz esse requisito.
+
+Estado desta revalidação: CI principal e runtime independente passaram; generalização neural continua pendente; SFT segue bloqueado por holdouts/autoria; Carolina e novos textos continuam em quarentena; nenhum peso ou checkpoint foi modificado; nenhuma avaliação nova dos 31 casos foi executada.
