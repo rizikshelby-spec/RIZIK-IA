@@ -33,6 +33,28 @@ process.stdout.write(JSON.stringify({ vectors, segmentIds, segmentedIds, joinedI
 
 
 class PythonJavaScriptBPEParityTests(unittest.TestCase):
+    def test_bpe_learns_repeated_portuguese_words_and_symbols_without_losing_them(self):
+        training_text = (
+            "BACH aprende inteligência, programação e português brasileiro. "
+            "Moeda R$ 1.234,56; matemática π ∑ √ → ∞; emoji 🧠🚀🇧🇷. "
+        ) * 40
+        tokenizer = ByteBPETokenizer.train([training_text], vocab_size=512, min_frequency=2)
+        examples = [
+            "inteligência e programação",
+            "R$ 1.234,56; π ∑ √ → ∞",
+            "🧠🚀🇧🇷",
+            "é, café, ação e português",
+        ]
+        for sample in examples:
+            with self.subTest(sample=sample):
+                self.assertEqual(tokenizer.decode(tokenizer.encode(sample)), sample)
+        self.assertLess(
+            len(tokenizer.encode(training_text)),
+            len(training_text.encode("utf-8")),
+            "merges frequentes devem reduzir a fragmentação em relação ao fallback de bytes",
+        )
+        self.assertTrue(any(len(token) > 4 for token in tokenizer.tokens[256:]))
+
     def test_utf8_encoding_decoding_eos_and_segment_boundaries_match(self):
         if shutil.which("node") is None:
             self.skipTest("Node.js não está disponível neste ambiente.")
