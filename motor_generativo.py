@@ -303,6 +303,16 @@ def evaluate_train_validation(model, train_data, validation_data, context, devic
     }
 
 
+def validation_improved(candidate_loss, baseline_loss, min_delta=1e-4):
+    """Só aceita checkpoint quando a validação melhora sobre o estado inicial."""
+    values=(candidate_loss,baseline_loss,min_delta)
+    if any(isinstance(value,bool) or not isinstance(value,(int,float)) for value in values):
+        return False
+    if not all(math.isfinite(float(value)) for value in values) or min_delta<0:
+        return False
+    return float(candidate_loss)<float(baseline_loss)-float(min_delta)
+
+
 def evaluate_pretraining_splits(model, train_data, validation_data, test_data, context, device, max_batches=64):
     """Avalia os três splits com a mesma métrica determinística após selecionar o checkpoint."""
     return {
@@ -515,6 +525,8 @@ def main():
     data_root=Path(args.data_dir)
     out=Path(args.out_dir)
     out.mkdir(parents=True,exist_ok=True)
+    if (out/"bach_core.pt").exists():
+        raise SystemExit("Saída já contém bach_core.pt; use um diretório novo para não confundir checkpoint antigo com candidato desta execução.")
     from scripts.preflight_strict_pretraining import audit_source_rights_before_tokenizer
     source_manifest_path=data_root/"fontes.json"
     source_rights_report=audit_source_rights_before_tokenizer(data_root,source_manifest_path)
@@ -593,8 +605,6 @@ def main():
     except ValueError as exc:
         raise SystemExit(str(exc)) from exc
     minimum_ratio=scale_gate["minimum_train_tokens_per_parameter"]
-    opt=torch.optim.AdamW(model.parameters(),lr=args.lr,weight_decay=0.1)
-    best=float("inf")
     patience=0;max_patience=8;min_delta=1e-4
     loss_curve=[]
     train_bytes=max(1,sum(len(document.encode("utf-8")) for _,document in train_docs))
@@ -606,6 +616,10 @@ def main():
     baseline["train_bits_per_byte"]=baseline["train_loss"]*len(train)/train_bytes/math.log(2)
     baseline["validation_bits_per_byte"]=baseline["validation_loss"]*len(val)/validation_bytes/math.log(2)
     loss_curve.append({"step":0,**baseline,"last_minibatch_loss":None})
+    best=float(baseline["validation_loss"])
+    if not math.isfinite(best):
+        raise SystemExit("Validação inicial não finita; pré-treinamento bloqueado.")
+    opt=torch.optim.AdamW(model.parameters(),lr=args.lr,weight_decay=0.1)
     print(
         f"step=0 train_loss={baseline['train_loss']:.4f} "
         f"val_loss={baseline['validation_loss']:.4f} (baseline)",
@@ -635,7 +649,7 @@ def main():
                 f"val_loss={vl:.4f} last_minibatch_loss={point['last_minibatch_loss']:.4f}",
                 flush=True
             )
-            if math.isfinite(vl) and vl<best-min_delta:
+            if validation_improved(vl,best,min_delta):
                 best=vl;patience=0
                 torch.save({"state_dict":{k:v.detach().cpu().clone() for k,v in model.state_dict().items()},"config":{"vocab_size":tok.vocab_size,"context":args.context,"width":args.width,"layers":args.layers,"heads":args.heads},"validation_loss":best,"tokenizer_type":tok.format_type,"eos_token_id":tok.eos_token_id},out/"bach_core.pt")
             else:
