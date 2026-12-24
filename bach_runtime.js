@@ -212,7 +212,7 @@ async function generate(prompt,options={}){
   const repetitionPenalty=Number.isFinite(rawPenalty)?Math.max(1,Math.min(2,rawPenalty)):1.12;
   const repetitionWindow=Math.max(8,Math.min(256,Math.floor(Number(options.repetitionWindow)||64)));
   let cache=[],generated=[];
-  const decoder=new TextDecoder();
+  const decoder=new TextDecoder("utf-8",{fatal:true});
   const startedAt=performance.now();let firstTokenMs=null,totalInferenceMs=0,stopReason="max_tokens";
   for(let step=0;step<maxNew;step++){
     const inputIds=kv?(step===0?ids:[ids[ids.length-1]]):ids.slice(-context);
