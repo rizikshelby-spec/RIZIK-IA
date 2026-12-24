@@ -38,7 +38,7 @@ assert.match(source,/agente_cognitivo\.js\?v=9/,
   "o roteador atualizado precisa de uma nova chave de cache");
 assert.match(source,/bach_cognition\.js\?v=36/,
   "o cérebro cognitivo atualizado precisa de uma nova chave de cache");
-assert.match(source,/bach-audit-build.*2026-12-24-bach-controlled-intent-review-01/,
+assert.match(source,/bach-audit-build.*2026-12-24-bach-deterministic-router-03/,
   "o build publicado precisa carregar um marcador novo");
 
 assert.match(source,/const planoAutoPesquisa = planoCognitivoInicial/,
@@ -58,7 +58,7 @@ assert.equal(loaderBindings.length,loaderModules.length,
   "cada import deve corresponder exatamente à variável do destructuring");
 assert.equal(new Set(loaderModules).size,loaderModules.length,
   "um módulo não pode aparecer duplicado e deslocar os demais imports");
-for(const [binding,module] of [["mAgente","agente_cognitivo.js"],["mCogn","bach_cognition.js"],["mMem","memoria_contextual.js"],["mPerc","bach_percepcao.js"],["mSources","fontes_ui.js"],["mEspecialistas","especialistas.js"]]){
+for(const [binding,module] of [["mAgente","agente_cognitivo.js"],["mCogn","bach_cognition.js"],["mMem","memoria_contextual.js"],["mPerc","bach_percepcao.js"],["mSources","fontes_ui.js"],["mEspecialistas","especialistas.js"],["mTasks","solucionador_tarefas.js"]]){
  assert.equal(loaderBindings.indexOf(binding),loaderModules.indexOf(module),
   binding+" deve receber exatamente "+module);
 }
