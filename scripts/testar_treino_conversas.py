@@ -629,7 +629,8 @@ class ConversationalTrainingTests(unittest.TestCase):
               "summary":{"train_tokens":3000,"parameter_count":100,"tokens_per_parameter":30.0}}
             preflight.write_text(json.dumps(report),encoding="utf-8")
             preflight_hash=hashlib.sha256(preflight.read_bytes()).hexdigest()
-            manifest={"strict_preflight_status":"passed","strict_preflight_sha256":preflight_hash,
+            manifest={"architecture":"BACHGPT-byte-bpe-decoder-v2","tokenizer_type":"byte-bpe-v2","vocab_size":2048,"context":220,
+              "strict_preflight_status":"passed","strict_preflight_sha256":preflight_hash,
               "strict_preflight_source_manifest_sha256":sources_hash,"split_manifest_sha256":sources_hash,
               "checkpoint_sha256":checkpoint_hash,"tokenizer_sha256":tokenizer_hash,
               "source_readiness_status":"passed","source_readiness_sha256":readiness_hash,
