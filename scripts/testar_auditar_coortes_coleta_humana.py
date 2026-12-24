@@ -163,7 +163,7 @@ class HumanCohortAuditTests(unittest.TestCase):
         first = make_conversation("conversation-shape-a", "cohort-train-001", "prompt-a", "assistant-a")
         second = make_conversation("conversation-shape-b", "cohort-train-002", "prompt-b", "assistant-b")
         first["messages"][0]["content"] = "Explique a fotossintese com exemplos práticos e linguagem acessível."
-        first["messages"][1]["content"] = "A fotossintese transforma luz em energia química nas plantas."
+        first["messages"][1]["content"] = "A fotossintese transforma luz em energia química nas plantas verdes."
         second["messages"][0]["content"] = "Descreva a gravidade com exemplos cotidianos e linguagem acessível."
         second["messages"][1]["content"] = "A gravidade atrai corpos com massa e influencia seus movimentos."
         candidates = _structural_similarity_candidates({
@@ -183,7 +183,7 @@ class HumanCohortAuditTests(unittest.TestCase):
             "conversation-struct-b": second,
         })
         self.assertEqual(len(candidates), 1)
-        self.assertNotIn("semantic_duplicate", candidates[0]["interpretation"])
+        self.assertIn("not_semantic_duplicate", candidates[0]["interpretation"])
         self.assertEqual(candidates[0]["interpretation"], "coarse_structure_match_not_semantic_duplicate")
 
     def test_lexical_overlap_queue_flags_near_copy_for_human_review_only(self):
@@ -202,9 +202,15 @@ class HumanCohortAuditTests(unittest.TestCase):
         second = make_conversation("conversation-002", "cohort-train-002", "prompt-author-002", "assistant-author-002")
         first["messages"][0]["content"] = "Explique como funciona a fotossintese nas plantas usando exemplos claros e etapas simples."
         second["messages"][0]["content"] = "Descreva os fundamentos da programacao funcional com exemplos completamente distintos."
+        first["messages"][1]["content"] = "A clorofila captura radiacao solar para a fotossintese."
+        second["messages"][1]["content"] = "Funcoes puras evitam estado compartilhado em programas."
         records = [make_consent(first), make_consent(second)]
+        registry = make_registry({
+            "cohort-train-001": {"assistant": "assistant-author-001", "prompts": ["prompt-author-001", "prompt-a2", "prompt-a3"]},
+            "cohort-train-002": {"assistant": "assistant-author-002", "prompts": ["prompt-author-002", "prompt-b2", "prompt-b3"]}
+        })
         with tempfile.TemporaryDirectory() as tmp:
-            report = run_audit(Path(tmp), [first, second], records)
+            report = run_audit(Path(tmp), [first, second], records, registry)
         self.assertEqual(report["lexical_similarity_review_queue"], [])
         self.assertFalse(report["training_eligible"])
         self.assertEqual(report["status"], "collection_partial_audit_passed")
