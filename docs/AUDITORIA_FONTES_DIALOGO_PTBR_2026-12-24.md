@@ -95,3 +95,18 @@ A política padrão de licenciamento do fornecedor (atualizada em fevereiro de 2
 Fontes consultadas:
 - https://www.futurebeeai.com/dataset/text-dataset/portuguese-general-domain-conversation-text-dataset
 - https://www.futurebeeai.com/policies/ai-data-license-agreement
+
+
+## Atualização de triagem — TalkBank e datasets auxiliares (24/12/2026)
+
+- **TalkBank / C-ORAL-BRASIL I e II:** as regras gerais atuais do TalkBank declaram que os dados são compartilhados sob CC BY-NC-SA 4.0, proíbem sua incorporação em produtos comerciais e em LLMs. O C-ORAL-BRASIL II é um corpus de conversas espontâneas, mas isso não supera a restrição da plataforma; a autorização de publicação de 51 gravações da mídia não equivale a permissão para treinamento generativo. Classificado como excluído para pré-treinamento/SFT comercial, salvo autorização escrita específica e válida.
+- **Atos de Fala PT-BR:** o cartão declara que a v1 é sintética, gerada/anotada por pipeline de modelo professor e não constitui gold humano. A licença CC BY 4.0 não transforma o conteúdo em diálogos humanos. Excluído da contagem de dados humanos e do SFT conversacional humano.
+- **SemFence PT-BR Sentences:** permanece excluído como pacote completo porque mistura frases CC0 do Common Voice com frases geradas por Qwen e templates; o próprio cartão alerta que as frases geradas não foram revisadas por humanos. Não contar como diálogos humanos nem importar o conjunto completo.
+
+**Resultado da triagem:** nenhuma dessas três fontes satisfaz os requisitos de diálogos humanos PT-BR autorizados para SFT comercial. Nenhum arquivo foi baixado ou importado e nenhuma permissão foi alterada.
+
+Fontes consultadas:
+- https://talkbank.org/0share/rules.html
+- https://talkbank.org/ca/access/C-ORAL-BRASIL-II.html
+- https://huggingface.co/datasets/lucianfialho/atos-de-fala-ptbr-dataset
+- https://huggingface.co/datasets/semfence/ptbr-sentences
