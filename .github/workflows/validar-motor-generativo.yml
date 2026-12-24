@@ -44,6 +44,12 @@ on:
       - "scripts/testar_percepcao.py"
       - "llm.js"
       - "scripts/testar_motor_generativo.py"
+      - "scripts/preflight_strict_pretraining.py"
+      - "scripts/testar_preflight_strict_pretraining.py"
+      - "scripts/testar_integracao_preflight_motor.py"
+      - "scripts/validar_gate_generalizacao.py"
+      - "scripts/testar_gate_generalizacao.py"
+      - "scripts/testar_gates_benchmark_31.mjs"
       - "scripts/auditar_caminho_generativo.py"
       - "scripts/importar_legislacao_oficial_ptbr.py"
       - "scripts/medir_legislacao_oficial_ptbr.py"
@@ -158,7 +164,11 @@ jobs:
         run: |
           python -m py_compile avaliar_bach.py scripts/testar_benchmark_bach.py
           python -m unittest scripts.testar_benchmark_bach -v
-      - name: Testar treinamento conversacional supervisionado
+      - name: Testar preflight estrito de pré-treino e vínculo de hashes
+        run: |
+          python -m py_compile scripts/preflight_strict_pretraining.py scripts/testar_preflight_strict_pretraining.py scripts/testar_integracao_preflight_motor.py
+          python -m unittest scripts.testar_preflight_strict_pretraining scripts.testar_integracao_preflight_motor -v
+      - name: Testar treinamento conversacional supervisionado e gates de SFT
         run: python -m unittest scripts.testar_treino_conversas -v
       - name: Testar métricas independentes de áudio e visão
         run: |
