@@ -1,8 +1,13 @@
 #!/usr/bin/env python3
 """Comparação diagnóstica, sem treinamento, aprovação ou acesso ao benchmark congelado."""
-import argparse, hashlib, json, re, time, unicodedata
+import argparse, hashlib, json, re, sys, time, unicodedata
 from pathlib import Path
 from collections import defaultdict
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
 import torch
 from motor_generativo import BACHGPT
 from tokenizador_bpe import ByteBPETokenizer
