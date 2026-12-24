@@ -442,7 +442,7 @@ function solveScience(text) {
 function solveEvidenceAndUncertainty(text) {
   const n = normalize(text);
   if (/\b(preco atual|valor atual|quanto custa hoje)\b/.test(n) &&
-      /\b(trecho|excerto|fragmento|apenas|somente)\b/.test(n)) {
+      /\b(trecho|excerto|fragmento|apenas|somente|so|unicamente|exclusivamente)\b/.test(n)) {
     return answer(
       "O trecho não informa o preço atual. Ele não fornece uma fonte vigente com valor, moeda, mercado e data da consulta; por isso, não é correto inventar um preço.",
       "limite_de_evidencia"
