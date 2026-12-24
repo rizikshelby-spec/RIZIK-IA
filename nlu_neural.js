@@ -81,9 +81,20 @@ function setCloudUploadEnabled(enabled) {
   } catch { return false; }
 }
 
+function ehConteudoNaoCompartilhavel(texto) {
+  const s = String(texto || "").trim();
+  return ehEntradaSensivel(s) ||
+    /[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/i.test(s) ||
+    /\\b\\d{3}\\.?\\d{3}\\.?\\d{3}-?\\d{2}\\b/.test(s) ||
+    /\\b\\d{2}\\.?\\d{3}\\.?\\d{3}\\/?\\d{4}-?\\d{2}\\b/.test(s) ||
+    /\\b(?:\\+?55\\s*)?(?:\\(?\\d{2}\\)?\\s*)?9?\\d{4}[- ]?\\d{4}\\b/.test(s) ||
+    /\\b(?:saude|doenca|medicamento|remedio|diagnostico|sintoma|gravidez|sexual|senha|password|cartao|cpf|rg|endereco|religiao|partido|eleicao|orientacao sexual|authorization|api[_ -]?key|secret|token)\\b/i.test(s) ||
+    /\\b(?:meu nome (?:e|é)|me chamo|meu telefone|meu email|meu endereco)\\b/i.test(s);
+}
+
 function enviarParaNuvem({ tipo = "evento", entrada = "", intencao = "", motivo = "" }) {
   const base = getCloudUrl();
-  if (!base || !cloudUploadEnabled() || ehEntradaSensivel(entrada)) return;
+  if (!base || !cloudUploadEnabled() || ehConteudoNaoCompartilhavel(entrada)) return;
   const agora = Date.now();
   if (agora - ultimoEnvioNuvem < 2000) return;
   ultimoEnvioNuvem = agora;
