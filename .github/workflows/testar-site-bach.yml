@@ -17,6 +17,10 @@ on:
       - "bach_percepcao.js"
       - "artifacts/bach-chat/**"
       - "scripts/testar_site_bach.mjs"
+      - "solucionador_tarefas.js"
+      - "scripts/avaliar_bach_ia1_31_e2e.mjs"
+      - "avaliacao/casos.jsonl"
+      - "avaliacao/criterios.json"
       - "planning.js"
       - "registry.js"
       - "arquivos.js"
@@ -37,6 +41,10 @@ on:
       - "bach_autoria_respostas.js"
       - "bach_percepcao.js"
       - "scripts/testar_site_bach.mjs"
+      - "solucionador_tarefas.js"
+      - "scripts/avaliar_bach_ia1_31_e2e.mjs"
+      - "avaliacao/casos.jsonl"
+      - "avaliacao/criterios.json"
       - "planning.js"
       - "registry.js"
       - "arquivos.js"
@@ -110,7 +118,7 @@ jobs:
   browser-pr-preview:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 60
     steps:
       - name: Baixar a branch da PR
         uses: actions/checkout@v4
@@ -135,3 +143,70 @@ jobs:
         env:
           BACH_TEST_URL: http://127.0.0.1:4173/
         run: node scripts/testar_site_bach.mjs
+      - name: Executar os 31 casos congelados no chat da PR
+        continue-on-error: true
+        env:
+          BACH_TEST_URL: http://127.0.0.1:4173/
+          GITHUB_SHA: ${{ github.sha }}
+        run: node scripts/avaliar_bach_ia1_31_e2e.mjs
+
+      - name: Aplicar critérios congelados e avaliar a rota determinística
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          from avaliacao.quality_gate import evaluate_report
+
+          reports = sorted(Path("avaliacao/resultados").glob("ia1-end-to-end-31-*.json"))
+          if not reports:
+              raise SystemExit("A avaliação end-to-end não produziu relatório dos 31 casos.")
+          target = reports[-1]
+          report = json.loads(target.read_text(encoding="utf-8"))
+          quality = evaluate_report(report)
+          results = [item for item in report.get("results", []) if isinstance(item, dict)]
+          solver = [item.get("deterministic_solver_result") or {} for item in results]
+          report["integrated_solver_metrics"] = {
+              "cases_total": len(results),
+              "cases_with_answer": sum(bool(item.get("response")) for item in results),
+              "cases_with_solver_invocation": sum(bool(item.get("deterministic_solver_invoked")) for item in results),
+              "cases_handled_by_solver": sum(item.get("handled") is True for item in solver),
+              "solver_types": sorted({str(item.get("type") or "") for item in solver if item.get("handled")})
+          }
+          report["integrated_quality"] = {
+              "checks_passed": quality["checks_passed"],
+              "checks_total": quality["checks_total"],
+              "cases_passed": quality["cases_passed"],
+              "cases_total": quality["cases_total"],
+              "check_rate": quality["check_rate"],
+              "case_pass_rate": quality["case_pass_rate"],
+              "passed": quality["passed"],
+              "manual_review_required": True
+          }
+          report["training_executed"] = False
+          report["benchmark_cases_modified"] = False
+          target.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+          print(json.dumps({
+              "cases": quality["cases_total"],
+              "cases_passed": quality["cases_passed"],
+              "checks": f'{quality["checks_passed"]}/{quality["checks_total"]}',
+              "check_rate": quality["check_rate"],
+              "solver_invoked": report["integrated_solver_metrics"]["cases_with_solver_invocation"],
+              "solver_handled": report["integrated_solver_metrics"]["cases_handled_by_solver"],
+              "solver_types": report["integrated_solver_metrics"]["solver_types"],
+              "manual_review_required": True
+          }, ensure_ascii=False, indent=2))
+          if report.get("fatal_error") or len(results) != 31:
+              raise SystemExit("Avaliação incompleta: o benchmark não pode aprovar a versão.")
+          if quality["cases_passed"] != 31 or quality["checks_passed"] != quality["checks_total"]:
+              raise SystemExit("Gate reprovado: são necessários 31/31 casos e 100% das verificações congeladas.")
+          PY
+
+      - name: Preservar relatório integrado dos 31 casos
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bach-integrated-31-report-${{ github.sha }}
+          path: avaliacao/resultados/ia1-end-to-end-31-*.json
+          if-no-files-found: warn
+          retention-days: 30
