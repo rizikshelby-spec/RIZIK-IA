@@ -80,6 +80,20 @@ class TestCatalogoFontes(unittest.TestCase):
         self.assertIn("cob_32", coerll["acceptance_rule"])
         self.assertIn("user/assistant", coerll["acceptance_rule"])
 
+    def test_talkbank_default_license_blocks_commercial_llm_training(self):
+        data = json.loads(CATALOG.read_text(encoding="utf-8"))
+        source = next(x for x in data["candidates"] if x["id"] == "CORAL-BRASIL-II-TALKBANK")
+        self.assertEqual(source["license_default"], "CC BY-NC-SA 4.0")
+        self.assertEqual(source["license_terms_url"], "https://talkbank.org/0share/rules.html")
+        self.assertIn("LLM", source["license_claim"])
+        self.assertIn("não podem ser incluídos nos modelos", source["license_claim"])
+        self.assertIn("treinamento de LLM", source["acceptance_rule"])
+        self.assertFalse(source["training_permission"])
+        self.assertFalse(source["commercial_use_allowed"])
+        self.assertFalse(source["legal_reviewed"])
+        self.assertFalse(source["checkpoint_distribution_permission"])
+        self.assertTrue(any("CC BY-NC-SA 4.0" in item for item in source["exclusions"]))
+
     def test_noncommercial_dialog_corpora_are_excluded_from_commercial_sft(self):
         data = json.loads(CATALOG.read_text(encoding="utf-8"))
         excluded = {x["id"]: x for x in data["excluded_sources"]}
