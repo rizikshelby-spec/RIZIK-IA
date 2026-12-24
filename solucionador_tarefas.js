@@ -574,4 +574,4 @@ function respond(text, context = {}) {
   return null;
 }
 
-export const SolucionadorTarefas = { responder };
+export const SolucionadorTarefas = { responder: respond };
