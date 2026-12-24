@@ -187,7 +187,7 @@ const fossilPlural = run("Corrija a concordância: 'Os fóssil está aqui'.");
 assert.match(fossilPlural.texto, /Os fósseis estão aqui/);
 
 const funnelPlural = run("Corrija a concordância: 'Os funil está aqui'.");
-assert.match(funnelPlural.texto, /Os funis correm/);
+assert.match(funnelPlural.texto, /Os funis estão aqui/);
 
 const lighthousePlural = run("Corrija a concordância: 'Os farol está aqui'.");
 assert.match(lighthousePlural.texto, /Os faróis estão aqui/);
