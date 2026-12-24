@@ -34,7 +34,7 @@ assert.match(source,/agente_cognitivo\.js\?v=9/,
   "o roteador atualizado precisa de uma nova chave de cache");
 assert.match(source,/bach_cognition\.js\?v=36/,
   "o cérebro cognitivo atualizado precisa de uma nova chave de cache");
-assert.match(source,/bach-audit-build.*2026-12-23-bach-ia1-coherence-routing-cache-01/,
+assert.match(source,/bach-audit-build.*2026-12-24-bach-experimental-dialogue-isolation-01/,
   "o build publicado precisa carregar um marcador novo");
 
 assert.match(source,/const planoAutoPesquisa = planoCognitivoInicial/,
@@ -81,5 +81,21 @@ assert.match(source,/Mente\.responder\(texto, \{ alvo, history, cognitivePlan: p
   "o roteador deve enviar o plano ao módulo de diálogo");
 assert.match(legacyMind,/opts\?\.cognitivePlan&&opts\.cognitivePlan\.shouldResearch!==true/,
   "a heurística antiga de perguntas não pode ignorar a decisão de não pesquisar");
+
+
+const modelAttemptIndex = source.indexOf("const respostaCognitiva = await BACHCognition.respond");
+const experimentalFailureGuardIndex = source.indexOf("if (experimentalConversationTurn && proprioTentado)");
+const correctionFallbackIndex = source.indexOf("const segCorr = AutoCorretor.processarSeguimentoDeCorrecao");
+const brainFallbackIndex = source.indexOf("const r = RizikBrain.think(texto)");
+const linkHandlingIndex = source.indexOf("if(pediuAnaliseLink||palavrasRestantes<=12)");
+assert.ok(modelAttemptIndex >= 0 && modelAttemptIndex < experimentalFailureGuardIndex,
+  "a BACH deve tentar o Transformer antes de aplicar a proteção de falha experimental");
+assert.ok(experimentalFailureGuardIndex > linkHandlingIndex &&
+  experimentalFailureGuardIndex < correctionFallbackIndex &&
+  experimentalFailureGuardIndex < brainFallbackIndex,
+  "a falha experimental deve ficar visível antes dos fallbacks heurísticos, sem bloquear análise de links");
+assert.match(source,/if \(experimentalConversationTurn && proprioTentado\)/,
+  "a proteção só pode atuar quando o turno é conversacional e o Transformer foi realmente tentado");
+assert.match(source,/geração experimental não validada/);
 
 console.log("Proteção de roteamento: limite recursivo e incremento validados.");
