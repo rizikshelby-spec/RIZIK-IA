@@ -91,9 +91,6 @@ class TestCatalogoFontes(unittest.TestCase):
         self.assertTrue(source["purchase_requires_owner_approval"])
         self.assertIn("português", source["reported_scope"].casefold())
         self.assertIn("pt-BR", source["acceptance_rule"])
-        self.assertIn("sentences_detailed", source["acceptance_rule"])
-        self.assertIn("sentences_base", source["acceptance_rule"])
-        self.assertIn("base=0", source["acceptance_rule"])
         self.assertIn("SHA-256", source["acceptance_rule"])
 
 
@@ -185,6 +182,9 @@ class TestCatalogoFontes(unittest.TestCase):
         self.assertIn("pt-BR", source["acceptance_rule"])
         self.assertIn("user/assistant", source["acceptance_rule"])
         self.assertIn("SHA-256", source["acceptance_rule"])
+        self.assertIn("sentences_detailed", source["acceptance_rule"])
+        self.assertIn("sentences_base", source["acceptance_rule"])
+        self.assertIn("base=0", source["acceptance_rule"])
 
     def test_trilhas_de_dados_sao_separadas(self):
         data = json.loads(CATALOG.read_text(encoding="utf-8"))
