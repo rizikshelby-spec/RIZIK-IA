@@ -189,7 +189,7 @@ function solveAgeRelation(text) {
 function solveLogic(text) {
   const raw = String(text);
   const all = raw.match(/\bTodos?\s+(?:os|as)\s+([\p{L}\s-]+?)\s+s[aã]o\s+([\p{L}\s-]+?)[.!?]/iu);
-  const some = raw.match(/\bAlgumas?\s+(?:os|as)?\s*([\p{L}\s-]+?)\s+s[aã]o\s+([\p{L}\s-]+?)[.!?]/iu);
+  const some = raw.match(/\bAlgum(?:a|as|s)?\s+(?:os|as)?\s*([\p{L}\s-]+?)\s+s[aã]o\s+([\p{L}\s-]+?)[.!?]/iu);
   if (!all || !some || !/\b(concluir|conclus[aã]o|podemos|inferir|resulta)\b/i.test(raw)) return null;
   const subset = normalize(all[1]).trim();
   const superset = normalize(all[2]).trim();
