@@ -82,6 +82,7 @@ jobs:
           test -s artifacts/model/bach_core.pt
           test -s artifacts/model/tokenizer.json
           test -s artifacts/model/manifest.json
+          test -s artifacts/model/integrity.json
           test -s artifacts/model/bach_core.onnx
           test -s artifacts/model/post-sft-benchmark.json
 
@@ -95,6 +96,7 @@ jobs:
           neural=report["neural_generalization"]
           manifest_path=root/"manifest.json"
           manifest=json.loads(manifest_path.read_text(encoding="utf-8"))
+          integrity=json.loads((root/"integrity.json").read_text(encoding="utf-8"))
           sha=lambda path:hashlib.sha256(path.read_bytes()).hexdigest()
           actual={
               "checkpoint":sha(root/"bach_core.pt"),
@@ -114,6 +116,17 @@ jobs:
           post=json.loads((root/"post-sft-benchmark.json").read_text(encoding="utf-8"))
           assert post.get("model_checkpoint_sha256")==actual["checkpoint"]
           assert post.get("model_onnx_sha256")==actual["onnx"]
+          integrity_expected={
+              "checkpoint_sha256":actual["checkpoint"],
+              "tokenizer_sha256":actual["tokenizer"],
+              "manifest_sha256":actual["manifest"],
+              "onnx_sha256":actual["onnx"],
+              "post_sft_benchmark_sha256":sha(root/"post-sft-benchmark.json"),
+          }
+          for field,value in integrity_expected.items():
+              assert integrity.get(field)==value, f"integrity.{field} diverge"
+          assert integrity.get("neural_update")==manifest.get("neural_update")
+          assert integrity.get("neural_update",{}).get("weights_updated") is True
           print(json.dumps({"checkpoint_sha256":actual["checkpoint"],"tokenizer_sha256":actual["tokenizer"],"manifest_sha256":actual["manifest"],"onnx_sha256":actual["onnx"],"neural_generalization":"passed","benchmark31_excluded":True},ensure_ascii=False,indent=2))
           PY
 
