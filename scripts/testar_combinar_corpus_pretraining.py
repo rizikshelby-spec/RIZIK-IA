@@ -68,6 +68,10 @@ class CombinePretrainingCorpusTests(unittest.TestCase):
             write_fixture(legislation, "official-legislation-fixture", "legal")
 
             report = combine_corpora(gutenberg, legislation, output)
+            self.assertEqual(report["status"], "combined_candidate_pending_strict_preflight")
+            self.assertFalse(report["training_authorized_by_preparer"])
+            self.assertFalse(report["sft_authorized_by_preparer"])
+            self.assertTrue(report["strict_preflight_required"])
             self.assertEqual(report["total_documents"], 10)
             self.assertEqual(report["total_sources"], 10)
             self.assertEqual(report["document_counts"], {
@@ -83,6 +87,11 @@ class CombinePretrainingCorpusTests(unittest.TestCase):
             validation = validate_text_corpus(output, output / "fontes.json")
             self.assertEqual(validation["documents"], 10)
             manifest = json.loads((output / "fontes.json").read_text(encoding="utf-8"))
+            self.assertFalse(manifest["training_authorized_by_preparer"])
+            self.assertFalse(manifest["sft_authorized_by_preparer"])
+            self.assertTrue(manifest["strict_preflight_required"])
+            self.assertEqual(manifest["independent_review_verification"], "not_performed_by_combiner")
+            self.assertNotIn("all_source_permissions_checked", manifest)
             self.assertEqual(len(manifest["sources"]), 10)
             self.assertEqual(len({item["source_id"] for item in manifest["documents"]}), 10)
             for item in manifest["documents"]:
