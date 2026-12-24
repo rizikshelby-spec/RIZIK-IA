@@ -102,10 +102,10 @@ jobs:
         run: |
           python -m py_compile scripts/importar_legislacao_oficial_ptbr.py scripts/medir_legislacao_oficial_ptbr.py scripts/testar_importar_legislacao_oficial_ptbr.py
           python -m unittest scripts.testar_importar_legislacao_oficial_ptbr -v
-      - name: Validar plano de coleta humana e consentimento v2
+      - name: Validar plano, consentimento v2 e isolamento global das coortes humanas
         run: |
-          python -m py_compile scripts/validar_consentimento_bach.py scripts/testar_validar_consentimento_bach.py scripts/testar_plano_coleta_humana.py
-          python -m unittest scripts.testar_validar_consentimento_bach scripts.testar_plano_coleta_humana -v
+          python -m py_compile scripts/validar_consentimento_bach.py scripts/testar_validar_consentimento_bach.py scripts/testar_plano_coleta_humana.py scripts/auditar_coortes_coleta_humana.py scripts/testar_auditar_coortes_coleta_humana.py
+          python -m unittest scripts.testar_validar_consentimento_bach scripts.testar_plano_coleta_humana scripts.testar_auditar_coortes_coleta_humana -v
       - name: Testar preparação Gutenberg BACH e autorização item a item
         run: |
           python -m py_compile scripts/preparar_gutenberg_bach.py scripts/testar_preparar_gutenberg_bach.py
