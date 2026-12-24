@@ -204,7 +204,6 @@ def _registry_bool(value: object) -> bool:
 def _review_record(
     registry_record: dict[str, str],
     prefix: str,
-    document_sha256: str,
     scope_fields: tuple[str, ...],
 ) -> dict:
     return {
@@ -227,7 +226,6 @@ def _review_record(
 
 def build_source_record(work: dict, registry_record: dict[str, str], approval_evidence: str) -> dict:
     source_id = f"gutenberg-{work['ebook_id']}"
-    document_sha256 = str(work["clean_sha256"]).strip().lower()
     return {
         "id": source_id,
         "title": work["title"],
@@ -247,7 +245,6 @@ def build_source_record(work: dict, registry_record: dict[str, str], approval_ev
         "content_review": _review_record(
             registry_record,
             "content",
-            document_sha256,
             (
                 "edition_integrity_verified",
                 "third_party_materials_reviewed",
@@ -257,7 +254,6 @@ def build_source_record(work: dict, registry_record: dict[str, str], approval_ev
         "independent_rights_review": _review_record(
             registry_record,
             "rights",
-            document_sha256,
             (
                 "jurisdiction_brazil",
                 "rights_verified",
@@ -268,7 +264,6 @@ def build_source_record(work: dict, registry_record: dict[str, str], approval_ev
         "commercial_review": _review_record(
             registry_record,
             "commercial",
-            document_sha256,
             (
                 "model_training_permitted",
                 "commercial_use_permitted",
