@@ -601,7 +601,7 @@ def evaluate_masked_loss(model,data,batch_size,device,eos_token_id,eos_loss_weig
     was_training=model.training
     model.eval()
     loss_total=0.0
-    token_total=0
+    token_total=0.0
     try:
         with torch.no_grad():
             for start in range(0,len(data),batch_size):
@@ -611,7 +611,7 @@ def evaluate_masked_loss(model,data,batch_size,device,eos_token_id,eos_loss_weig
                     model,x,y,mask,eos_token_id,eos_loss_weight
                 )
                 loss_total+=float(loss_sum.item())
-                token_total+=int(token_count.item())
+                token_total+=float(token_count.item())
     finally:
         model.train(was_training)
     return loss_total/max(1,token_total)
