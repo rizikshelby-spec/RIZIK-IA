@@ -9,16 +9,16 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class BenchmarkBachTests(unittest.TestCase):
     def test_quality_normalization_preserves_letter_t_and_tabs(self):
-        value = "function\\tsomar(a, b) {\\r\\n  return a + b;\\r\\n}\\rconsole.assert(somar(2, 3) === 5);"
-        expected = "function somar(a, b) {\\n return a + b;\\n}\\nconsole.assert(somar(2, 3) === 5);"
+        value = "function\tsomar(a, b) {\r\n  return a + b;\r\n}\rconsole.assert(somar(2, 3) === 5);"
+        expected = "function somar(a, b) {\n return a + b;\n}\nconsole.assert(somar(2, 3) === 5);"
         self.assertEqual(normalize_lines(value), expected)
 
     def test_quality_patterns_can_match_code_keywords_without_corrupting_t(self):
-        response = "function somar(a, b) {\\n  return a + b;\\n}\\nconsole.assert(somar(2, 3) === 5);"
+        response = "function somar(a, b) {\n  return a + b;\n}\nconsole.assert(somar(2, 3) === 5);"
         rules = {"patterns": [
-            r"function\\s+somar\\s*\\(",
-            r"\\breturn\\b",
-            r"console\\.assert"
+            r"function\s+somar\s*\(",
+            r"\breturn\b",
+            r"console\.assert"
         ]}
         self.assertTrue(score_response(response, rules)["passed"])
 
