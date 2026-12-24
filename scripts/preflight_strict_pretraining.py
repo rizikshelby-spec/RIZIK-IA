@@ -210,11 +210,19 @@ def audit_source_rights_before_tokenizer(
         if not isinstance(document, dict):
             continue
         split = str(document.get("split", "")).strip()
+        if split not in {"train", "validation", "test"}:
+            blockers.append(f"{document.get('path')}: partição ausente/inválida antes do tokenizer.")
         families = document.get("families")
-        if isinstance(families, dict):
-            for family_key in ("origin", "authorship", "structure"):
+        if not isinstance(families, dict):
+            blockers.append(f"{document.get('path')}: famílias ausentes antes do tokenizer.")
+        else:
+            for family_key in ("origin", "authorship", "task", "structure"):
                 family_value = str(families.get(family_key, "")).strip()
-                if family_value:
+                if not family_value:
+                    blockers.append(
+                        f"{document.get('path')}: família {family_key} ausente antes do tokenizer."
+                    )
+                elif family_key != "task":
                     family_splits[f"{family_key}:{family_value}"].add(split)
         if str(document.get("content_family", "")) == "literature":
             author = str(document.get("author", "")).strip()
@@ -232,6 +240,9 @@ def audit_source_rights_before_tokenizer(
                 validation_authors.add(author)
             elif split == "test":
                 test_authors.add(author)
+    actual_splits = {str(row.get("split", "")).strip() for row in documents if isinstance(row, dict)}
+    if actual_splits != {"train", "validation", "test"}:
+        blockers.append("O manifesto precisa conter treino, validação e teste antes do tokenizer.")
     for family, splits in family_splits.items():
         if len(splits) > 1:
             blockers.append(
@@ -254,7 +265,6 @@ def audit_source_rights_before_tokenizer(
     if not (test_authors - train_authors):
         blockers.append("Test sem autoria literária inédita antes do tokenizer.")
 
-    unused_sources = set(source_by_id) - referenced_sources
     unused_sources = set(source_by_id) - referenced_sources
     if unused_sources:
         blockers.append(
