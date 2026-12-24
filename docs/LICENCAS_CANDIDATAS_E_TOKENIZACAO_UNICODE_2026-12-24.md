@@ -13,6 +13,8 @@ Esta alteração amplia a validação em três pontos:
 - Um teste separado verifica que BPE consegue aprender merges de palavras e sequências de símbolos frequentes em uma fixture sintética, preservando round-trip. Essa fixture existe somente nos testes; não é corpus de treinamento.
 - A auditoria do holdout agora conta letras, marcas combinantes, números, pontuação, símbolos, separadores e controles/formatação Unicode. A contagem de peças por caractere é explicitamente descrita como medida isolada de fragmentação, não como segmentação de palavra nem compreensão semântica. Nenhum texto do holdout é incluído no relatório.
 
+A decodificação foi endurecida adicionalmente: Python e JavaScript agora rejeitam IDs negativos, fracionários, booleanos e fora do vocabulário; a decodificação para no primeiro EOS; UTF-8 inválido ou incompleto gera erro em vez de ser substituído silenciosamente. O runtime de geração também usa decodificação UTF-8 estrita. A suíte inclui casos negativos e testes de paridade do comportamento entre as duas linguagens.
+
 Os resultados não autorizam a troca do vocabulário do checkpoint atual. O baseline preservado continua separado do experimento BPE-2048/contexto 220. Um novo checkpoint exige corpus legalmente aprovado, treino separado e comparação independente; aumentar o número de tokens, por si só, não aumenta inteligência.
 
 ## 2. Novo candidato: Tatoeba (prioridade ao subconjunto CC0)
@@ -50,10 +52,34 @@ A página separada de conversas faladas PT-BR descreve 50 horas, 70 falantes e t
 
 Nenhuma cotação, amostra, compra, contato ou download foi solicitado. A aprovação de orçamento permanece com o proprietário do projeto; as permissões de treino, uso comercial, revisão jurídica e checkpoint continuam false.
 
-## 5. Decisão preservada
+## 5. Candidatos complementares de texto e diversidade lexical
 
-- Tatoeba: candidato lexical sob CC BY 2.0 France, condicionado à licença e atribuição por sentença e prova de variante PT-BR.
+Estas fontes complementam a triagem acima; nenhuma foi importada nem aprovada.
+
+| Fonte | Licença/origem declarada | Decisão conservadora |
+|---|---|---|
+| [Pessoana](https://huggingface.co/datasets/vreabernardo/pessoana) | Compilação de obras em português atribuídas ao Projecto Adamastor; CC BY-SA 4.0. As obras subjacentes são descritas como domínio público. | Candidato em quarentena. Exige revisão de atribuição e compatibilidade ShareAlike com pesos/checkpoints, além de obra, edição, tradução e materiais editoriais por item. |
+| [Dataseek PT-BR Legal & Government](https://huggingface.co/datasets/dataseek/ptbr-gov-legal) | 935.685 registros e cerca de 5,96 bilhões de caracteres; agregado de `eduagarcia/LegalPT_dedup` e `kaggle/brazilian-legal-proceedings`. O cartão aponta CC0 para atos oficiais, mas a parte LegalPT inclui material CC BY-SA quando aplicável. | Não aprovar o agregado. Separar as origens `legalpt:` e `kaggle:`; confirmar texto oficial, upstream, licença por registro e PII/processos. A trilha da PR #184 deve ser concluída sem duplicar ingestão. |
+| [Dataseek PT-BR Academic](https://huggingface.co/datasets/dataseek/ptbr-academic) | 1.862.793 registros agregando CAPES, SciELO e livros SciELO; mistura CC BY 4.0, CC BY-SA e condições acadêmicas. | Não usar o agregado inteiro. Filtrar por origem e licença do documento específico, verificar figuras/citações e PII. O cartão informa que não há limpeza abrangente de dados pessoais. |
+| [SemFence PT-BR Sentences](https://huggingface.co/datasets/semfence/ptbr-sentences) | 10.675 frases; composição declarada: 4.200 Common Voice, 5.355 geradas por Qwen3-8B e 1.120 templates. | Não classificar como diálogo humano. Avaliar separadamente apenas a fatia Common Voice após fixar release e proveniência; frases geradas por LLM não cumprem a meta de diálogos humanos. |
+
+Os valores de tamanho são alegações nos cartões dos publicadores, não uma auditoria local dos arquivos. Antes de uso, fixar snapshot/commit, baixar apenas em ambiente controlado, calcular SHA-256, confirmar a licença upstream por documento, filtrar privacidade e registrar a autorização do uso pretendido.
+
+## 6. Fornecedores adicionais de diálogo espontâneo PT-BR
+
+| Fornecedor | Oferta pública descrita | Condições que faltam |
+|---|---|---|
+| [Spirelight](https://www.spirelight.ai/datasets/portuguese-brazil) | Conversas espontâneas entre duas pessoas, gravadas sob encomenda; a página informa consentimento comercial assinado por participante, transcrição humana quando contratada e preço inicial de US$ 65/hora. | Não está em estoque. Exigir contrato específico para transcrições usadas em pré-treino/SFT de LLM textual, uso comercial, adaptação, retenção e distribuição de checkpoints. |
+| [Nexdata](https://www.nexdata.ai/datasets/speechrecog/1209) | Página descreve 127 horas de fala em português brasileiro, 142 falantes, diálogos guiados por tópicos e transcrições. | Oferta comercial; a página não substitui contrato. Conferir escopo dos direitos das transcrições, LLM textual, uso comercial, distribuição de pesos, consentimento e privacidade. |
+
+Nenhum fornecedor foi contatado, nenhuma amostra foi solicitada e nenhuma compra/reserva foi feita. O acesso comercial depende de aprovação do proprietário e contrato revisado.
+
+## 7. Decisão preservada
+
+- Tatoeba: priorizar somente a exportação sentences_CC0, após revisão de autoria, origem, privacidade, diversidade e prova da variante PT-BR; a exportação geral CC BY 2.0 France permanece em trilha separada.
 - SciELO: candidato de texto científico sob CC BY 4.0 apenas nos artigos cujo próprio item confirme a licença.
+- Pessoana, Dataseek e SemFence: candidatos de texto com restrições e mistura de origem; não importar em bloco.
+- Spirelight e Nexdata: fornecedores de conversa humana, sujeitos a contrato e autorização de aquisição.
 - FutureBeeAI: opção comercial potencial de diálogos humanos; exige contrato específico e aprovação de orçamento, não é acesso aberto.
 - OASST, Gutenberg e demais fontes continuam sujeitos aos seus gates individuais de autoria, direitos, diversidade, privacidade, hashes e revisão independente.
 - Nenhum candidato foi aprovado neste commit. Nenhum corpus foi importado para treino, nenhum preflight foi dispensado e nenhum SFT/pré-treino foi iniciado.
