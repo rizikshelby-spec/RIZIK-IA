@@ -31,7 +31,7 @@ assert.ok(source.includes("experimentalCommand"),
 assert.doesNotMatch(source,/NLUNeural\.registrarSucessoAposFalha/,
   "uma nova mensagem não pode rotular automaticamente a falha anterior");
 assert.match(source,/rede_neural\.js\?v=85/);
-assert.match(source,/nlu_neural\.js\?v=83/);
+assert.match(source,/nlu_neural\.js\?v=84/);
 assert.match(source,/compreensao_instrucoes\.js\?v=2/,
   "o parser atualizado precisa de uma nova chave de cache");
 assert.match(source,/agente_cognitivo\.js\?v=9/,
@@ -101,6 +101,5 @@ assert.ok(experimentalFailureGuardIndex > linkHandlingIndex &&
 assert.match(source,/if \(experimentalConversationTurn && proprioTentado\)/,
   "a proteção só pode atuar quando o turno é conversacional e o Transformer foi realmente tentado");
 assert.match(source,/geração experimental não validada/);
-assert.match(source,/nlu_neural\\.js\\?v=84/,"o NLU deve invalidar o cache após a alteração do opt-in");
 
 console.log("Proteção de roteamento: limite recursivo e incremento validados.");
