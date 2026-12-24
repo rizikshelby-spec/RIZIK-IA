@@ -1,4 +1,4 @@
-/* BACH AI 7.9 — NLU NEURAL & AUTO-APRENDIZADO CONTÍNUO
+/* BACH AI 7.9 — NLU NEURAL & APRENDIZADO CONTROLADO
  * Alinhado com rede_neural.js?v=78, brain.js?v=79, fatos.js?v=78 e saberes_pro.js?v=78.
  */
 
