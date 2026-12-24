@@ -198,7 +198,8 @@ function solveOrderRelation(text) {
   if (!match || !/\b(primeiro|primeira|ultimo|ultima|ordem|sequencia)\b/i.test(raw)) return null;
   const [, middle, first, last] = match;
   return answer(
-    first + " ficou primeiro; " + middle + " veio depois; " + last + " ficou por último.",
+    "Primeiro: " + first + ". Último: " + last + ". A ordem completa foi: " +
+    first + ", " + middle + " e " + last + ".",
     "relacao_de_ordem"
   );
 }
@@ -225,7 +226,7 @@ function solveAgeRelation(text) {
 
 function solveLogic(text) {
   const raw = String(text);
-  const all = [...raw.matchAll(/\bTodos?\s+(?:os|as)\s+([\p{L}\s-]+?)\s+s[aã]o\s+([\p{L}\s-]+?)[.!?]/giu)];
+  const all = [...raw.matchAll(/\bTod(?:os|as)\s+(?:os|as)\s+([\p{L}\s-]+?)\s+s[aã]o\s+([\p{L}\s-]+?)[.!?]/giu)];
   const some = raw.match(/\b(?:alguns?|algumas?)\s+(?:os|as)?\s*([\p{L}\s-]+?)\s+s[aã]o\s+([\p{L}\s-]+?)[.!?]/iu);
   if (!/\b(concluir|conclus[aã]o|podemos|inferir|resulta|implica)\b/i.test(raw)) return null;
 
@@ -250,7 +251,7 @@ function solveLogic(text) {
     }
   }
 
-  const first = raw.match(/\bTodos?\s+(?:os|as)\s+([\p{L}\s-]+?)\s+s[aã]o\s+([\p{L}\s-]+?)[.!?]/iu);
+  const first = raw.match(/\bTod(?:os|as)\s+(?:os|as)\s+([\p{L}\s-]+?)\s+s[aã]o\s+([\p{L}\s-]+?)[.!?]/iu);
   if (!first || !some) return null;
   const subset = first[1].trim();
   const superset = first[2].trim();
@@ -264,12 +265,12 @@ function solveLogic(text) {
   // A quantificação acompanha o gênero gramatical do núcleo do subgrupo.
   // O verbo "sejam" mantém concordância com o sujeito plural.
   const headNoun = subset.split(/\s+/)[0].replace(/[^\p{L}-]/gu, "").toLowerCase();
-  const feminineSubset = /(?:a|as|ã|ãs|ção|ções|dade|dades|gem|gens)$/.test(headNoun);
+  const feminineSubset = /^Tod(?:a|as)\b/i.test(first[0]) ||
+    /(?:a|as|ã|ãs|ção|ções|dade|dades|gem|gens)$/.test(headNoun);
   const quantifier = feminineSubset ? "algumas" : "alguns";
   return answer(
-    "Não é possível concluir que " + quantifier + " " + subset + " sejam " + property +
-    ". A segunda premissa fala de parte do grupo " + superset +
-    ", mas não afirma que esses elementos pertencem ao subgrupo " + subset + ".",
+    "Não. Não é possível concluir que " + quantifier + " " + subset + " sejam " + property +
+    ": as premissas não informam se " + someGroup + " pertencem a esse subgrupo.",
     "inferencia_logica"
   );
 }
