@@ -25,8 +25,8 @@ class TestAuditarTokenizerConversacionalPtbr(unittest.TestCase):
             data_path.write_text(
                 json.dumps({
                     "messages": [
-                        {"role": "user", "content": "Ação, coração e programação!"},
-                        {"role": "assistant", "content": "Português brasileiro é importante."},
+                        {"role": "user", "content": "Ação, coração e programação! R$ 1.234,56; π≈3,14; 🧠👩🏽‍💻🇧🇷 → ∑."},
+                        {"role": "assistant", "content": "Português brasileiro é importante. Cafe\u0301."},
                     ]
                 }, ensure_ascii=False) + "\n",
                 encoding="utf-8",
@@ -40,6 +40,13 @@ class TestAuditarTokenizerConversacionalPtbr(unittest.TestCase):
             self.assertFalse(report["used_for_training"])
             self.assertFalse(report["tokenizer_modified"])
             self.assertGreater(report["accented_words"], 0)
+            profile = report["unicode_character_profile"]["classes"]
+            self.assertGreater(profile["letters"]["codepoints"], 0)
+            self.assertGreater(profile["combining_marks"]["codepoints"], 0)
+            self.assertGreater(profile["numbers"]["codepoints"], 0)
+            self.assertGreater(profile["punctuation"]["codepoints"], 0)
+            self.assertGreater(profile["symbols"]["codepoints"], 0)
+            self.assertGreater(profile["symbols"]["standalone_token_pieces"], 0)
             self.assertEqual(tokenizer_path.read_bytes(), before)
 
 
