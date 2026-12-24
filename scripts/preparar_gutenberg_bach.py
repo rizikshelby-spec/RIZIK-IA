@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare the exact owner-approved Brazilian public-domain Gutenberg batch for BACH.
+"""Prepare a Gutenberg batch only after three independent item-level reviews per work.
 
 The source commit, original manifest and item-level rights registry are pinned.
 Every cleaned work is hash-checked before it enters a new, immutable output folder.
@@ -134,8 +134,10 @@ def validate_approved_batch(
                 raise PermissionError(f"gutenberg-{ebook_id}: {field} is not authorized.")
         if record.get("license_evidence_url") != work.get("license_evidence_url"):
             raise PermissionError(f"gutenberg-{ebook_id}: legal evidence URL differs.")
+        # Owner confirmation and a public-domain estimate are not independent reviews.
+        # Require three distinct reviewers, each bound to the exact cleaned-text SHA-256.
         if record.get("reviewer") != "project_owner_confirmed":
-            raise PermissionError(f"gutenberg-{ebook_id}: reviewer must be explicitly confirmed by the project owner.")
+            raise PermissionError(f"gutenberg-{ebook_id}: legacy owner confirmation is missing.")
         reviewed_at = str(record.get("reviewed_at", "")).strip()
         try:
             date.fromisoformat(reviewed_at)
@@ -145,6 +147,35 @@ def validate_approved_batch(
             raise PermissionError(f"gutenberg-{ebook_id}: item-level rights note is incomplete.")
         if not str(record.get("attribution_obligations", "")).strip():
             raise PermissionError(f"gutenberg-{ebook_id}: attribution obligations are missing.")
+
+        review_specs = (
+            ("content", ("edition_integrity_verified", "third_party_materials_reviewed", "privacy_reviewed")),
+            ("rights", ("jurisdiction_brazil", "rights_verified", "training_permitted", "adaptation_permitted")),
+            ("commercial", ("model_training_permitted", "commercial_use_permitted", "checkpoint_distribution_permitted")),
+        )
+        reviewer_ids = []
+        for prefix, scope_fields in review_specs:
+            review = _review_record(record, prefix, scope_fields)
+            reviewer = review["reviewer_pseudonym"]
+            if not reviewer or reviewer.casefold() == "project_owner_confirmed":
+                raise PermissionError(f"gutenberg-{ebook_id}: independent {prefix} reviewer is missing.")
+            reviewer_ids.append(reviewer.casefold())
+            if review["decision"].casefold() != "approve":
+                raise PermissionError(f"gutenberg-{ebook_id}: independent {prefix} review is not approved.")
+            if not review["independent_from_project_owner"]:
+                raise PermissionError(f"gutenberg-{ebook_id}: {prefix} reviewer is not independent from project owner.")
+            if review["document_sha256"] != digest:
+                raise PermissionError(f"gutenberg-{ebook_id}: {prefix} review SHA-256 does not match the exact cleaned text.")
+            try:
+                date.fromisoformat(review["review_date"])
+            except ValueError as exc:
+                raise PermissionError(f"gutenberg-{ebook_id}: {prefix} review date must be ISO YYYY-MM-DD.") from exc
+            if len(review["evidence_ref"]) < 8:
+                raise PermissionError(f"gutenberg-{ebook_id}: {prefix} review evidence reference is missing.")
+            if not all(review[field] for field in scope_fields):
+                raise PermissionError(f"gutenberg-{ebook_id}: {prefix} review scope is incomplete.")
+        if len(set(reviewer_ids)) != 3:
+            raise PermissionError(f"gutenberg-{ebook_id}: content, rights and commercial reviewers must be three distinct people.")
     return works
 
 
@@ -240,7 +271,7 @@ def build_source_record(work: dict, registry_record: dict[str, str], approval_ev
         "authorization_evidence": approval_evidence,
         "license_evidence_url": registry_record["license_evidence_url"],
         "attribution_obligations": registry_record["attribution_obligations"],
-        "review_status": "owner_confirmed_item_level_rights_review",
+        "review_status": "three_independent_item_level_reviews_approved",
         "content_review": _review_record(
             registry_record,
             "content",
@@ -344,7 +375,7 @@ def prepare_corpus(
             "rights_registry_sha256": sha256_bytes(registry_path.read_bytes()),
             "authorization_evidence": approval_evidence,
             "rights_scope": "Brazilian public-domain source texts; training, commercial use and checkpoint distribution are approved in the item-level registry.",
-            "review_limitation": "Owner-confirmed item-level registry review; no external legal opinion or independent multi-reviewer process is claimed.",
+            "review_limitation": "Three independent item-level reviews are required and recorded per exact cleaned-text SHA-256; this workflow does not itself provide a legal opinion.",
             "sources": sources,
             "documents": documents,
         }
