@@ -12,9 +12,14 @@ import hashlib
 import json
 import shutil
 import tempfile
+import sys
 from collections import Counter
 from pathlib import Path
 from typing import Any
+
+REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
+if str(REPOSITORY_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPOSITORY_ROOT))
 
 from validar_corpus import validate_text_corpus
 
