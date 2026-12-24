@@ -262,6 +262,19 @@ class HumanCohortAuditTests(unittest.TestCase):
         self.assertTrue(any("families_namespace ausente ou inválido" in x for x in report["blockers"]))
         self.assertEqual(report["status"], "blocked")
 
+    def test_all_declared_family_namespaces_must_match_the_cohort(self):
+        row = make_conversation("conversation-001", "cohort-train-001", "prompt-author-001", "assistant-author-001")
+        consent = make_consent(row)
+        registry = make_registry({
+            "cohort-train-001": {"assistant": "assistant-author-001", "prompts": ["prompt-author-001", "prompt-author-002", "prompt-author-003"]}
+        })
+        registry["cohorts"][0]["families_namespace"]["origin"] = "cohort-validation-001:conversation:"
+        registry["cohorts"][0]["families_namespace"]["authorship"] = ""
+        with tempfile.TemporaryDirectory() as tmp:
+            report = run_audit(Path(tmp), [row], [consent], registry)
+        self.assertTrue(any("namespace origin ausente, inválido" in x for x in report["blockers"]))
+        self.assertTrue(any("namespace authorship ausente, inválido" in x for x in report["blockers"]))
+
     def test_task_and_structure_families_must_be_namespaced_to_cohort(self):
         row = make_conversation("conversation-001", "cohort-train-001", "prompt-author-001", "assistant-author-001")
         row["families"]["task"] = "cohort-validation-001:task:shared"
