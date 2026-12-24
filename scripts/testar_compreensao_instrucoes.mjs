@@ -54,6 +54,18 @@ assert.ok(blockedResearch.constraints.some(item => item.kind === "exclude"),
 assert.ok(blockedResearch.constraints.some(item => item.kind === "scope"),
   "o escopo limitado ao contexto fornecido precisa ser preservado");
 
+const negativeCalculation = parse("Não calcule 1/2 de 20; explique somente o conceito de fração.");
+assert.equal(negativeCalculation.isInstruction, true);
+assert.ok(negativeCalculation.constraints.some(item => item.kind === "exclude"));
+assert.equal(negativeCalculation.needsCoverage, true);
+
+const negativeResearch = parse("Não pesquise nem consulte fontes externas; responda apenas com o contexto fornecido.");
+assert.ok(negativeResearch.constraints.some(item => item.kind === "exclude"));
+
+const compoundCalculation = parse("Calcule 1/2 de 20 e explique o raciocínio.");
+assert.ok(compoundCalculation.tasks.length >= 2);
+assert.equal(compoundCalculation.needsCoverage, true);
+
 const format = parse("Compare as duas versões em uma tabela, em inglês, com tom formal e até 120 palavras.");
 assert.equal(format.outputFormat, "table");
 assert.equal(format.language, "en");
