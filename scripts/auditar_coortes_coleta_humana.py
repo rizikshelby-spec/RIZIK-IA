@@ -115,6 +115,17 @@ def audit_collection(
             blockers.append(f"{cohort_id}: quota esperada deve ser 60 conversas.")
         if entry.get("expected_prompt_authors") != 3 or entry.get("expected_conversations_per_prompt_author") != 20:
             blockers.append(f"{cohort_id}: quotas de autores prompt inválidas.")
+        assigned_prompt_list = entry.get("prompt_author_pseudonyms")
+        if not isinstance(assigned_prompt_list, list) or len(set(assigned_prompt_list)) not in {0, 3} or len(assigned_prompt_list) != len(set(assigned_prompt_list)):
+            blockers.append(f"{cohort_id}: registro deve reservar zero ou três pseudônimos prompt distintos.")
+        assistant_assignment = entry.get("assistant_target_author_pseudonym")
+        if entry.get("status") == "reserved_unassigned" and (assistant_assignment is not None or assigned_prompt_list not in ([], None)):
+            blockers.append(f"{cohort_id}: coorte reservada ainda não pode ter autores atribuídos.")
+        if entry.get("status") in {"collecting", "complete"}:
+            if not assistant_assignment or not isinstance(assigned_prompt_list, list) or len(assigned_prompt_list) != 3:
+                blockers.append(f"{cohort_id}: coorte ativa exige um autor assistant e três autores prompt registrados.")
+            if assistant_assignment in (assigned_prompt_list or []):
+                blockers.append(f"{cohort_id}: o autor assistant não pode ser autor prompt da mesma coorte.")
         quotas = entry.get("category_quotas")
         expected_categories = set(plan.get("categories", []))
         if not isinstance(quotas, dict) or set(quotas) != expected_categories or any(quotas.get(x) != 6 for x in expected_categories):
