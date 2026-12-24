@@ -353,18 +353,23 @@ function pluralizePortugueseNoun(noun) {
   ]);
   if (exceptions.has(base)) return exceptions.get(base);
 
-  // Plurais regulares: animal → animais, papel → papéis,
-  // farol → faróis e azul → azuis.
-  if (base.endsWith("al")) return base.slice(0, -2) + "ais";
-  if (base.endsWith("el")) return base.slice(0, -2) + "éis";
-  if (base.endsWith("ol")) return base.slice(0, -2) + "óis";
-  if (base.endsWith("ul")) return base.slice(0, -2) + "uis";
+  const stem = base.slice(0, -2);
+  // Em -el e -il, o acento escrito no radical sinaliza a forma paroxítona.
+  // Sem acento no radical, preserva-se a forma oxítona.
+  const accentedStem = /[áéíóúâêôãõ]/u.test(stem);
+
+  if (base.endsWith("al")) return stem + "ais";
+  if (base.endsWith("el")) return stem + (accentedStem ? "eis" : "éis");
+  if (base.endsWith("ol")) {
+    return accentedStem ? base.slice(0, -1) + "is" : stem + "óis";
+  }
+  if (base.endsWith("ul")) return stem + "uis";
+  if (base.endsWith("il")) return stem + (accentedStem ? "eis" : "is");
 
   if (/(?:s|es|is)$/.test(base)) return base;
   if (/[rz]$/.test(base)) return base + "es";
   return base + "s";
 }
-
 function solvePortugueseSemantics(text) {
   const n = normalize(text);
   if (/\bmas\b/.test(n) && /\bmais\b/.test(n) &&
@@ -398,9 +403,9 @@ function solvePortugueseSemantics(text) {
     const irregular = new Map([
       ["brinca","brincam"],["vai","vão"],["tem","têm"],["vem","vêm"],
       ["é","são"],["faz","fazem"],["diz","dizem"],["está","estão"],
-      ["pode","podem"],["quer","querem"],["fica","ficam"]
+      ["pode","podem"],["quer","querem"],["fica","ficam"],["corre","correm"]
     ]);
-    const pluralVerb = irregular.get(match[2].toLowerCase());
+    const pluralVerb = irregular.get(match[2].toLocaleLowerCase("pt-BR"));
     if (!pluralVerb) return null;
     const rawNoun = match[1].replace(/^\s*(?:as|os)\s+/i, "");
     const noun = pluralizePortugueseNoun(rawNoun);
