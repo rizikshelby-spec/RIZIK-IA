@@ -113,6 +113,10 @@ jobs:
       - name: Treinar modelo conversacional próprio
         run: |
           python treinar_conversas.py --data corpus_conversas/conversas.jsonl --base-dir base-model --out-dir artifacts/bach-chat --epochs "${{ inputs.epochs || '5' }}" --context "${{ inputs.context || '220' }}" --vocab-size "${{ inputs.vocab_size || '2048' }}" --lr "${{ inputs.lr || '0.00005' }}"
+      - name: Verificar prova de atualização neural e hashes do candidato
+        run: |
+          python -m py_compile scripts/validar_evidencia_neural_sft.py
+          python scripts/validar_evidencia_neural_sft.py --candidate-dir artifacts/bach-chat
       - name: Exportar para ONNX e verificar equivalência
         run: |
           python exportar_motor_onnx.py --checkpoint artifacts/bach-chat/bach_core.pt --tokenizer artifacts/bach-chat/tokenizer.json --out artifacts/bach-chat/bach_core.onnx
