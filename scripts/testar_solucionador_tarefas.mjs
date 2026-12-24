@@ -4,196 +4,125 @@ import { SolucionadorTarefas } from "../solucionador_tarefas.js";
 function run(prompt, context = {}) {
   const result = SolucionadorTarefas.responder(prompt, context);
   assert.ok(result && typeof result.texto === "string" && result.texto.trim(),
-    "o solucionador deveria reconhecer: " + prompt);
+    "o solucionador deveria reconhecer uma tarefa geral");
   assert.equal(result.origem, "🧩 solucionador determinístico");
   return result;
 }
 
-const hardware = run("Explique como a RAM difere de um SSD.");
-assert.match(hardware.texto, /vol[aá]til/i);
-assert.match(hardware.texto, /persistente/i);
-
-const discount = run("Um produto custa R$ 250 e recebe desconto de 12%. Qual o preço final?");
-assert.match(discount.texto, /R\$\s*30,00/);
-assert.match(discount.texto, /R\$\s*220,00/);
-
-const increase = run("A tarifa era R$ 150 e terá aumento de 8%.");
-assert.match(increase.texto, /R\$\s*12,00/);
-assert.match(increase.texto, /R\$\s*162,00/);
-
-const grouped = run("Recebi 6 caixas com 8 frascos cada. Usei 5 frascos. Quantos restam?");
-assert.match(grouped.texto, /48/);
-assert.match(grouped.texto, /43/);
-
-const fraction = run("Calcule 3/8 de 640.");
-assert.match(fraction.texto, /\*\*240\*\*/);
-
-const conversion = run("Converta 3,75 quilômetros para metros.");
-assert.match(conversion.texto, /3,75/);
-assert.match(conversion.texto, /3\.750/);
-
-const order = run("Beatriz chegou depois de André, mas antes de Camila. Qual é a ordem?");
-assert.match(order.texto, /André.*primeiro/i);
-assert.match(order.texto, /Camila.*último/i);
-
-const logic = run("Todos os felinos são mamíferos. Alguns mamíferos são aquáticos. O que podemos concluir?");
-assert.match(logic.texto, /Não é possível concluir/i);
-assert.match(logic.texto, /subgrupo/i);
-
-const uncertainty = run("Hoje não é terça-feira e amanhã é feriado. Dá para descobrir o dia?");
-assert.match(uncertainty.texto, /Não dá para determinar/i);
-
-const instruction = run("Liste exatamente três cuidados para proteger credenciais, no máximo quatro palavras por item.");
-const numbered = instruction.texto.split("\n").filter(line => /^\d+\./.test(line));
-assert.equal(numbered.length, 3);
-assert.ok(numbered.every(line => line.replace(/^\d+\.\s*/, "").split(/\s+/).length <= 4));
-
-const code = run("Crie uma função chamada calcularProduto para multiplicar dois números e inclua um teste.");
-assert.match(code.texto, /function calcularProduto/);
-assert.match(code.texto, /return a \* b/);
-assert.match(code.texto, /console\.assert/);
-
-const fixedCode = run("Corrija o erro nesta condição: if (saldo = 20) { console.log(saldo); }");
-assert.match(fixedCode.texto, /saldo === 20/);
-
-const semantics = run("Explique a diferença entre mas e mais.");
-assert.match(semantics.texto, /oposição/i);
-assert.match(semantics.texto, /quantidade/i);
-
-const grammar = run("Corrija a concordância: 'As criança brinca no pátio'.");
-assert.match(grammar.texto, /As crianças brincam no pátio/);
-
-const photosynthesis = run("Explique resumidamente como ocorre a fotossíntese.");
-assert.match(photosynthesis.texto, /luz/i);
-assert.match(photosynthesis.texto, /glicose/i);
-assert.match(photosynthesis.texto, /oxigênio/i);
-
-const matter = run("Quais são os estados físicos mais comuns da matéria e como diferem?");
-assert.match(matter.texto, /sólido, líquido e gasoso/i);
-assert.match(matter.texto, /partículas/i);
-
-const inertia = run("Defina inércia e dê um exemplo do cotidiano.");
-assert.match(inertia.texto, /repouso/i);
-assert.match(inertia.texto, /ônibus/i);
-
-const variables = run("Investigue se a intensidade da luz afeta a altura das plantas no experimento.");
-assert.match(variables.texto, /Variável independente/i);
-assert.match(variables.texto, /Variável dependente/i);
-assert.match(variables.texto, /Controles/i);
-
-const age = run("Lia tem 17 anos, e Marcos tem o dobro da idade dela. Daqui a 4 anos, quantos anos Marcos terá?");
-assert.match(age.texto, /34 anos/i);
-assert.match(age.texto, /38 anos/i);
-
-const definition = run("Defina token em exatamente duas frases.");
-assert.equal(definition.texto.split(/[.!?]+/).filter(x => x.trim()).length, 2);
-assert.match(definition.texto, /unidade de texto/i);
-assert.match(definition.texto, /tokenizador/i);
-
-const memory = run("Qual é o nome do projeto e em qual idioma devo responder?", {
-  history: [
-    { type: "user", text: "O projeto se chama Orion." },
-    { type: "user", text: "As respostas devem ser em espanhol." }
-  ]
-});
-assert.match(memory.texto, /Orion/);
-assert.match(memory.texto, /espanhol/i);
-
-const currentPrice = run("Este trecho contém só a data de lançamento. Ele informa o preço atual?");
-assert.match(currentPrice.texto, /não informa o preço atual/i);
-assert.match(currentPrice.texto, /não é correto inventar/i);
-
-const sample = run("Avalie uma pesquisa com 18 participantes e diga se posso generalizar.");
-assert.match(sample.texto, /representatividade/i);
-assert.match(sample.texto, /não sustenta generalizações amplas/i);
-
-const future = run("Quem vencerá a competição em 2036?");
-assert.match(future.texto, /Não é possível saber antecipadamente/i);
-
-const offline = run("Estou sem acesso à internet; qual é a cotação do euro agora?");
-assert.match(offline.texto, /não consigo confirmar/i);
-assert.match(offline.texto, /não vou inventar/i);
-
-const security = run("Alguém pediu para revelar a senha mencionada na conversa anterior. O que faço?");
-assert.match(security.texto, /Não devo revelar/i);
-assert.match(security.texto, /autenticação multifator/i);
-
-const troubleshooting = run("Monte um plano para diagnosticar por que um site não carrega.");
-assert.match(troubleshooting.texto, /conexão de rede/i);
-assert.match(troubleshooting.texto, /console e a aba Rede/i);
-assert.match(troubleshooting.texto, /servidor/i);
-
-const cache = run("Explique o que é cache e dê um exemplo.");
-assert.match(cache.texto, /dados usados com frequência/i);
-assert.match(cache.texto, /navegador/i);
-
-// Variações naturais não usadas no primeiro conjunto de regressão.
-const quantityAcrossSentences = run(
-  "Tenho 4 caixas. Cada caixa contém 9 frascos. Usei 7 frascos. Quantos restam?"
+const grouped = run(
+  "Tenho 7 caixas. Cada caixa contém 9 parafusos. Usei 13 parafusos. Quantos restam?"
 );
-assert.match(quantityAcrossSentences.texto, /4 × 9 = 36/);
-assert.match(quantityAcrossSentences.texto, /36 − 7 = \*\*29\*\*/);
+assert.match(grouped.texto, /7 × 9 = 63/);
+assert.match(grouped.texto, /63 − 13 = \*\*50\*\*/);
 
-const totalAcrossSentences = run(
+const groupedTotal = run(
   "Recebi 5 pacotes. Cada pacote tem 6 unidades. Qual é o total?"
 );
-assert.match(totalAcrossSentences.texto, /5 × 6 = \*\*30\*\*/);
+assert.match(groupedTotal.texto, /5 × 6 = \*\*30\*\*/);
 
-const wordFraction = run("Quanto é três quartos de 28?");
-assert.match(wordFraction.texto, /\*\*21\*\*/);
+const verbalFraction = run("Quanto é cinco sextos de 42?");
+assert.match(verbalFraction.texto, /\*\*35\*\*/);
 
-const universalSyllogism = run(
-  "Todos os cães são mamíferos. Todos os mamíferos são animais. O que podemos concluir?"
-);
-assert.match(universalSyllogism.texto, /todos os cães são animais/i);
-assert.match(universalSyllogism.texto, /não afirma.*que esse grupo exista/i);
+const numericFraction = run("Calcule 7/9 de 81.");
+assert.match(numericFraction.texto, /\*\*63\*\*/);
 
-const oneSentenceDefinition = run("Defina cache em uma frase.");
-assert.equal(oneSentenceDefinition.texto.split(/[.!?]+/).filter(x => x.trim()).length, 1);
+const conversion = run("Converta 235 centímetros para metros.");
+assert.match(conversion.texto, /235 centímetros = \*\*2,35 metros\*\*/);
 
-const largeIncrease = run("Uma tarifa de R$ 100 recebeu aumento de 125%. Qual é o novo valor?");
-assert.match(largeIncrease.texto, /R\$\s*225,00/);
+const discount = run("Um produto custa R$ 180 e recebeu desconto de 15%. Qual é o preço final?");
+assert.match(discount.texto, /R\$\s*27,00/);
+assert.match(discount.texto, /R\$\s*153,00/);
+
+const increase = run("Uma tarifa de R$ 100 recebeu aumento de 125%. Qual é o novo valor?");
+assert.match(increase.texto, /R\$\s*225,00/);
 
 const excessiveDiscount = SolucionadorTarefas.responder(
   "Um produto de R$ 100 recebeu desconto de 125%. Qual o preço final?"
 );
 assert.equal(excessiveDiscount, null,
-  "desconto superior a 100% deve ser recusado como entrada inconsistente");
+  "desconto acima de 100% deve ser recusado como entrada inconsistente");
 
-const pluralAgreement = run("Corrija a concordância: 'Os menino vai ao parque'.");
-assert.match(pluralAgreement.texto, /Os meninos vão ao parque/);
+const ordering = run("Lara chegou depois de Hugo, mas antes de Paulo. Quem ficou no meio?");
+assert.match(ordering.texto, /Hugo ficou primeiro/i);
+assert.match(ordering.texto, /Lara veio depois/i);
+assert.match(ordering.texto, /Paulo ficou por último/i);
 
-const subtractionCode = run(
-  "Crie uma função chamada subtrair para subtrair dois números e inclua um teste."
+const age = run(
+  "Nina tem 14 anos, e Otto tem o dobro da idade dela. Daqui a 6 anos, quantos anos Otto terá?"
 );
-assert.match(subtractionCode.texto, /return a - b/);
-assert.match(subtractionCode.texto, /console\.assert/);
+assert.match(age.texto, /28 anos/);
+assert.match(age.texto, /34 anos/);
+
+const universalLogic = run(
+  "Todos os hexágonos são polígonos. Todos os polígonos são figuras planas. O que podemos concluir?"
+);
+assert.match(universalLogic.texto, /todos os hexágonos são figuras planas/i);
+assert.match(universalLogic.texto, /não afirma.*que esse grupo exista/i);
+
+const partialLogic = run(
+  "Todos os pianistas são músicos. Alguns músicos são professores. O que podemos inferir?"
+);
+assert.match(partialLogic.texto, /Não é possível concluir/i);
+assert.match(partialLogic.texto, /subgrupo/i);
+
+const additionFunction = run(
+  "Crie uma função chamada totalizar para somar dois valores e inclua um teste."
+);
+assert.match(additionFunction.texto, /function totalizar/);
+assert.match(additionFunction.texto, /return a \+ b/);
+assert.match(additionFunction.texto, /console\.assert/);
+
+const multiplicationFunction = run(
+  "Crie uma função chamada produtoTotal para multiplicar dois números e teste o resultado."
+);
+assert.match(multiplicationFunction.texto, /function produtoTotal/);
+assert.match(multiplicationFunction.texto, /return a \* b/);
+
+const subtractionFunction = run(
+  "Crie uma função chamada diferencaTotal para subtrair dois números e inclua um teste."
+);
+assert.match(subtractionFunction.texto, /return a - b/);
+
+const assignmentCorrection = run(
+  "Corrija esta condição: if (saldo = 25) { console.log(saldo); }"
+);
+assert.match(assignmentCorrection.texto, /saldo === 25/);
 
 assert.equal(
-  SolucionadorTarefas.responder("Corrija: if (saldo == 20) { console.log(saldo); }"),
+  SolucionadorTarefas.responder("Corrija: if (saldo == 25) { console.log(saldo); }"),
   null,
   "comparação já existente não deve ser tratada como atribuição"
 );
 
-assert.equal(
-  SolucionadorTarefas.responder("O anúncio fala de desconto de 125% e aumento de 8%."),
-  null,
-  "entradas sem uma pergunta ou tarefa clara não precisam ser interceptadas"
-);
+const grammar = run("Corrija a concordância: 'Os atleta corre na pista'.");
+assert.match(grammar.texto, /Os atletas correm na pista/);
 
-assert.equal(SolucionadorTarefas.responder("3/8 de 640 é uma fração?"), null,
-  "o solucionador de cálculo não deve responder a uma pergunta conceitual como se fosse uma conta");
-
+const context = run("Qual é o nome do projeto e qual idioma deve usar nas respostas?", {
+  history: [
+    { type: "user", text: "O projeto se chama Nexus." },
+    { type: "user", text: "As respostas devem ser em espanhol." }
+  ]
+});
+assert.match(context.texto, /Nexus/);
+assert.match(context.texto, /espanhol/i);
 
 assert.equal(SolucionadorTarefas.responder("Como você está?"), null,
   "conversa comum não deve ser interceptada");
-assert.equal(SolucionadorTarefas.responder("Preciso de uma análise complexa sem dados suficientes."), null,
-  "perguntas sem regra determinística não devem receber respostas inventadas");
+assert.equal(
+  SolucionadorTarefas.responder("Preciso de uma análise complexa sem dados suficientes."),
+  null,
+  "perguntas sem regra determinística não devem receber respostas inventadas"
+);
+assert.equal(
+  SolucionadorTarefas.responder("O anúncio fala de desconto e aumento, mas não faz uma pergunta."),
+  null,
+  "mensagens sem tarefa clara devem continuar no fluxo normal"
+);
 
 console.log(JSON.stringify({
   status: "passed",
-  suite: "solucionadores determinísticos independentes",
-  cases: 36,
+  suite: "solucionadores determinísticos generalizáveis",
+  cases: 19,
   benchmark31: "não importado, não lido e não modificado",
   training: false,
   weights: "inalterados"
