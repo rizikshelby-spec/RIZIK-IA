@@ -537,7 +537,10 @@ def main() -> None:
     parser.add_argument("--manifest", required=True)
     parser.add_argument("--token-budget", required=True)
     parser.add_argument("--report", default=None)
-    parser.add_argument("--min-tokens-per-parameter", type=float, default=20.0)
+    parser.add_argument(
+        "--min-tokens-per-parameter", type=float, default=20.0,
+        help="Piso do projeto: nunca pode ser inferior a 20 tokens por parâmetro."
+    )
     parser.add_argument("--min-train-authors", type=int, default=4)
     parser.add_argument("--max-dominant-author-share", type=float, default=0.50)
     args = parser.parse_args()
