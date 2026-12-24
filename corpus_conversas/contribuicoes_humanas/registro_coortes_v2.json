@@ -1,0 +1,888 @@
+{
+  "schema_version": 1,
+  "registry_id": "BACH-PTBR-COHORT-REGISTRY-2026-12-24-v2",
+  "status": "reserved_before_collection_no_authors_assigned",
+  "plan_id": "BACH-HUMAN-DIALOGUE-COLLECTION-2026-12-24-v2",
+  "language": "pt-BR",
+  "assignment_policy": {
+    "assistant_author_one_per_cohort": true,
+    "prompt_authors_three_per_cohort": true,
+    "prompt_author_conversations_each": 20,
+    "assistant_author_conversations_each": 60,
+    "participants_cannot_be_reused_between_cohorts": true,
+    "prompt_author_cannot_be_assistant_author_in_any_other_cohort": true,
+    "author_and_task_families_never_cross_outer_splits": true
+  },
+  "cohorts": [
+    {
+      "cohort_id": "cohort-train-001",
+      "outer_split": "train",
+      "split_reserved_before_collection": true,
+      "status": "reserved_unassigned",
+      "assistant_target_author_pseudonym": null,
+      "prompt_author_pseudonyms": [],
+      "expected_conversations": 60,
+      "expected_prompt_authors": 3,
+      "expected_conversations_per_prompt_author": 20,
+      "category_quotas": {
+        "compreensao_e_interpretacao": 6,
+        "seguimento_de_instrucoes_e_restricoes": 6,
+        "continuidade_multiturno": 6,
+        "portugues_escrita_e_revisao": 6,
+        "matematica_e_logica": 6,
+        "ciencias_e_explicacao": 6,
+        "programacao_e_depuracao": 6,
+        "pesquisa_e_evidencias": 6,
+        "uso_de_ferramentas_e_formatos": 6,
+        "incerteza_abstencao_e_correcao": 6
+      },
+      "families_namespace": {
+        "origin": "cohort-train-001:conversation:",
+        "authorship": "cohort-train-001:assistant:",
+        "task": "cohort-train-001:task:",
+        "structure": "cohort-train-001:structure:"
+      }
+    },
+    {
+      "cohort_id": "cohort-train-002",
+      "outer_split": "train",
+      "split_reserved_before_collection": true,
+      "status": "reserved_unassigned",
+      "assistant_target_author_pseudonym": null,
+      "prompt_author_pseudonyms": [],
+      "expected_conversations": 60,
+      "expected_prompt_authors": 3,
+      "expected_conversations_per_prompt_author": 20,
+      "category_quotas": {
+        "compreensao_e_interpretacao": 6,
+        "seguimento_de_instrucoes_e_restricoes": 6,
+        "continuidade_multiturno": 6,
+        "portugues_escrita_e_revisao": 6,
+        "matematica_e_logica": 6,
+        "ciencias_e_explicacao": 6,
+        "programacao_e_depuracao": 6,
+        "pesquisa_e_evidencias": 6,
+        "uso_de_ferramentas_e_formatos": 6,
+        "incerteza_abstencao_e_correcao": 6
+      },
+      "families_namespace": {
+        "origin": "cohort-train-002:conversation:",
+        "authorship": "cohort-train-002:assistant:",
+        "task": "cohort-train-002:task:",
+        "structure": "cohort-train-002:structure:"
+      }
+    },
+    {
+      "cohort_id": "cohort-train-003",
+      "outer_split": "train",
+      "split_reserved_before_collection": true,
+      "status": "reserved_unassigned",
+      "assistant_target_author_pseudonym": null,
+      "prompt_author_pseudonyms": [],
+      "expected_conversations": 60,
+      "expected_prompt_authors": 3,
+      "expected_conversations_per_prompt_author": 20,
+      "category_quotas": {
+        "compreensao_e_interpretacao": 6,
+        "seguimento_de_instrucoes_e_restricoes": 6,
+        "continuidade_multiturno": 6,
+        "portugues_escrita_e_revisao": 6,
+        "matematica_e_logica": 6,
+        "ciencias_e_explicacao": 6,
+        "programacao_e_depuracao": 6,
+        "pesquisa_e_evidencias": 6,
+        "uso_de_ferramentas_e_formatos": 6,
+        "incerteza_abstencao_e_correcao": 6
+      },
+      "families_namespace": {
+        "origin": "cohort-train-003:conversation:",
+        "authorship": "cohort-train-003:assistant:",
+        "task": "cohort-train-003:task:",
+        "structure": "cohort-train-003:structure:"
+      }
+    },
+    {
+      "cohort_id": "cohort-train-004",
+      "outer_split": "train",
+      "split_reserved_before_collection": true,
+      "status": "reserved_unassigned",
+      "assistant_target_author_pseudonym": null,
+      "prompt_author_pseudonyms": [],
+      "expected_conversations": 60,
+      "expected_prompt_authors": 3,
+      "expected_conversations_per_prompt_author": 20,
+      "category_quotas": {
+        "compreensao_e_interpretacao": 6,
+        "seguimento_de_instrucoes_e_restricoes": 6,
+        "continuidade_multiturno": 6,
+        "portugues_escrita_e_revisao": 6,
+        "matematica_e_logica": 6,
+        "ciencias_e_explicacao": 6,
+        "programacao_e_depuracao": 6,
+        "pesquisa_e_evidencias": 6,
+        "uso_de_ferramentas_e_formatos": 6,
+        "incerteza_abstencao_e_correcao": 6
+      },
+      "families_namespace": {
+        "origin": "cohort-train-004:conversation:",
+        "authorship": "cohort-train-004:assistant:",
+        "task": "cohort-train-004:task:",
+        "structure": "cohort-train-004:structure:"
+      }
+    },
+    {
+      "cohort_id": "cohort-train-005",
+      "outer_split": "train",
+      "split_reserved_before_collection": true,
+      "status": "reserved_unassigned",
+      "assistant_target_author_pseudonym": null,
+      "prompt_author_pseudonyms": [],
+      "expected_conversations": 60,
+      "expected_prompt_authors": 3,
+      "expected_conversations_per_prompt_author": 20,
+      "category_quotas": {
+        "compreensao_e_interpretacao": 6,
+        "seguimento_de_instrucoes_e_restricoes": 6,
+        "continuidade_multiturno": 6,
+        "portugues_escrita_e_revisao": 6,
+        "matematica_e_logica": 6,
+        "ciencias_e_explicacao": 6,
+        "programacao_e_depuracao": 6,
+        "pesquisa_e_evidencias": 6,
+        "uso_de_ferramentas_e_formatos": 6,
+        "incerteza_abstencao_e_correcao": 6
+      },
+      "families_namespace": {
+        "origin": "cohort-train-005:conversation:",
+        "authorship": "cohort-train-005:assistant:",
+        "task": "cohort-train-005:task:",
+        "structure": "cohort-train-005:structure:"
+      }
+    },
+    {
+      "cohort_id": "cohort-train-006",
+      "outer_split": "train",
+      "split_reserved_before_collection": true,
+      "status": "reserved_unassigned",
+      "assistant_target_author_pseudonym": null,
+      "prompt_author_pseudonyms": [],
+      "expected_conversations": 60,
+      "expected_prompt_authors": 3,
+      "expected_conversations_per_prompt_author": 20,
+      "category_quotas": {
+        "compreensao_e_interpretacao": 6,
+        "seguimento_de_instrucoes_e_restricoes": 6,
+        "continuidade_multiturno": 6,
+        "portugues_escrita_e_revisao": 6,
+        "matematica_e_logica": 6,
+        "ciencias_e_explicacao": 6,
+        "programacao_e_depuracao": 6,
+        "pesquisa_e_evidencias": 6,
+        "uso_de_ferramentas_e_formatos": 6,
+        "incerteza_abstencao_e_correcao": 6
+      },
+      "families_namespace": {
+        "origin": "cohort-train-006:conversation:",
+        "authorship": "cohort-train-006:assistant:",
+        "task": "cohort-train-006:task:",
+        "structure": "cohort-train-006:structure:"
+      }
+    },
+    {
+      "cohort_id": "cohort-train-007",
+      "outer_split": "train",
+      "split_reserved_before_collection": true,
+      "status": "reserved_unassigned",
+      "assistant_target_author_pseudonym": null,
+      "prompt_author_pseudonyms": [],
+      "expected_conversations": 60,
+      "expected_prompt_authors": 3,
+      "expected_conversations_per_prompt_author": 20,
+      "category_quotas": {
+        "compreensao_e_interpretacao": 6,
+        "seguimento_de_instrucoes_e_restricoes": 6,
+        "continuidade_multiturno": 6,
+        "portugues_escrita_e_revisao": 6,
+        "matematica_e_logica": 6,
+        "ciencias_e_explicacao": 6,
+        "programacao_e_depuracao": 6,
+        "pesquisa_e_evidencias": 6,
+        "uso_de_ferramentas_e_formatos": 6,
+        "incerteza_abstencao_e_correcao": 6
+      },
+      "families_namespace": {
+        "origin": "cohort-train-007:conversation:",
+        "authorship": "cohort-train-007:assistant:",
+        "task": "cohort-train-007:task:",
+        "structure": "cohort-train-007:structure:"
+      }
+    },
+    {
+      "cohort_id": "cohort-train-008",
+      "outer_split": "train",
+      "split_reserved_before_collection": true,
+      "status": "reserved_unassigned",
+      "assistant_target_author_pseudonym": null,
+      "prompt_author_pseudonyms": [],
+      "expected_conversations": 60,
+      "expected_prompt_authors": 3,
+      "expected_conversations_per_prompt_author": 20,
+      "category_quotas": {
+        "compreensao_e_interpretacao": 6,
+        "seguimento_de_instrucoes_e_restricoes": 6,
+        "continuidade_multiturno": 6,
+        "portugues_escrita_e_revisao": 6,
+        "matematica_e_logica": 6,
+        "ciencias_e_explicacao": 6,
+        "programacao_e_depuracao": 6,
+        "pesquisa_e_evidencias": 6,
+        "uso_de_ferramentas_e_formatos": 6,
+        "incerteza_abstencao_e_correcao": 6
+      },
+      "families_namespace": {
+        "origin": "cohort-train-008:conversation:",
+        "authorship": "cohort-train-008:assistant:",
+        "task": "cohort-train-008:task:",
+        "structure": "cohort-train-008:structure:"
+      }
+    },
+    {
+      "cohort_id": "cohort-train-009",
+      "outer_split": "train",
+      "split_reserved_before_collection": true,
+      "status": "reserved_unassigned",
+      "assistant_target_author_pseudonym": null,
+      "prompt_author_pseudonyms": [],
+      "expected_conversations": 60,
+      "expected_prompt_authors": 3,
+      "expected_conversations_per_prompt_author": 20,
+      "category_quotas": {
+        "compreensao_e_interpretacao": 6,
+        "seguimento_de_instrucoes_e_restricoes": 6,
+        "continuidade_multiturno": 6,
+        "portugues_escrita_e_revisao": 6,
+        "matematica_e_logica": 6,
+        "ciencias_e_explicacao": 6,
+        "programacao_e_depuracao": 6,
+        "pesquisa_e_evidencias": 6,
+        "uso_de_ferramentas_e_formatos": 6,
+        "incerteza_abstencao_e_correcao": 6
+      },
+      "families_namespace": {
+        "origin": "cohort-train-009:conversation:",
+        "authorship": "cohort-train-009:assistant:",
+        "task": "cohort-train-009:task:",
+        "structure": "cohort-train-009:structure:"
+      }
+    },
+    {
+      "cohort_id": "cohort-train-010",
+      "outer_split": "train",
+      "split_reserved_before_collection": true,
+      "status": "reserved_unassigned",
+      "assistant_target_author_pseudonym": null,
+      "prompt_author_pseudonyms": [],
+      "expected_conversations": 60,
+      "expected_prompt_authors": 3,
+      "expected_conversations_per_prompt_author": 20,
+      "category_quotas": {
+        "compreensao_e_interpretacao": 6,
+        "seguimento_de_instrucoes_e_restricoes": 6,
+        "continuidade_multiturno": 6,
+        "portugues_escrita_e_revisao": 6,
+        "matematica_e_logica": 6,
+        "ciencias_e_explicacao": 6,
+        "programacao_e_depuracao": 6,
+        "pesquisa_e_evidencias": 6,
+        "uso_de_ferramentas_e_formatos": 6,
+        "incerteza_abstencao_e_correcao": 6
+      },
+      "families_namespace": {
+        "origin": "cohort-train-010:conversation:",
+        "authorship": "cohort-train-010:assistant:",
+        "task": "cohort-train-010:task:",
+        "structure": "cohort-train-010:structure:"
+      }
+    },
+    {
+      "cohort_id": "cohort-train-011",
+      "outer_split": "train",
+      "split_reserved_before_collection": true,
+      "status": "reserved_unassigned",
+      "assistant_target_author_pseudonym": null,
+      "prompt_author_pseudonyms": [],
+      "expected_conversations": 60,
+      "expected_prompt_authors": 3,
+      "expected_conversations_per_prompt_author": 20,
+      "category_quotas": {
+        "compreensao_e_interpretacao": 6,
+        "seguimento_de_instrucoes_e_restricoes": 6,
+        "continuidade_multiturno": 6,
+        "portugues_escrita_e_revisao": 6,
+        "matematica_e_logica": 6,
+        "ciencias_e_explicacao": 6,
+        "programacao_e_depuracao": 6,
+        "pesquisa_e_evidencias": 6,
+        "uso_de_ferramentas_e_formatos": 6,
+        "incerteza_abstencao_e_correcao": 6
+      },
+      "families_namespace": {
+        "origin": "cohort-train-011:conversation:",
+        "authorship": "cohort-train-011:assistant:",
+        "task": "cohort-train-011:task:",
+        "structure": "cohort-train-011:structure:"
+      }
+    },
+    {
+      "cohort_id": "cohort-train-012",
+      "outer_split": "train",
+      "split_reserved_before_collection": true,
+      "status": "reserved_unassigned",
+      "assistant_target_author_pseudonym": null,
+      "prompt_author_pseudonyms": [],
+      "expected_conversations": 60,
+      "expected_prompt_authors": 3,
+      "expected_conversations_per_prompt_author": 20,
+      "category_quotas": {
+        "compreensao_e_interpretacao": 6,
+        "seguimento_de_instrucoes_e_restricoes": 6,
+        "continuidade_multiturno": 6,
+        "portugues_escrita_e_revisao": 6,
+        "matematica_e_logica": 6,
+        "ciencias_e_explicacao": 6,
+        "programacao_e_depuracao": 6,
+        "pesquisa_e_evidencias": 6,
+        "uso_de_ferramentas_e_formatos": 6,
+        "incerteza_abstencao_e_correcao": 6
+      },
+      "families_namespace": {
+        "origin": "cohort-train-012:conversation:",
+        "authorship": "cohort-train-012:assistant:",
+        "task": "cohort-train-012:task:",
+        "structure": "cohort-train-012:structure:"
+      }
+    },
+    {
+      "cohort_id": "cohort-train-013",
+      "outer_split": "train",
+      "split_reserved_before_collection": true,
+      "status": "reserved_unassigned",
+      "assistant_target_author_pseudonym": null,
+      "prompt_author_pseudonyms": [],
+      "expected_conversations": 60,
+      "expected_prompt_authors": 3,
+      "expected_conversations_per_prompt_author": 20,
+      "category_quotas": {
+        "compreensao_e_interpretacao": 6,
+        "seguimento_de_instrucoes_e_restricoes": 6,
+        "continuidade_multiturno": 6,
+        "portugues_escrita_e_revisao": 6,
+        "matematica_e_logica": 6,
+        "ciencias_e_explicacao": 6,
+        "programacao_e_depuracao": 6,
+        "pesquisa_e_evidencias": 6,
+        "uso_de_ferramentas_e_formatos": 6,
+        "incerteza_abstencao_e_correcao": 6
+      },
+      "families_namespace": {
+        "origin": "cohort-train-013:conversation:",
+        "authorship": "cohort-train-013:assistant:",
+        "task": "cohort-train-013:task:",
+        "structure": "cohort-train-013:structure:"
+      }
+    },
+    {
+      "cohort_id": "cohort-train-014",
+      "outer_split": "train",
+      "split_reserved_before_collection": true,
+      "status": "reserved_unassigned",
+      "assistant_target_author_pseudonym": null,
+      "prompt_author_pseudonyms": [],
+      "expected_conversations": 60,
+      "expected_prompt_authors": 3,
+      "expected_conversations_per_prompt_author": 20,
+      "category_quotas": {
+        "compreensao_e_interpretacao": 6,
+        "seguimento_de_instrucoes_e_restricoes": 6,
+        "continuidade_multiturno": 6,
+        "portugues_escrita_e_revisao": 6,
+        "matematica_e_logica": 6,
+        "ciencias_e_explicacao": 6,
+        "programacao_e_depuracao": 6,
+        "pesquisa_e_evidencias": 6,
+        "uso_de_ferramentas_e_formatos": 6,
+        "incerteza_abstencao_e_correcao": 6
+      },
+      "families_namespace": {
+        "origin": "cohort-train-014:conversation:",
+        "authorship": "cohort-train-014:assistant:",
+        "task": "cohort-train-014:task:",
+        "structure": "cohort-train-014:structure:"
+      }
+    },
+    {
+      "cohort_id": "cohort-train-015",
+      "outer_split": "train",
+      "split_reserved_before_collection": true,
+      "status": "reserved_unassigned",
+      "assistant_target_author_pseudonym": null,
+      "prompt_author_pseudonyms": [],
+      "expected_conversations": 60,
+      "expected_prompt_authors": 3,
+      "expected_conversations_per_prompt_author": 20,
+      "category_quotas": {
+        "compreensao_e_interpretacao": 6,
+        "seguimento_de_instrucoes_e_restricoes": 6,
+        "continuidade_multiturno": 6,
+        "portugues_escrita_e_revisao": 6,
+        "matematica_e_logica": 6,
+        "ciencias_e_explicacao": 6,
+        "programacao_e_depuracao": 6,
+        "pesquisa_e_evidencias": 6,
+        "uso_de_ferramentas_e_formatos": 6,
+        "incerteza_abstencao_e_correcao": 6
+      },
+      "families_namespace": {
+        "origin": "cohort-train-015:conversation:",
+        "authorship": "cohort-train-015:assistant:",
+        "task": "cohort-train-015:task:",
+        "structure": "cohort-train-015:structure:"
+      }
+    },
+    {
+      "cohort_id": "cohort-train-016",
+      "outer_split": "train",
+      "split_reserved_before_collection": true,
+      "status": "reserved_unassigned",
+      "assistant_target_author_pseudonym": null,
+      "prompt_author_pseudonyms": [],
+      "expected_conversations": 60,
+      "expected_prompt_authors": 3,
+      "expected_conversations_per_prompt_author": 20,
+      "category_quotas": {
+        "compreensao_e_interpretacao": 6,
+        "seguimento_de_instrucoes_e_restricoes": 6,
+        "continuidade_multiturno": 6,
+        "portugues_escrita_e_revisao": 6,
+        "matematica_e_logica": 6,
+        "ciencias_e_explicacao": 6,
+        "programacao_e_depuracao": 6,
+        "pesquisa_e_evidencias": 6,
+        "uso_de_ferramentas_e_formatos": 6,
+        "incerteza_abstencao_e_correcao": 6
+      },
+      "families_namespace": {
+        "origin": "cohort-train-016:conversation:",
+        "authorship": "cohort-train-016:assistant:",
+        "task": "cohort-train-016:task:",
+        "structure": "cohort-train-016:structure:"
+      }
+    },
+    {
+      "cohort_id": "cohort-train-017",
+      "outer_split": "train",
+      "split_reserved_before_collection": true,
+      "status": "reserved_unassigned",
+      "assistant_target_author_pseudonym": null,
+      "prompt_author_pseudonyms": [],
+      "expected_conversations": 60,
+      "expected_prompt_authors": 3,
+      "expected_conversations_per_prompt_author": 20,
+      "category_quotas": {
+        "compreensao_e_interpretacao": 6,
+        "seguimento_de_instrucoes_e_restricoes": 6,
+        "continuidade_multiturno": 6,
+        "portugues_escrita_e_revisao": 6,
+        "matematica_e_logica": 6,
+        "ciencias_e_explicacao": 6,
+        "programacao_e_depuracao": 6,
+        "pesquisa_e_evidencias": 6,
+        "uso_de_ferramentas_e_formatos": 6,
+        "incerteza_abstencao_e_correcao": 6
+      },
+      "families_namespace": {
+        "origin": "cohort-train-017:conversation:",
+        "authorship": "cohort-train-017:assistant:",
+        "task": "cohort-train-017:task:",
+        "structure": "cohort-train-017:structure:"
+      }
+    },
+    {
+      "cohort_id": "cohort-train-018",
+      "outer_split": "train",
+      "split_reserved_before_collection": true,
+      "status": "reserved_unassigned",
+      "assistant_target_author_pseudonym": null,
+      "prompt_author_pseudonyms": [],
+      "expected_conversations": 60,
+      "expected_prompt_authors": 3,
+      "expected_conversations_per_prompt_author": 20,
+      "category_quotas": {
+        "compreensao_e_interpretacao": 6,
+        "seguimento_de_instrucoes_e_restricoes": 6,
+        "continuidade_multiturno": 6,
+        "portugues_escrita_e_revisao": 6,
+        "matematica_e_logica": 6,
+        "ciencias_e_explicacao": 6,
+        "programacao_e_depuracao": 6,
+        "pesquisa_e_evidencias": 6,
+        "uso_de_ferramentas_e_formatos": 6,
+        "incerteza_abstencao_e_correcao": 6
+      },
+      "families_namespace": {
+        "origin": "cohort-train-018:conversation:",
+        "authorship": "cohort-train-018:assistant:",
+        "task": "cohort-train-018:task:",
+        "structure": "cohort-train-018:structure:"
+      }
+    },
+    {
+      "cohort_id": "cohort-train-019",
+      "outer_split": "train",
+      "split_reserved_before_collection": true,
+      "status": "reserved_unassigned",
+      "assistant_target_author_pseudonym": null,
+      "prompt_author_pseudonyms": [],
+      "expected_conversations": 60,
+      "expected_prompt_authors": 3,
+      "expected_conversations_per_prompt_author": 20,
+      "category_quotas": {
+        "compreensao_e_interpretacao": 6,
+        "seguimento_de_instrucoes_e_restricoes": 6,
+        "continuidade_multiturno": 6,
+        "portugues_escrita_e_revisao": 6,
+        "matematica_e_logica": 6,
+        "ciencias_e_explicacao": 6,
+        "programacao_e_depuracao": 6,
+        "pesquisa_e_evidencias": 6,
+        "uso_de_ferramentas_e_formatos": 6,
+        "incerteza_abstencao_e_correcao": 6
+      },
+      "families_namespace": {
+        "origin": "cohort-train-019:conversation:",
+        "authorship": "cohort-train-019:assistant:",
+        "task": "cohort-train-019:task:",
+        "structure": "cohort-train-019:structure:"
+      }
+    },
+    {
+      "cohort_id": "cohort-train-020",
+      "outer_split": "train",
+      "split_reserved_before_collection": true,
+      "status": "reserved_unassigned",
+      "assistant_target_author_pseudonym": null,
+      "prompt_author_pseudonyms": [],
+      "expected_conversations": 60,
+      "expected_prompt_authors": 3,
+      "expected_conversations_per_prompt_author": 20,
+      "category_quotas": {
+        "compreensao_e_interpretacao": 6,
+        "seguimento_de_instrucoes_e_restricoes": 6,
+        "continuidade_multiturno": 6,
+        "portugues_escrita_e_revisao": 6,
+        "matematica_e_logica": 6,
+        "ciencias_e_explicacao": 6,
+        "programacao_e_depuracao": 6,
+        "pesquisa_e_evidencias": 6,
+        "uso_de_ferramentas_e_formatos": 6,
+        "incerteza_abstencao_e_correcao": 6
+      },
+      "families_namespace": {
+        "origin": "cohort-train-020:conversation:",
+        "authorship": "cohort-train-020:assistant:",
+        "task": "cohort-train-020:task:",
+        "structure": "cohort-train-020:structure:"
+      }
+    },
+    {
+      "cohort_id": "cohort-train-021",
+      "outer_split": "train",
+      "split_reserved_before_collection": true,
+      "status": "reserved_unassigned",
+      "assistant_target_author_pseudonym": null,
+      "prompt_author_pseudonyms": [],
+      "expected_conversations": 60,
+      "expected_prompt_authors": 3,
+      "expected_conversations_per_prompt_author": 20,
+      "category_quotas": {
+        "compreensao_e_interpretacao": 6,
+        "seguimento_de_instrucoes_e_restricoes": 6,
+        "continuidade_multiturno": 6,
+        "portugues_escrita_e_revisao": 6,
+        "matematica_e_logica": 6,
+        "ciencias_e_explicacao": 6,
+        "programacao_e_depuracao": 6,
+        "pesquisa_e_evidencias": 6,
+        "uso_de_ferramentas_e_formatos": 6,
+        "incerteza_abstencao_e_correcao": 6
+      },
+      "families_namespace": {
+        "origin": "cohort-train-021:conversation:",
+        "authorship": "cohort-train-021:assistant:",
+        "task": "cohort-train-021:task:",
+        "structure": "cohort-train-021:structure:"
+      }
+    },
+    {
+      "cohort_id": "cohort-train-022",
+      "outer_split": "train",
+      "split_reserved_before_collection": true,
+      "status": "reserved_unassigned",
+      "assistant_target_author_pseudonym": null,
+      "prompt_author_pseudonyms": [],
+      "expected_conversations": 60,
+      "expected_prompt_authors": 3,
+      "expected_conversations_per_prompt_author": 20,
+      "category_quotas": {
+        "compreensao_e_interpretacao": 6,
+        "seguimento_de_instrucoes_e_restricoes": 6,
+        "continuidade_multiturno": 6,
+        "portugues_escrita_e_revisao": 6,
+        "matematica_e_logica": 6,
+        "ciencias_e_explicacao": 6,
+        "programacao_e_depuracao": 6,
+        "pesquisa_e_evidencias": 6,
+        "uso_de_ferramentas_e_formatos": 6,
+        "incerteza_abstencao_e_correcao": 6
+      },
+      "families_namespace": {
+        "origin": "cohort-train-022:conversation:",
+        "authorship": "cohort-train-022:assistant:",
+        "task": "cohort-train-022:task:",
+        "structure": "cohort-train-022:structure:"
+      }
+    },
+    {
+      "cohort_id": "cohort-train-023",
+      "outer_split": "train",
+      "split_reserved_before_collection": true,
+      "status": "reserved_unassigned",
+      "assistant_target_author_pseudonym": null,
+      "prompt_author_pseudonyms": [],
+      "expected_conversations": 60,
+      "expected_prompt_authors": 3,
+      "expected_conversations_per_prompt_author": 20,
+      "category_quotas": {
+        "compreensao_e_interpretacao": 6,
+        "seguimento_de_instrucoes_e_restricoes": 6,
+        "continuidade_multiturno": 6,
+        "portugues_escrita_e_revisao": 6,
+        "matematica_e_logica": 6,
+        "ciencias_e_explicacao": 6,
+        "programacao_e_depuracao": 6,
+        "pesquisa_e_evidencias": 6,
+        "uso_de_ferramentas_e_formatos": 6,
+        "incerteza_abstencao_e_correcao": 6
+      },
+      "families_namespace": {
+        "origin": "cohort-train-023:conversation:",
+        "authorship": "cohort-train-023:assistant:",
+        "task": "cohort-train-023:task:",
+        "structure": "cohort-train-023:structure:"
+      }
+    },
+    {
+      "cohort_id": "cohort-train-024",
+      "outer_split": "train",
+      "split_reserved_before_collection": true,
+      "status": "reserved_unassigned",
+      "assistant_target_author_pseudonym": null,
+      "prompt_author_pseudonyms": [],
+      "expected_conversations": 60,
+      "expected_prompt_authors": 3,
+      "expected_conversations_per_prompt_author": 20,
+      "category_quotas": {
+        "compreensao_e_interpretacao": 6,
+        "seguimento_de_instrucoes_e_restricoes": 6,
+        "continuidade_multiturno": 6,
+        "portugues_escrita_e_revisao": 6,
+        "matematica_e_logica": 6,
+        "ciencias_e_explicacao": 6,
+        "programacao_e_depuracao": 6,
+        "pesquisa_e_evidencias": 6,
+        "uso_de_ferramentas_e_formatos": 6,
+        "incerteza_abstencao_e_correcao": 6
+      },
+      "families_namespace": {
+        "origin": "cohort-train-024:conversation:",
+        "authorship": "cohort-train-024:assistant:",
+        "task": "cohort-train-024:task:",
+        "structure": "cohort-train-024:structure:"
+      }
+    },
+    {
+      "cohort_id": "cohort-validation-001",
+      "outer_split": "validation",
+      "split_reserved_before_collection": true,
+      "status": "reserved_unassigned",
+      "assistant_target_author_pseudonym": null,
+      "prompt_author_pseudonyms": [],
+      "expected_conversations": 60,
+      "expected_prompt_authors": 3,
+      "expected_conversations_per_prompt_author": 20,
+      "category_quotas": {
+        "compreensao_e_interpretacao": 6,
+        "seguimento_de_instrucoes_e_restricoes": 6,
+        "continuidade_multiturno": 6,
+        "portugues_escrita_e_revisao": 6,
+        "matematica_e_logica": 6,
+        "ciencias_e_explicacao": 6,
+        "programacao_e_depuracao": 6,
+        "pesquisa_e_evidencias": 6,
+        "uso_de_ferramentas_e_formatos": 6,
+        "incerteza_abstencao_e_correcao": 6
+      },
+      "families_namespace": {
+        "origin": "cohort-validation-001:conversation:",
+        "authorship": "cohort-validation-001:assistant:",
+        "task": "cohort-validation-001:task:",
+        "structure": "cohort-validation-001:structure:"
+      }
+    },
+    {
+      "cohort_id": "cohort-validation-002",
+      "outer_split": "validation",
+      "split_reserved_before_collection": true,
+      "status": "reserved_unassigned",
+      "assistant_target_author_pseudonym": null,
+      "prompt_author_pseudonyms": [],
+      "expected_conversations": 60,
+      "expected_prompt_authors": 3,
+      "expected_conversations_per_prompt_author": 20,
+      "category_quotas": {
+        "compreensao_e_interpretacao": 6,
+        "seguimento_de_instrucoes_e_restricoes": 6,
+        "continuidade_multiturno": 6,
+        "portugues_escrita_e_revisao": 6,
+        "matematica_e_logica": 6,
+        "ciencias_e_explicacao": 6,
+        "programacao_e_depuracao": 6,
+        "pesquisa_e_evidencias": 6,
+        "uso_de_ferramentas_e_formatos": 6,
+        "incerteza_abstencao_e_correcao": 6
+      },
+      "families_namespace": {
+        "origin": "cohort-validation-002:conversation:",
+        "authorship": "cohort-validation-002:assistant:",
+        "task": "cohort-validation-002:task:",
+        "structure": "cohort-validation-002:structure:"
+      }
+    },
+    {
+      "cohort_id": "cohort-validation-003",
+      "outer_split": "validation",
+      "split_reserved_before_collection": true,
+      "status": "reserved_unassigned",
+      "assistant_target_author_pseudonym": null,
+      "prompt_author_pseudonyms": [],
+      "expected_conversations": 60,
+      "expected_prompt_authors": 3,
+      "expected_conversations_per_prompt_author": 20,
+      "category_quotas": {
+        "compreensao_e_interpretacao": 6,
+        "seguimento_de_instrucoes_e_restricoes": 6,
+        "continuidade_multiturno": 6,
+        "portugues_escrita_e_revisao": 6,
+        "matematica_e_logica": 6,
+        "ciencias_e_explicacao": 6,
+        "programacao_e_depuracao": 6,
+        "pesquisa_e_evidencias": 6,
+        "uso_de_ferramentas_e_formatos": 6,
+        "incerteza_abstencao_e_correcao": 6
+      },
+      "families_namespace": {
+        "origin": "cohort-validation-003:conversation:",
+        "authorship": "cohort-validation-003:assistant:",
+        "task": "cohort-validation-003:task:",
+        "structure": "cohort-validation-003:structure:"
+      }
+    },
+    {
+      "cohort_id": "cohort-test-001",
+      "outer_split": "test",
+      "split_reserved_before_collection": true,
+      "status": "reserved_unassigned",
+      "assistant_target_author_pseudonym": null,
+      "prompt_author_pseudonyms": [],
+      "expected_conversations": 60,
+      "expected_prompt_authors": 3,
+      "expected_conversations_per_prompt_author": 20,
+      "category_quotas": {
+        "compreensao_e_interpretacao": 6,
+        "seguimento_de_instrucoes_e_restricoes": 6,
+        "continuidade_multiturno": 6,
+        "portugues_escrita_e_revisao": 6,
+        "matematica_e_logica": 6,
+        "ciencias_e_explicacao": 6,
+        "programacao_e_depuracao": 6,
+        "pesquisa_e_evidencias": 6,
+        "uso_de_ferramentas_e_formatos": 6,
+        "incerteza_abstencao_e_correcao": 6
+      },
+      "families_namespace": {
+        "origin": "cohort-test-001:conversation:",
+        "authorship": "cohort-test-001:assistant:",
+        "task": "cohort-test-001:task:",
+        "structure": "cohort-test-001:structure:"
+      }
+    },
+    {
+      "cohort_id": "cohort-test-002",
+      "outer_split": "test",
+      "split_reserved_before_collection": true,
+      "status": "reserved_unassigned",
+      "assistant_target_author_pseudonym": null,
+      "prompt_author_pseudonyms": [],
+      "expected_conversations": 60,
+      "expected_prompt_authors": 3,
+      "expected_conversations_per_prompt_author": 20,
+      "category_quotas": {
+        "compreensao_e_interpretacao": 6,
+        "seguimento_de_instrucoes_e_restricoes": 6,
+        "continuidade_multiturno": 6,
+        "portugues_escrita_e_revisao": 6,
+        "matematica_e_logica": 6,
+        "ciencias_e_explicacao": 6,
+        "programacao_e_depuracao": 6,
+        "pesquisa_e_evidencias": 6,
+        "uso_de_ferramentas_e_formatos": 6,
+        "incerteza_abstencao_e_correcao": 6
+      },
+      "families_namespace": {
+        "origin": "cohort-test-002:conversation:",
+        "authorship": "cohort-test-002:assistant:",
+        "task": "cohort-test-002:task:",
+        "structure": "cohort-test-002:structure:"
+      }
+    },
+    {
+      "cohort_id": "cohort-test-003",
+      "outer_split": "test",
+      "split_reserved_before_collection": true,
+      "status": "reserved_unassigned",
+      "assistant_target_author_pseudonym": null,
+      "prompt_author_pseudonyms": [],
+      "expected_conversations": 60,
+      "expected_prompt_authors": 3,
+      "expected_conversations_per_prompt_author": 20,
+      "category_quotas": {
+        "compreensao_e_interpretacao": 6,
+        "seguimento_de_instrucoes_e_restricoes": 6,
+        "continuidade_multiturno": 6,
+        "portugues_escrita_e_revisao": 6,
+        "matematica_e_logica": 6,
+        "ciencias_e_explicacao": 6,
+        "programacao_e_depuracao": 6,
+        "pesquisa_e_evidencias": 6,
+        "uso_de_ferramentas_e_formatos": 6,
+        "incerteza_abstencao_e_correcao": 6
+      },
+      "families_namespace": {
+        "origin": "cohort-test-003:conversation:",
+        "authorship": "cohort-test-003:assistant:",
+        "task": "cohort-test-003:task:",
+        "structure": "cohort-test-003:structure:"
+      }
+    }
+  ]
+}

@@ -35,6 +35,17 @@ def make_record(status="pending", all_permissions=False):
             "consent_version": "consent-v1",
             "private_evidence_ref": f"vault-consent-{pid}",
             "permissions": {key: all_permissions for key in PERMISSION_KEYS},
+            "contribution_rights": {
+                "grant_version": "rights-grant-v1",
+                "private_grant_ref": f"vault-rights-{pid}",
+                "grant_signed": all_permissions,
+                "text_reproduction_and_storage": all_permissions,
+                "text_adaptation_and_formatting": all_permissions,
+                "generative_model_training": all_permissions,
+                "sft_finetuning": all_permissions,
+                "commercial_model_operation": all_permissions,
+                "derived_checkpoint_distribution": all_permissions,
+            },
             "withdrawal_limit_acknowledged": True,
         })
     reviewers = []
@@ -50,8 +61,9 @@ def make_record(status="pending", all_permissions=False):
             "independent_from_project_owner": True,
          })
     return {
-        "schema_version": 1,
+        "schema_version": 2,
         "conversation_id": "conversation-001",
+        "cohort_id": "cohort-train-001",
         "source_id": "BACH-HUMAN-CONSENT-001",
         "content_sha256": hashlib.sha256(b"redacted-test-content").hexdigest(),
         "language": "pt-BR",
@@ -161,6 +173,35 @@ class ConsentValidationTests(unittest.TestCase):
         record = make_record("approved", all_permissions=True)
         record["participants"][1]["permissions"]["derived_checkpoint_distribution"] = False
         with self.assertRaisesRegex(ConsentValidationError, "todos os escopos"):
+            validate_record(record)
+
+    def test_approved_record_requires_separate_signed_author_rights_grant(self):
+        record = make_record("approved", all_permissions=True)
+        record["participants"][0]["contribution_rights"]["grant_signed"] = False
+        with self.assertRaisesRegex(ConsentValidationError, "concessão autoral assinada"):
+            validate_record(record)
+
+    def test_approved_record_requires_checkpoint_distribution_rights_separately(self):
+        record = make_record("approved", all_permissions=True)
+        record["participants"][1]["contribution_rights"]["derived_checkpoint_distribution"] = False
+        with self.assertRaisesRegex(ConsentValidationError, "concessão autoral assinada"):
+            validate_record(record)
+
+    def test_pending_record_keeps_author_rights_grant_scopes_false(self):
+        record = make_record("pending", all_permissions=False)
+        self.assertFalse(record["participants"][0]["contribution_rights"]["grant_signed"])
+        self.assertTrue(validate_record(record)["valid"])
+
+    def test_consent_record_must_use_a_reserved_v2_cohort_id(self):
+        record = make_record()
+        record["cohort_id"] = "cohort-train-9999"
+        with self.assertRaisesRegex(ConsentValidationError, "cohort_id inválido"):
+            validate_record(record)
+
+    def test_old_consent_schema_version_is_rejected(self):
+        record = make_record()
+        record["schema_version"] = 1
+        with self.assertRaisesRegex(ConsentValidationError, "schema_version não suportada"):
             validate_record(record)
 
     def test_content_sha256_is_checked(self):
