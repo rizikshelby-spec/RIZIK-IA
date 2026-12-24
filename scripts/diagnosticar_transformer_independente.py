@@ -91,13 +91,13 @@ def infer(name,path,expected,tok,seed):
   "parameters":sum(p.numel() for p in model.parameters()),"config":cfg,
   "validation_loss_recorded":ck.get("validation_loss"),"tasks_total":len(rows),
   "responses_nonempty":sum(r["metrics"]["nonempty"] for r in rows),
-  "responses_non_degenerate":sum(r["metrics"]["non_degenerate"] for r in rows),
+  "responses_surface_heuristic_passed":sum(r["metrics"]["surface_heuristic_passed"] for r in rows),
   "eos_reached":sum(r["metrics"]["eos_reached"] for r in rows),
   "marker_hits":hits,"marker_total":total,"marker_hit_rate":round(hits/total,4),
   "mean_unique_token_ratio":round(sum(r["metrics"]["unique_token_ratio"] for r in rows)/len(rows),4),
   "elapsed_total_seconds":round(time.perf_counter()-begin,2),
   "category_summary":{k:{"tasks":len(v),"nonempty":sum(r["metrics"]["nonempty"] for r in v),
-   "non_degenerate":sum(r["metrics"]["non_degenerate"] for r in v),
+   "surface_heuristic_passed":sum(r["metrics"]["surface_heuristic_passed"] for r in v),
    "eos_reached":sum(r["metrics"]["eos_reached"] for r in v),
    "marker_hits":sum(len(r["metrics"]["marker_hits"]) for r in v),
    "marker_total":sum(r["metrics"]["marker_total"] for r in v)} for k,v in sorted(grouped.items())},
@@ -127,7 +127,7 @@ def main():
  if tok.vocab_size!=2048 or tok.eos_token_id is None: raise SystemExit("Tokenizer incompatível.")
  base_r=infer("preserved_base",base/"bach_core.pt",EXPECTED["base"],tok,args.seed)
  chat_r=infer("rejected_sft_candidate_not_published",chat/"bach_core.pt",EXPECTED["candidate"],tok,args.seed)
- deltas={k:chat_r[k]-base_r[k] for k in ("responses_nonempty","responses_non_degenerate","eos_reached","marker_hits","marker_total")}
+ deltas={k:chat_r[k]-base_r[k] for k in ("responses_nonempty","responses_surface_heuristic_passed","eos_reached","marker_hits","marker_total")}
  taskdata=[{"id":t[0],"category":t[1],"prompt":t[2],"history":t[4]} for t in TASKS]
  report={"schema_version":1,"suite":"bach-transformer-independent-diagnostic-v1",
   "status":"diagnostic_completed_not_approval",
@@ -147,9 +147,9 @@ def main():
  out=Path(args.output); out.parent.mkdir(parents=True,exist_ok=True)
  out.write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
  print(json.dumps({"status":report["status"],"tasks_total":20,
-  "base":{"nonempty":base_r["responses_nonempty"],"non_degenerate":base_r["responses_non_degenerate"],
+  "base":{"nonempty":base_r["responses_nonempty"],"surface_heuristic_passed":base_r["responses_surface_heuristic_passed"],
    "eos":base_r["eos_reached"],"markers":f'{base_r["marker_hits"]}/{base_r["marker_total"]}'},
-  "candidate":{"nonempty":chat_r["responses_nonempty"],"non_degenerate":chat_r["responses_non_degenerate"],
+  "candidate":{"nonempty":chat_r["responses_nonempty"],"surface_heuristic_passed":chat_r["responses_surface_heuristic_passed"],
    "eos":chat_r["eos_reached"],"markers":f'{chat_r["marker_hits"]}/{chat_r["marker_total"]}'},
   "candidate_minus_base":deltas,"benchmark31_excluded":True,"training_started":False,
   "weights_modified":False,"report":str(out)},ensure_ascii=False,indent=2))
