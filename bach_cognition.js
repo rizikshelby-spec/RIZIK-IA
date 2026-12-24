@@ -830,14 +830,10 @@ async function respond(question, options={}) {
  if(modelMode==="experimental-base"){
   if(options.researchMode===true||options.evidence?.passages?.length||
      String(options.mediaContext||"").trim()||options.toolContext)return null;
-  const memory=shouldLoadMemory(question,1)
-   ?String(typeof options.getMemoryContext==="function"?options.getMemoryContext()||"":options.memory||"").slice(0,140)
-   :"";
-  const memoryHint=memory?"Memória pertinente: "+memory.slice(0,100):"";
-  const instructionHint=[
-   buildExperimentalInstructionHint(options.cognitivePlan),
-   memoryHint
-  ].filter(Boolean).join(". ").slice(0,180);
+  // O checkpoint-base experimental recebe somente a pergunta atual,
+  // o histórico explícito user/assistant e o plano local de instruções.
+  // Memória/RAG, resultados de ferramentas, mídia e pesquisa não entram no prompt.
+  const instructionHint=buildExperimentalInstructionHint(options.cognitivePlan).slice(0,180);
   const experimentalPromptSegments=buildExperimentalPromptSegments(
    question,instructionHint,options.history||[]
   );
