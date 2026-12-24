@@ -45,6 +45,7 @@ const report = {
   cases_sha256: sha256(casesRaw),
   criteria_sha256: sha256(criteriaRaw),
   parser_module: null,
+  task_solver_module: null,
   model_training_executed: false,
   benchmark_data_modified: false,
   external_ai_hosts_blocked: BLOCKED_AI_HOSTS,
@@ -71,6 +72,16 @@ function slimPlan(plan) {
     length: plan.length || null,
     clarificationNeeded: plan.clarificationNeeded === true,
     contextReference: plan.contextReference || null
+  };
+}
+
+function slimSolver(output) {
+  if (!output || typeof output !== "object") return null;
+  return {
+    handled: Boolean(output.texto),
+    type: String(output.tipo || ""),
+    origin: String(output.origem || ""),
+    text: String(output.texto || "").slice(0, 1200)
   };
 }
 
@@ -140,34 +151,49 @@ try {
       const moduleMatch = moduleScripts.match(
         /loadMod\(\s*["']compreensao_instrucoes\.js["']\s*,\s*["']([^"']+)["']/
       );
-      if (!moduleMatch) {
-        return { ready: false, reason: "Não foi possível identificar a URL do parser carregado pelo index.html." };
+      const solverMatch = moduleScripts.match(
+        /loadMod\(\s*["']solucionador_tarefas\.js["']\s*,\s*["']([^"']+)["']/
+      );
+      if (!moduleMatch || !solverMatch) {
+        return { ready: false, reason: "Não foi possível identificar as URLs dos módulos de compreensão e solucionador no index.html." };
       }
       const modulePath = moduleMatch[1];
+      const solverPath = solverMatch[1];
       const moduleUrl = new URL(modulePath, location.href).href;
+      const solverUrl = new URL(solverPath, location.href).href;
       const digest = async value => {
         const bytes = new TextEncoder().encode(value);
         const hash = await crypto.subtle.digest("SHA-256", bytes);
         return Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, "0")).join("");
       };
       const htmlResponse = await fetch(location.href, { cache: "no-store" });
-      if (!htmlResponse.ok) return { ready: false, reason: "Não foi possível calcular o fingerprint do HTML publicado." };
+      if (!htmlResponse.ok) return { ready: false, reason: "Não foi possível calcular o fingerprint do HTML." };
       const parserResponse = await fetch(moduleUrl, { cache: "no-store" });
-      if (!parserResponse.ok) return { ready: false, reason: "Não foi possível calcular o fingerprint do parser publicado." };
-      const [htmlSha256, parserSha256] = await Promise.all([
+      if (!parserResponse.ok) return { ready: false, reason: "Não foi possível calcular o fingerprint do parser." };
+      const solverResponse = await fetch(solverUrl, { cache: "no-store" });
+      if (!solverResponse.ok) return { ready: false, reason: "Não foi possível calcular o fingerprint do solucionador." };
+      const [htmlSha256, parserSha256, solverSha256] = await Promise.all([
         htmlResponse.text().then(digest),
-        parserResponse.text().then(digest)
+        parserResponse.text().then(digest),
+        solverResponse.text().then(digest)
       ]);
       const fingerprint = {
         build: document.querySelector('meta[name="bach-audit-build"]')?.content || "",
         modulePath,
+        solverPath,
         htmlSha256,
-        parserSha256
+        parserSha256,
+        solverSha256
       };
       const module = await import(moduleUrl);
       const engine = module.CompreensaoInstrucoes;
+      const solverModule = await import(solverUrl);
+      const solver = solverModule.SolucionadorTarefas;
       if (!engine || typeof engine.interpretar !== "function") {
         return { ready: false, reason: "A instância carregada não exporta CompreensaoInstrucoes.interpretar." };
+      }
+      if (!solver || typeof solver.responder !== "function") {
+        return { ready: false, reason: "A instância carregada não exporta SolucionadorTarefas.responder." };
       }
       const original = engine.interpretar;
       const captured = [];
@@ -176,12 +202,30 @@ try {
         captured.push(plan);
         return plan;
       };
+      const originalRespond = solver.responder;
+      const capturedSolver = [];
+      solver.responder = function (...args) {
+        const output = originalRespond.apply(this, args);
+        capturedSolver.push({
+          input: String(args[0] || "").slice(0, 600),
+          output: output && typeof output === "object" ? {
+            handled: Boolean(output.texto),
+            tipo: String(output.tipo || ""),
+            origem: String(output.origem || ""),
+            texto: String(output.texto || "").slice(0, 1200)
+          } : null
+        });
+        return output;
+      };
       window.__BACH_IA1_E2E_AUDIT__ = captured;
+      window.__BACH_TASK_SOLVER_AUDIT__ = capturedSolver;
       return {
         ready: true,
         build: fingerprint.build,
         module: moduleUrl,
         modulePath,
+        solverUrl,
+        solverPath,
         fingerprint
       };
     });
@@ -198,6 +242,7 @@ try {
     report.site_build = pinnedSiteFingerprint.build;
     report.site_fingerprint = pinnedSiteFingerprint;
     report.parser_module = loaded.modulePath;
+    report.task_solver_module = loaded.solverPath;
     return loaded;
   }
 
@@ -207,7 +252,8 @@ try {
     const started = Date.now();
     const before = {
       bots: await page.locator("#chat .msg.bot:not(.pensando)").count(),
-      plans: await page.evaluate(() => window.__BACH_IA1_E2E_AUDIT__?.length || 0)
+      plans: await page.evaluate(() => window.__BACH_IA1_E2E_AUDIT__?.length || 0),
+      solver: await page.evaluate(() => window.__BACH_TASK_SOLVER_AUDIT__?.length || 0)
     };
     let item = {
       id: testCase.id,
@@ -218,6 +264,8 @@ try {
       response: "",
       ia1_invoked: false,
       ia1_plan: null,
+      deterministic_solver_invoked: false,
+      deterministic_solver_result: null,
       elapsed_ms: null,
       error: null
     };
@@ -238,6 +286,12 @@ try {
       const selected = matching.at(-1) || newPlans.at(-1) || null;
       item.ia1_invoked = newPlans.length > 0;
       item.ia1_plan = slimPlan(selected);
+      const solverAudit = await page.evaluate(() => window.__BACH_TASK_SOLVER_AUDIT__ || []);
+      const solverCalls = solverAudit.slice(before.solver);
+      const matchingSolver = solverCalls.filter(entry => String(entry?.input || "").trim() === String(testCase.prompt).trim());
+      const solverEntry = matchingSolver.at(-1) || solverCalls.at(-1) || null;
+      item.deterministic_solver_invoked = solverCalls.length > 0;
+      item.deterministic_solver_result = slimSolver(solverEntry?.output);
       item.status = item.response ? "answered" : "empty_response";
     } catch (error) {
       item.error = String(error?.message || error).slice(0, 600);
@@ -246,6 +300,11 @@ try {
       const matching = newPlans.filter(plan => String(plan?.originalText || "").trim() === String(testCase.prompt).trim());
       item.ia1_invoked = newPlans.length > 0;
       item.ia1_plan = slimPlan(matching.at(-1) || newPlans.at(-1) || null);
+      const solverAudit = await page.evaluate(() => window.__BACH_TASK_SOLVER_AUDIT__ || []).catch(() => []);
+      const solverCalls = solverAudit.slice(before.solver);
+      const solverEntry = solverCalls.at(-1) || null;
+      item.deterministic_solver_invoked = solverCalls.length > 0;
+      item.deterministic_solver_result = slimSolver(solverEntry?.output);
     }
     item.elapsed_ms = Date.now() - started;
     report.results.push(item);
@@ -256,6 +315,9 @@ try {
       status: item.status,
       ia1_invoked: item.ia1_invoked,
       instruction: item.ia1_plan?.isInstruction ?? null,
+      solver_invoked: item.deterministic_solver_invoked,
+      solver_handled: item.deterministic_solver_result?.handled ?? false,
+      solver_type: item.deterministic_solver_result?.type ?? "",
       chars: item.response.length,
       elapsed_ms: item.elapsed_ms
     }));
@@ -280,6 +342,8 @@ try {
     cases: report.results.length,
     cases_expected: EXPECTED_CASES,
     ia1_invoked: report.results.filter(item => item.ia1_invoked).length,
+    deterministic_solver_invoked: report.results.filter(item => item.deterministic_solver_invoked).length,
+    deterministic_solver_handled: report.results.filter(item => item.deterministic_solver_result?.handled).length,
     external_ai_requests: report.external_ai_requests.length,
     report: reportPath
   }, null, 2));
