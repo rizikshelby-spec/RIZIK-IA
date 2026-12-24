@@ -232,6 +232,7 @@ BOOKS = (
         "family": "author:joao-marques-de-carvalho",
         "source_url": "https://www.gutenberg.org/ebooks/30341",
         "text_url": "https://www.gutenberg.org/cache/epub/30341/pg30341.txt",
+        "strip_gutenberg_end_credit": True,
         "illustrator": "",
         "review_flags": [
             "A folha de rosto identifica Pará, Pinto Barbosa & C., 1889; confirmar exemplar e integridade da transcrição.",
@@ -248,6 +249,7 @@ BOOKS = (
         "family": "author:joao-marques-de-carvalho",
         "source_url": "https://www.gutenberg.org/ebooks/28691",
         "text_url": "https://www.gutenberg.org/cache/epub/28691/pg28691.txt",
+        "strip_gutenberg_end_credit": True,
         "illustrator": "",
         "review_flags": [
             "A ficha Gutenberg identifica o autor em 1866–1910; confirmar biografia independente e metadados editoriais.",
@@ -264,6 +266,7 @@ BOOKS = (
         "family": "author:joao-marques-de-carvalho",
         "source_url": "https://www.gutenberg.org/ebooks/29161",
         "text_url": "https://www.gutenberg.org/cache/epub/29161/pg29161.txt",
+        "strip_gutenberg_end_credit": True,
         "illustrator": "",
         "review_flags": [
             "A ficha Gutenberg identifica o autor em 1866–1910; confirmar biografia independente.",
@@ -309,6 +312,7 @@ BOOKS = (
         "original_publication": "Pernambuco: Hugo & C., 1895 (segunda edição corrigida, com prefácio novo).",
         "source_url": "https://www.gutenberg.org/ebooks/63606",
         "text_url": "https://www.gutenberg.org/cache/epub/63606/pg63606.txt",
+        "strip_gutenberg_end_credit": True,
         "illustrator": "",
         "review_flags": [
             "A ficha identifica o autor como Affonso Celso de Assis Figueiredo (1860–1938); confirmar a data de falecimento em fonte biográfica independente.",
@@ -324,6 +328,7 @@ BOOKS = (
         "original_publication": "Porto: Livraria Chardron / Lello & Irmão, 1911; impressão indicada como Imprensa Moderna.",
         "source_url": "https://www.gutenberg.org/ebooks/34750",
         "text_url": "https://www.gutenberg.org/cache/epub/34750/pg34750.txt",
+        "strip_gutenberg_end_credit": True,
         "illustrator": "Fotografia do autor e logotipo editorial referidos no front matter; elementos visuais excluídos.",
         "review_flags": [
             "Conferir a folha de rosto e a edição de 1911, incluindo a declaração histórica de registro em bibliotecas.",
@@ -369,6 +374,10 @@ BOOKS = (
 START_RE = re.compile(r"^\*\*\* START OF THE PROJECT GUTENBERG EBOOK .+ \*\*\*$", re.M)
 END_RE = re.compile(r"^\*\*\* END OF THE PROJECT GUTENBERG EBOOK .+ \*\*\*$", re.M)
 FIGURE_RE = re.compile(r"^\s*(?:Image(?:\s*:\s*.*)?|\[(?:Figura|Ilustra[cç][aã]o|Illustration|Image)[^\]]*\])\s*$", re.I)
+GUTENBERG_END_CREDIT_RE = re.compile(
+    r"^\s*End of Project Gutenberg['’]s .+,\s+by .+\s*$",
+    re.I,
+)
 
 def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
@@ -383,7 +392,12 @@ def fetch_text(book: dict) -> tuple[bytes, str]:
         raise ValueError(f"eBook {book['ebook_id']} excedeu 25 MiB")
     return payload, book["text_url"]
 
-def clean_payload(payload: bytes, ebook_id: str, encoding: str = "utf-8") -> tuple[str, dict]:
+def clean_payload(
+    payload: bytes,
+    ebook_id: str,
+    encoding: str = "utf-8",
+    remove_gutenberg_end_credit: bool = False,
+) -> tuple[str, dict]:
     raw = payload.decode(encoding, errors="strict")
     if "\ufffd" in raw or "\x00" in raw:
         raise ValueError(f"eBook {ebook_id}: caractere inválido ou NUL")
@@ -397,9 +411,19 @@ def clean_payload(payload: bytes, ebook_id: str, encoding: str = "utf-8") -> tup
     if body_start < 0 or end_at <= body_start:
         raise ValueError(f"eBook {ebook_id}: marcador END do Gutenberg ausente ou inválido")
     body = raw[body_start + 1:end_at]
+    normalized_lines = body.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    removed_gutenberg_end_credit = 0
+    if remove_gutenberg_end_credit:
+        last_nonempty = next(
+            (i for i in range(len(normalized_lines) - 1, -1, -1) if normalized_lines[i].strip()),
+            None,
+        )
+        if last_nonempty is not None and GUTENBERG_END_CREDIT_RE.fullmatch(normalized_lines[last_nonempty]):
+            normalized_lines[last_nonempty] = ""
+            removed_gutenberg_end_credit = 1
     removed_figures = 0
     kept = []
-    for line in body.replace("\r\n", "\n").replace("\r", "\n").split("\n"):
+    for line in normalized_lines:
         if FIGURE_RE.match(line):
             removed_figures += 1
             continue
@@ -415,6 +439,7 @@ def clean_payload(payload: bytes, ebook_id: str, encoding: str = "utf-8") -> tup
         "clean_characters": len(cleaned),
         "letter_characters": letters,
         "figure_markers_removed": removed_figures,
+        "gutenberg_end_credit_lines_removed": removed_gutenberg_end_credit,
         "source_sha256": sha256(payload),
         "clean_sha256": sha256(cleaned.encode("utf-8")),
     }
@@ -444,7 +469,12 @@ def import_candidates(output_dir: Path, ebook_ids: list[str] | None = None) -> d
     for book in selected_books:
         try:
             payload, url = fetch_text(book)
-            cleaned, stats = clean_payload(payload, book["ebook_id"], book.get("encoding", "utf-8"))
+            cleaned, stats = clean_payload(
+                payload,
+                book["ebook_id"],
+                book.get("encoding", "utf-8"),
+                book.get("strip_gutenberg_end_credit", False),
+            )
         except (ValueError, RuntimeError, UnicodeError) as exc:
             rejected_books.append({
                 "ebook_id": book["ebook_id"],
@@ -507,6 +537,7 @@ def import_candidates(output_dir: Path, ebook_ids: list[str] | None = None) -> d
             "source_sha256": stats["source_sha256"],
             "clean_sha256": stats["clean_sha256"],
             "figure_markers_removed": stats["figure_markers_removed"],
+            "gutenberg_end_credit_lines_removed": stats["gutenberg_end_credit_lines_removed"],
             "training_permission": False,
             "status": "quarantined_pending_human_review",
         })
