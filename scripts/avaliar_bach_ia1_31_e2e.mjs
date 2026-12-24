@@ -7,6 +7,12 @@ const ROOT = process.cwd();
 const SITE = process.env.BACH_TEST_URL || "https://rizikshelby-spec.github.io/RIZIK-IA/";
 const CASES_FILE = resolve(ROOT, "avaliacao/casos.jsonl");
 const CRITERIA_FILE = resolve(ROOT, "avaliacao/criterios.json");
+const INDEX_HTML = readFileSync(resolve(ROOT, "index.html"), "utf8");
+const parserModuleMatch = INDEX_HTML.match(/loadMod\("compreensao_instrucoes\\.js",\\s*"([^"]+)"\\)/);
+if (!parserModuleMatch) {
+  throw new Error("Não foi possível identificar no index.html a versão de produção do parser IA 1.");
+}
+const PRODUCTION_PARSER_MODULE = parserModuleMatch[1];
 const EXPECTED_CASES = 31;
 const BLOCKED_AI_HOSTS = [
   "openai.com", "anthropic.com", "generativelanguage.googleapis.com",
@@ -44,7 +50,7 @@ const report = {
   cases_total: cases.length,
   cases_sha256: sha256(casesRaw),
   criteria_sha256: sha256(criteriaRaw),
-  parser_module: "compreensao_instrucoes.js?v=1",
+  parser_module: PRODUCTION_PARSER_MODULE.replace(/^\.\//, ""),
   model_training_executed: false,
   benchmark_data_modified: false,
   external_ai_hosts_blocked: BLOCKED_AI_HOSTS,
@@ -125,8 +131,8 @@ try {
     await page.locator("#entrada").waitFor({ state: "visible", timeout: 30000 });
     await page.locator("#enviar").waitFor({ state: "visible", timeout: 15000 });
     await page.waitForFunction(() => typeof document.querySelector("#enviar")?.onclick === "function", { timeout: 45000 });
-    const loaded = await page.evaluate(async () => {
-      const moduleUrl = new URL("./compreensao_instrucoes.js?v=1", location.href).href;
+    const loaded = await page.evaluate(async (parserModulePath) => {
+      const moduleUrl = new URL(parserModulePath, location.href).href;
       const module = await import(moduleUrl);
       const engine = module.CompreensaoInstrucoes;
       if (!engine || typeof engine.interpretar !== "function") return { ready: false };
@@ -143,7 +149,7 @@ try {
         build: document.querySelector('meta[name="bach-audit-build"]')?.content || "",
         module: moduleUrl
       };
-    });
+    }, PRODUCTION_PARSER_MODULE);
     if (!loaded.ready) throw new Error("O módulo IA 1 não foi carregado na versão publicada.");
     report.site_build = loaded.build;
     return loaded;
