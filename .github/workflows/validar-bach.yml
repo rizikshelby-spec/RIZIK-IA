@@ -116,6 +116,11 @@ jobs:
           python -m py_compile scripts/preflight_strict_pretraining.py scripts/testar_preflight_strict_pretraining.py
           python -m unittest scripts.testar_preflight_strict_pretraining -v
 
+      - name: Validar suíte de generalização neural independente de 23 tarefas
+        run: |
+          python -m py_compile scripts/avaliar_generalizacao_neural_23.py scripts/testar_generalizacao_neural_23.py
+          python -m unittest scripts.testar_generalizacao_neural_23 -v
+
       - name: Testar gate fail-closed da generalização independente
         run: |
           python -m py_compile scripts/validar_gate_generalizacao.py scripts/testar_gate_generalizacao.py
