@@ -13,6 +13,7 @@ import csv
 import hashlib
 import json
 import tempfile
+import time
 import urllib.error
 import urllib.request
 from collections import Counter
@@ -23,6 +24,8 @@ SOURCE_COMMIT = "0c2a8119f21cb12e1a745954a145ed7075e86e40"
 EXPECTED_APPROVAL = "user-authorization:chat-2026-12-15-gutenberg-batch"
 EXPECTED_HELDOUT = {"55797", "67935"}
 MAX_DOWNLOAD_BYTES = 8 * 1024 * 1024
+MAX_DOWNLOAD_ATTEMPTS = 5
+TRANSIENT_HTTP_STATUS = {408, 425, 429, 500, 502, 503, 504}
 USER_AGENT = "BACHGPT-approved-public-domain-corpus/1.0"
 BACH_LICENSE_MARKER = "Public-Domain-Reviewed-Brazil"
 
@@ -166,13 +169,28 @@ def download_clean_text(
         f"{source_commit}/{relative}"
     )
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    try:
-        with urllib.request.urlopen(request, timeout=90) as response:
-            payload = response.read(MAX_DOWNLOAD_BYTES + 1)
-            if response.status != 200:
-                raise ValueError(f"HTTP {response.status}")
-    except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError) as exc:
-        raise RuntimeError(f"Could not retrieve pinned Gutenberg work #{ebook_id}: {exc}") from exc
+    payload = b""
+    for attempt in range(1, MAX_DOWNLOAD_ATTEMPTS + 1):
+        try:
+            with urllib.request.urlopen(request, timeout=90) as response:
+                payload = response.read(MAX_DOWNLOAD_BYTES + 1)
+                if response.status != 200:
+                    raise ValueError(f"HTTP {response.status}")
+            break
+        except urllib.error.HTTPError as exc:
+            if exc.code not in TRANSIENT_HTTP_STATUS or attempt >= MAX_DOWNLOAD_ATTEMPTS:
+                raise RuntimeError(
+                    f"Could not retrieve pinned Gutenberg work #{ebook_id}: {exc}"
+                ) from exc
+            # raw.githubusercontent.com pode limitar conexões temporariamente.
+            # Repetir apenas erros transitórios; 403/404 continuam sendo falhas definitivas.
+            time.sleep(min(30, 2 ** (attempt - 1)))
+        except (urllib.error.URLError, TimeoutError) as exc:
+            if attempt >= MAX_DOWNLOAD_ATTEMPTS:
+                raise RuntimeError(
+                    f"Could not retrieve pinned Gutenberg work #{ebook_id}: {exc}"
+                ) from exc
+            time.sleep(min(30, 2 ** (attempt - 1)))
     if len(payload) > MAX_DOWNLOAD_BYTES or len(payload) < 500:
         raise ValueError(f"Unexpected cleaned-text size for Gutenberg #{ebook_id}.")
     return payload, url
