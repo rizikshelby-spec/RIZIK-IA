@@ -250,6 +250,18 @@ class HumanCohortAuditTests(unittest.TestCase):
         self.assertTrue(any("task family precisa ter ID não vazio" in x for x in report["blockers"]))
         self.assertTrue(any("structure family precisa ter ID não vazio" in x for x in report["blockers"]))
 
+    def test_malformed_family_namespace_is_blocked_without_crashing(self):
+        row = make_conversation("conversation-001", "cohort-train-001", "prompt-author-001", "assistant-author-001")
+        consent = make_consent(row)
+        registry = make_registry({
+            "cohort-train-001": {"assistant": "assistant-author-001", "prompts": ["prompt-author-001", "prompt-author-002", "prompt-author-003"]}
+        })
+        registry["cohorts"][0]["families_namespace"] = []
+        with tempfile.TemporaryDirectory() as tmp:
+            report = run_audit(Path(tmp), [row], [consent], registry)
+        self.assertTrue(any("families_namespace ausente ou inválido" in x for x in report["blockers"]))
+        self.assertEqual(report["status"], "blocked")
+
     def test_task_and_structure_families_must_be_namespaced_to_cohort(self):
         row = make_conversation("conversation-001", "cohort-train-001", "prompt-author-001", "assistant-author-001")
         row["families"]["task"] = "cohort-validation-001:task:shared"
