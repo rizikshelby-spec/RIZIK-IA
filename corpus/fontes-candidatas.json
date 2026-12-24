@@ -424,6 +424,35 @@
       "legal_reviewed": false,
       "checkpoint_distribution_permission": false,
       "note": "A licença aberta da coleção não substitui revisão da composição de cada PDF."
+    },
+    {
+      "id": "FUTUREBEEAI-PORTUGUESE-HUMAN-CHAT",
+      "name": "FutureBeeAI — Portuguese General Conversational Text Dataset",
+      "url": "https://www.futurebeeai.com/dataset/text-dataset/portuguese-general-domain-conversation-text-dataset",
+      "license_url": "https://www.futurebeeai.com/policies/ai-data-license-agreement",
+      "recommended_for": [
+        "human_dialogue_candidate_review",
+        "ptbr_dialogue_candidate_pending_country_filter",
+        "commercial_text_sft_candidate"
+      ],
+      "status": "candidate_requires_brazil_subset_and_checkpoint_contract_review",
+      "license_claim": "A página comercial afirma licença comercial e consentimento informado por escrito dos colaboradores. A política padrão de licença, atualizada em fevereiro de 2025, permite treinamento/teste de modelos e desenvolvimento de produtos, mas concede licença não exclusiva, intransferível e não sublicenciável; proíbe compartilhar, revender ou redistribuir o dataset. A política atribui ao comprador modelos/produtos derivados desde que não exponham o dataset, mas a distribuição de pesos/checkpoints deve ser confirmada em contrato escrito específico.",
+      "reported_scope": "A página, atualizada em julho de 2025, descreve 15K+ conversas textuais entre duas pessoas nativas em português, 200 participantes, até 50 turnos e 300–700 palavras por conversa, em temas cotidianos. Informa colaboradores de múltiplos países lusófonos, com metadados de país/região e dialeto, sem quantificar o subconjunto brasileiro. Declara que PII é anonimizada ou simulada, embora exemplos realistas de dados pessoais possam aparecer.",
+      "authors": "Duas pessoas humanas por conversa, segundo a descrição do fornecedor; exigir speaker IDs e autoria por mensagem no lote e no manifesto.",
+      "acceptance_rule": "Não importar nem comprar agora. Primeiro, após aprovação expressa de orçamento pelo proprietário, solicitar amostra redigida e metadados atualizados. Exigir contagem auditável do subconjunto brasileiro, proveniência e autoria por mensagem. Obter contrato assinado que autorize explicitamente texto para pré-treinamento/SFT de LLM, uso comercial do modelo e distribuição dos checkpoints BACH; a página comercial geral e a política padrão não bastam para presumir esses escopos. Inspecionar PII e conteúdo sensível, aplicar revisão independente por arquivo, fixar revisão/arquivos e SHA-256, e então manter em quarentena até preflight e divisão por famílias de autoria.",
+      "exclusions": [
+        "não tratar português genérico ou colaboradores de outros países como pt-BR",
+        "não transformar automaticamente diálogos humanos comuns em pares user/assistant sem autorização e justificativa de tarefa",
+        "não compartilhar, revender ou publicar o dataset original",
+        "não presumir que a licença padrão permite distribuição de checkpoints ou sublicenciamento",
+        "não usar amostras ou arquivos antes de autorização, revisão de privacidade e hash exato"
+      ],
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "legal_reviewed": false,
+      "checkpoint_distribution_permission": false,
+      "purchase_requires_owner_approval": true,
+      "note": "Candidato relevante de texto conversacional humano, ainda sem amostra inspecionada, recorte pt-BR provado, cotação aprovada ou contrato específico. Nenhuma solicitação, compra ou importação foi feita."
     }
   ],
   "training_gate": {
