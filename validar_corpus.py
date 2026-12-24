@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Valida procedência, direitos e isolamento dos dados antes do treinamento BACH."""
 from __future__ import annotations
-import argparse, hashlib, json, re
+import argparse, hashlib, json, re, unicodedata
 from datetime import date
 from pathlib import Path
 from urllib.parse import urlparse
@@ -500,6 +500,26 @@ def validate_conversation_corpus(data_path,manifest_path):
     if not sources:
         raise ValueError("Nenhuma fonte/autoria autorizada cadastrada.")
     rows=_load_conversation_rows(data_path)
+    # Não permita que a mesma conversa completa seja contada mais de uma vez
+    # só porque recebeu source_id, categoria ou famílias diferentes.
+    seen_transcripts = {}
+    for number, row in rows:
+        messages = conversation_messages(row, number)
+        canonical = tuple(
+            (item["role"], re.sub(r"\\s+", " ", unicodedata.normalize("NFKC", item["content"]).casefold()).strip())
+            for item in messages
+        )
+        fingerprint = hashlib.sha256(
+            json.dumps(canonical, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        ).hexdigest()
+        previous = seen_transcripts.get(fingerprint)
+        if previous is not None:
+            raise ValueError(
+                f"Linha {number}: conversa duplicada após normalização; "
+                f"também aparece na linha {previous} (independente de source_id/famílias)."
+            )
+        seen_transcripts[fingerprint] = number
+
     for number,row in rows:
         generated=_ai_generated_flags(row)
         if generated:
