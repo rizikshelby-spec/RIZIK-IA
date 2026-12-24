@@ -236,6 +236,27 @@ try{
  const taskAnswer=await stableText(taskAnswerLocator);
  if(!taskAnswer)failures.push("O cérebro não gerou texto para a saudação curta de teste.");
 
+ // Exercita o solucionador novo pelo chat real, não apenas por import isolado.
+ const solverPrompt="Quanto é cinco sextos de 42?";
+ const solverPrevious=await page.locator("#chat .msg.bot:not(.pensando)").count();
+ await page.locator("#entrada").fill(solverPrompt);await page.locator("#enviar").click();
+ await page.locator("#chat .msg.user").filter({hasText:solverPrompt}).waitFor({state:"visible",timeout:15000});
+ await page.waitForFunction(previous=>document.querySelectorAll("#chat .msg.bot:not(.pensando)").length>previous,
+  solverPrevious,{timeout:45000});
+ const solverAnswer=await stableText(page.locator("#chat .msg.bot:not(.pensando)").last());
+ if(!solverAnswer.includes("35"))
+  failures.push("O solucionador não respondeu corretamente no chat integrado: "+solverAnswer);
+
+ const grammarPrompt="Corrija a concordância: 'Os animal corre no campo'.";
+ const grammarPrevious=await page.locator("#chat .msg.bot:not(.pensando)").count();
+ await page.locator("#entrada").fill(grammarPrompt);await page.locator("#enviar").click();
+ await page.locator("#chat .msg.user").filter({hasText:grammarPrompt}).waitFor({state:"visible",timeout:15000});
+ await page.waitForFunction(previous=>document.querySelectorAll("#chat .msg.bot:not(.pensando)").length>previous,
+  grammarPrevious,{timeout:45000});
+ const grammarAnswer=await stableText(page.locator("#chat .msg.bot:not(.pensando)").last());
+ if(!/animais correm/i.test(grammarAnswer))
+  failures.push("A correção gramatical não chegou corretamente ao chat integrado: "+grammarAnswer);
+
  // Pergunta de conhecimento local: deve produzir uma composição autoral sem iniciar pesquisa web.
  const factualPrompt="Bentinho e Capitu?";
  const factualStart=Date.now();
