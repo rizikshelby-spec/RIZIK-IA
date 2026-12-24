@@ -111,6 +111,13 @@ def audit_collection(
         if split not in EXPECTED_SPLITS:
             blockers.append(f"{cohort_id}: outer_split inválido.")
             continue
+        if not re.fullmatch(rf"cohort-{split}-[0-9]{3}", cohort_id):
+            blockers.append(f"{cohort_id}: ID da coorte não corresponde ao outer_split declarado.")
+        if entry.get("split_reserved_before_collection") is not True:
+            blockers.append(f"{cohort_id}: split precisa estar reservado antes da coleta.")
+        cohort_status = entry.get("status")
+        if cohort_status not in {"reserved_unassigned", "collecting", "complete"}:
+            blockers.append(f"{cohort_id}: status de coorte inválido.")
         cohort_by_id[cohort_id] = entry
         split_counts[split] += 1
         if entry.get("expected_conversations") != 60:
