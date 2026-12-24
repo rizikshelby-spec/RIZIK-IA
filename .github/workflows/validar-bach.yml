@@ -131,6 +131,9 @@ jobs:
           python -m unittest scripts.testar_generalizacao_neural scripts.testar_prompt_context_neural -v
           python -m py_compile scripts/testar_paridade_bpe_python_js.py
           python -m unittest scripts.testar_paridade_bpe_python_js -v
+          python -m py_compile scripts/avaliar_tokenizador_conversacional_ptbr.py scripts/testar_avaliar_tokenizador_conversacional_ptbr.py
+# Regressões Byte-BPE: Unicode, símbolos, round-trip estrito e perfil de holdout.
+          python -m unittest scripts.testar_avaliar_tokenizador_conversacional_ptbr -v
 
       - name: Testar prova de atualização neural e integridade do SFT
         run: |
