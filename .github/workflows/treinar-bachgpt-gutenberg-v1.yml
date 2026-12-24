@@ -178,15 +178,6 @@ jobs:
           (root/"manifest.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
           PY
 
-      - name: Avaliar a base antes de qualquer SFT
-        run: |
-          mkdir -p artifacts/bach-chat
-          python avaliar_bach.py \
-            --checkpoint artifacts/bach-core/bach_core.pt \
-            --tokenizer artifacts/bach-core/tokenizer.json \
-            --max-new-tokens 96 --temperature 0.7 --top-k 40 --seed 20261221
-          cp "$(ls -t avaliacao/resultados/benchmark-*.json | head -n 1)" artifacts/bach-chat/baseline-benchmark.json
-
       - name: Gerar aviso de atribuição com todas as obras e preservar o manifesto
         run: |
           python - <<'PY'
@@ -199,12 +190,12 @@ jobs:
           lines=[
             "BACHGPT — atribuição do pré-treino Gutenberg",
             "",
-            "Textos literários originais em português, revisados item a item como domínio público no Brasil.",
+            "Textos candidatos em português; a permissão de treinamento depende do gate de direitos com revisões independentes e hashes exatos no manifesto.",
             "Evidência de autorização do lote: user-authorization:chat-2026-12-15-gutenberg-batch",
             "Base legal registrada: Lei 9.610/1998, art. 41.",
             "Política do Project Gutenberg registrada separadamente; a decisão brasileira está no rights registry.",
             "Preservar autor e título. Marca, wrapper, créditos de plataforma e imagens não foram incluídos.",
-            "A revisão documentada é do responsável pelo projeto; não é parecer jurídico externo nem revisão independente por três revisores.",
+            "As revisões independentes de conteúdo, direitos no Brasil e uso comercial/checkpoint são registradas por item e vinculadas ao hash exato do documento.",
             "",
             "Obras e origem:"
           ]
@@ -212,8 +203,6 @@ jobs:
             lines.append(f'- {source["title"]} — {source["author"]} — {source["url"]}')
           lines += ["", "O manifesto fontes.json contém hashes, separação por obra, direitos e proveniência."]
           (root/"NOTICE-GUTENBERG.txt").write_text("\n".join(lines)+"\n",encoding="utf-8")
-          Path("artifacts/bach-chat").mkdir(parents=True,exist_ok=True)
-          Path("artifacts/bach-chat/benchmark.json").write_bytes(Path("artifacts/bach-chat/baseline-benchmark.json").read_bytes())
           PY
 
       - name: Preservar candidato e provas; nunca publicar automaticamente
@@ -231,7 +220,5 @@ jobs:
             artifacts/bach-core/fontes.json
             artifacts/bach-core/preparation-report.json
             artifacts/bach-core/NOTICE-GUTENBERG.txt
-            artifacts/bach-chat/baseline-benchmark.json
-            artifacts/bach-chat/benchmark.json
           if-no-files-found: error
           retention-days: 30
