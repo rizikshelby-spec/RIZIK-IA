@@ -27,6 +27,8 @@ on:
       - "corpus/avaliacao-rag.json"
       - "rag.js"
       - "bach_cognition.js"
+      - "linguagem_ptbr.js"
+      - "scripts/testar_linguagem_ptbr.mjs"
       - "memoria_contextual.js"
       - "scripts/testar_memoria_contextual.mjs"
       - "scripts/testar_bach_cognition.mjs"
@@ -154,6 +156,10 @@ jobs:
         run: |
           python -m py_compile avaliar_bach.py scripts/testar_benchmark_bach.py
           python -m unittest scripts.testar_benchmark_bach -v
+      - name: Testar auditoria conservadora de português brasileiro
+        run: |
+          node --input-type=module --check < linguagem_ptbr.js
+          node --experimental-default-type=module scripts/testar_linguagem_ptbr.mjs
       - name: Testar treinamento conversacional supervisionado
         run: python -m unittest scripts.testar_treino_conversas -v
       - name: Testar métricas independentes de áudio e visão
