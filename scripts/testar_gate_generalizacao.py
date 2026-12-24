@@ -273,6 +273,7 @@ class IndependentGeneralizationGateTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             report = valid_report()
+            report["neural_generalization"]["tasks"][19]["content_passed"] = False
             report["neural_generalization"]["tasks"][19]["passed"] = False
             report["neural_generalization"]["tasks_passed"] = 19
             path, digest = self._write(root, report)
