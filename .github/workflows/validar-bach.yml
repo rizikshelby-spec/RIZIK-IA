@@ -75,6 +75,7 @@ jobs:
           node scripts/testar_avaliacao_conversacional.mjs
           node --input-type=module --check < aprendizado_controlado.js
           node --input-type=module --check < bach_percepcao.js
+          node --check scripts/avaliar_bach_ia1_31_e2e.mjs
 
       - name: Configurar Python
         uses: actions/setup-python@v5
@@ -102,6 +103,11 @@ jobs:
           python -m py_compile validar_aprovacao_indice_rag.py scripts/testar_aprovacao_indice_rag.py
           python -m unittest scripts.testar_aprovacao_indice_rag -v
           python -m unittest scripts.testar_percepcao -v
+
+      - name: Validar consentimento humano e independência dos quatro revisores
+        run: |
+          python -m py_compile scripts/validar_consentimento_bach.py scripts/testar_validar_consentimento_bach.py
+          python -m unittest scripts.testar_validar_consentimento_bach -v
 
       - name: Testar preflight estrito de direitos, escala e diversidade
         run: |
