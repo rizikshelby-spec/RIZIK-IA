@@ -2,6 +2,8 @@
  * BACH AI — solucionador de tarefas verificáveis
  * Regras gerais e conservadoras. Não treina pesos nem usa serviços externos.
  */
+import { Intelligence } from "./intelligence.js";
+
 const normalize = value => String(value ?? "")
   .normalize("NFD")
   .replace(/[\u0300-\u036f]/g, "")
@@ -53,6 +55,16 @@ function findCurrency(text) {
   const match = String(text).match(/R\$\s*([\d.]+(?:,\d{1,2})?)/i);
   if (match) return parseNumber(match[1]);
   return null;
+}
+
+function independentlyVerified(expression, expected) {
+  try {
+    const actual = Intelligence.calculate(String(expression));
+    const tolerance = Math.max(1e-12, Math.abs(expected) * 1e-10);
+    return Number.isFinite(actual) && Math.abs(actual - expected) <= tolerance;
+  } catch {
+    return false;
+  }
 }
 
 
@@ -134,7 +146,8 @@ function solveFractionOf(text) {
       numerator < 0 || denominator <= 0 || numerator > denominator || base === null) return null;
   const unit = base / denominator;
   const value = unit * numerator;
-  if (!Number.isFinite(value)) return null;
+  if (!Number.isFinite(value) ||
+      !independentlyVerified("(" + base + " / " + denominator + ") * " + numerator, value)) return null;
   return answer(
     "Divida " + fmt(base) + " por " + denominator + ": " + fmt(unit) +
     ". Depois multiplique por " + numerator + ": " + fmt(unit) +
@@ -163,6 +176,7 @@ function solveMetricConversion(text) {
   const to = UNIT_FACTORS.get(match[3]);
   if (value === null || !from || !to) return null;
   const converted = value * from[1] / to[1];
+  if (!independentlyVerified("(" + value + " * " + from[1] + ") / " + to[1], converted)) return null;
   return answer(
     fmt(value) + " " + from[0] + " = **" + fmt(converted) + " " + to[0] + "**. " +
     "Fator de conversão aplicado: " + fmt(from[1] / to[1]) + ".",
@@ -193,10 +207,12 @@ function solveAgeRelation(text) {
   const age = Number(rawAge);
   const future = Number(rawFuture || 0);
   if (!Number.isSafeInteger(age) || !Number.isSafeInteger(future) || age < 0 || future < 0) return null;
+  const futureAge = age * 2 + future;
+  if (!independentlyVerified("2 * " + age + " + " + future, futureAge)) return null;
   return answer(
     "Hoje, " + older + " tem o dobro de " + younger + ": 2 × " + age +
     " = " + (age * 2) + " anos. Daqui a " + future + " anos, terá " +
-    (age * 2 + future) + " anos.",
+    futureAge + " anos.",
     "relacao_de_idade"
   );
 }
@@ -268,6 +284,8 @@ function solveDiscountOrIncrease(text) {
     if (rate > 100) return null;
     const discount = amount * rate / 100;
     const finalAmount = amount - discount;
+    if (!independentlyVerified(amount + " * (" + rate + " / 100)", discount) ||
+        !independentlyVerified(amount + " * (1 - " + rate + " / 100)", finalAmount)) return null;
     return answer(
       "O desconto é " + money(discount) + ". O preço final é " +
       money(finalAmount) + " (" + money(amount) + " − " + money(discount) + ").",
@@ -277,6 +295,8 @@ function solveDiscountOrIncrease(text) {
   if (/\b(aumento|aumentar|reajuste|acrescimo)\b/.test(normalized)) {
     const increase = amount * rate / 100;
     const finalAmount = amount + increase;
+    if (!independentlyVerified(amount + " * (" + rate + " / 100)", increase) ||
+        !independentlyVerified(amount + " * (1 + " + rate + " / 100)", finalAmount)) return null;
     return answer(
       "O aumento é " + money(increase) + ". O novo preço é " +
       money(finalAmount) + " (" + money(amount) + " + " + money(increase) + ").",
