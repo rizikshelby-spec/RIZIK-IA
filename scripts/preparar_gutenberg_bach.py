@@ -318,6 +318,7 @@ def prepare_corpus(
                 "ebook_id": ebook_id,
                 "title": work["title"],
                 "author": work["author"],
+                "genre": str(registry_record.get("genre", "")).strip(),
                 "publication_year": str(work["publication_year"]),
                 "characters": len(payload.decode("utf-8")),
                 "content_family": "literature",
