@@ -6,6 +6,25 @@ export function createByteBPETokenizer(obj){
     throw new Error("Vocabulário BPE inválido.");
   const expected=256+obj.merges.length;
   if(obj.tokens.length!==expected)throw new Error("Lista de tokens e merges incompatível.");
+  for(let i=0;i<obj.tokens.length;i++){
+    const token=obj.tokens[i];
+    if(!Array.isArray(token)||token.length<1||token.some(byte=>!Number.isInteger(byte)||byte<0||byte>255))
+      throw new Error("Token BPE contém bytes inválidos.");
+    if(i<256&&(token.length!==1||token[0]!==i))
+      throw new Error("Os 256 bytes-base estão fora de ordem.");
+  }
+  const seenMerges=new Set();
+  for(let rank=0;rank<obj.merges.length;rank++){
+    const pair=obj.merges[rank],newId=256+rank;
+    if(!Array.isArray(pair)||pair.length!==2||!pair.every(Number.isInteger)||pair.some(id=>id<0||id>=newId))
+      throw new Error("Merge BPE referencia token futuro ou inválido.");
+    const key=pair[0]+","+pair[1];
+    if(seenMerges.has(key))throw new Error("Tokenizer BPE contém merges duplicados.");
+    seenMerges.add(key);
+    const expectedBytes=[...obj.tokens[pair[0]],...obj.tokens[pair[1]]],actual=obj.tokens[newId];
+    if(expectedBytes.length!==actual.length||expectedBytes.some((byte,index)=>byte!==actual[index]))
+      throw new Error("Bytes do token BPE não correspondem ao merge declarado.");
+  }
   const eosTokenId=current?expected:null;
   if(current&&(obj.eos_token_id!==eosTokenId||obj.vocab_size!==expected+1))
     throw new Error("Token EOS ou tamanho do vocabulário inconsistente.");
