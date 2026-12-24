@@ -119,7 +119,7 @@ class PrepareBachGutenbergTests(unittest.TestCase):
             EXPECTED_HELDOUT,
         )
 
-    def test_source_record_keeps_independent_reviews_pending_without_fabricating_hashes(self):
+    def test_source_record_preserves_review_evidence_without_authorizing_training(self):
         reviewed = self.make_independently_reviewed_registry()
         work = validate_approved_batch(self.manifest, reviewed)[0]
         record = reviewed[f"gutenberg-{work['ebook_id']}"]
