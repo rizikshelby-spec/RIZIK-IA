@@ -127,6 +127,64 @@ const cache = run("Explique o que é cache e dê um exemplo.");
 assert.match(cache.texto, /dados usados com frequência/i);
 assert.match(cache.texto, /navegador/i);
 
+// Variações naturais não usadas no primeiro conjunto de regressão.
+const quantityAcrossSentences = run(
+  "Tenho 4 caixas. Cada caixa contém 9 frascos. Usei 7 frascos. Quantos restam?"
+);
+assert.match(quantityAcrossSentences.texto, /4 × 9 = 36/);
+assert.match(quantityAcrossSentences.texto, /36 − 7 = \*\*29\*\*/);
+
+const totalAcrossSentences = run(
+  "Recebi 5 pacotes. Cada pacote tem 6 unidades. Qual é o total?"
+);
+assert.match(totalAcrossSentences.texto, /5 × 6 = \*\*30\*\*/);
+
+const wordFraction = run("Quanto é três quartos de 28?");
+assert.match(wordFraction.texto, /\*\*21\*\*/);
+
+const universalSyllogism = run(
+  "Todos os cães são mamíferos. Todos os mamíferos são animais. O que podemos concluir?"
+);
+assert.match(universalSyllogism.texto, /todos os cães são animais/i);
+assert.match(universalSyllogism.texto, /não afirma.*que esse grupo exista/i);
+
+const oneSentenceDefinition = run("Defina cache em uma frase.");
+assert.equal(oneSentenceDefinition.texto.split(/[.!?]+/).filter(x => x.trim()).length, 1);
+
+const largeIncrease = run("Uma tarifa de R$ 100 recebeu aumento de 125%. Qual é o novo valor?");
+assert.match(largeIncrease.texto, /R\$\s*225,00/);
+
+const excessiveDiscount = SolucionadorTarefas.responder(
+  "Um produto de R$ 100 recebeu desconto de 125%. Qual o preço final?"
+);
+assert.equal(excessiveDiscount, null,
+  "desconto superior a 100% deve ser recusado como entrada inconsistente");
+
+const pluralAgreement = run("Corrija a concordância: 'Os menino vai ao parque'.");
+assert.match(pluralAgreement.texto, /Os meninos vão ao parque/);
+
+const subtractionCode = run(
+  "Crie uma função chamada subtrair para subtrair dois números e inclua um teste."
+);
+assert.match(subtractionCode.texto, /return a - b/);
+assert.match(subtractionCode.texto, /console\.assert/);
+
+assert.equal(
+  SolucionadorTarefas.responder("Corrija: if (saldo == 20) { console.log(saldo); }"),
+  null,
+  "comparação já existente não deve ser tratada como atribuição"
+);
+
+assert.equal(
+  SolucionadorTarefas.responder("Uma compra custa R$ 100 e aumenta 125%."),
+  null,
+  "entradas sem uma pergunta ou tarefa clara não precisam ser interceptadas"
+);
+
+assert.equal(SolucionadorTarefas.responder("3/8 de 640 é uma fração?"), null,
+  "o solucionador de cálculo não deve responder a uma pergunta conceitual como se fosse uma conta");
+
+
 assert.equal(SolucionadorTarefas.responder("Como você está?"), null,
   "conversa comum não deve ser interceptada");
 assert.equal(SolucionadorTarefas.responder("Preciso de uma análise complexa sem dados suficientes."), null,
@@ -135,7 +193,7 @@ assert.equal(SolucionadorTarefas.responder("Preciso de uma análise complexa sem
 console.log(JSON.stringify({
   status: "passed",
   suite: "solucionadores determinísticos independentes",
-  cases: 28,
+  cases: 36,
   benchmark31: "não importado, não lido e não modificado",
   training: false,
   weights: "inalterados"
