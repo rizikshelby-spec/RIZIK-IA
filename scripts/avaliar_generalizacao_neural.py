@@ -13,6 +13,7 @@ if str(REPOSITORY_ROOT) not in sys.path:
 
 from motor_generativo import BACHGPT
 from tokenizador_bpe import ByteBPETokenizer
+from treinar_conversas import plan_context_budget, truncate_prompt_ids
 
 SEED=20261224
 MAX_NEW=96
@@ -131,21 +132,44 @@ def compare_model_weights(base_model, candidate_model) -> dict[str, Any]:
     }
 
 
+def build_prompt_ids(task, tokenizer, context, requested_new_tokens=MAX_NEW):
+    """Monta segmentos BPE e aplica o mesmo orçamento de resposta do runtime."""
+    _, _, prompt = task
+    raw_ids = (
+        tokenizer.encode("Usuário:\n")
+        + tokenizer.encode(str(prompt).strip() + "\n")
+        + tokenizer.encode("BACH:\n")
+    )
+    budget = plan_context_budget(
+        len(raw_ids), context, requested_new_tokens, use_kv_cache=True
+    )
+    return truncate_prompt_ids(raw_ids, budget["prompt_budget"]), budget, len(raw_ids)
+
+
 def evaluate(model,tok):
     rows=[]
     for i,(task_id,category,prompt) in enumerate(TASKS,1):
         torch.manual_seed(SEED+i)
-        ids=tok.encode("Usuário:\n")+tok.encode(prompt.strip()+"\n")+tok.encode("BACH:\n")
+        ids,budget,prompt_token_count=build_prompt_ids(
+            (task_id,category,prompt),tok,model.context,MAX_NEW
+        )
         with torch.inference_mode():
-            output=model.generate(torch.tensor([ids],dtype=torch.long),max_new_tokens=MAX_NEW,temperature=.7,top_k=40,
+            output=model.generate(torch.tensor([ids],dtype=torch.long),
+                max_new_tokens=budget["max_new_tokens"],temperature=.7,top_k=40,
                 eos_token_id=tok.eos_token_id,repetition_penalty=1.12,repetition_window=64)
         gen=output[0,len(ids):].tolist(); eos=bool(gen and gen[-1]==tok.eos_token_id)
         response=tok.decode(gen[:-1] if eos else gen); q=score(task_id,response)
-        rows.append({"id":task_id,"category":category,"prompt":prompt,"response":response,"generated_tokens":len(gen),
-            "eos_reached":eos,**q,"passed":q["content_passed"] and eos,"source":"independent-neural-inference","derived_from_benchmark31":False})
+        rows.append({"id":task_id,"category":category,"prompt":prompt,"response":response,
+            "generated_tokens":len(gen),"prompt_token_count":prompt_token_count,
+            "prompt_tokens_used":len(ids),"prompt_truncated":budget["prompt_truncated"],
+            "omitted_prompt_tokens":budget["omitted_prompt_tokens"],
+            "requested_new_tokens":MAX_NEW,"max_new_tokens":budget["max_new_tokens"],
+            "eos_reached":eos,**q,"passed":q["content_passed"] and eos,
+            "source":"independent-neural-inference","derived_from_benchmark31":False})
     return {"tasks_total":len(rows),"tasks_passed":sum(x["passed"] for x in rows),
         "content_tasks_passed":sum(x["content_passed"] for x in rows),"eos_reached":sum(x["eos_reached"] for x in rows),
         "eos_rate":sum(x["eos_reached"] for x in rows)/len(rows),"tasks":rows}
+
 def main():
     ap=argparse.ArgumentParser(); ap.add_argument("--artifact-dir",required=True); ap.add_argument("--report",required=True); a=ap.parse_args()
     torch.set_num_threads(1); root=Path(a.artifact_dir)
