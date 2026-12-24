@@ -34,8 +34,9 @@ permissions:
   actions: read
   contents: read
 jobs:
+  # Legado desativado: usa corpus sintético; o SFT autorizado usa o fluxo OASST v2 com preflight estrito.
   treinar:
-    if: github.event_name == 'workflow_dispatch'
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
