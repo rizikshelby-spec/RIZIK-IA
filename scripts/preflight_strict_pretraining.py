@@ -522,6 +522,8 @@ def audit_preflight(
         "schema_version": 1,
         "status": "passed" if not blockers else "blocked",
         "blockers": blockers,
+        "manifest_sha256": manifest_sha256,
+        "token_budget_sha256": hashlib.sha256(Path(token_budget_path).read_bytes()).hexdigest(),
         "summary": summary,
         "training_started": False,
         "sft_started": False,
