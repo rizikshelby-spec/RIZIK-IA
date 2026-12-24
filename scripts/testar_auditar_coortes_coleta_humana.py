@@ -209,6 +209,24 @@ class HumanCohortAuditTests(unittest.TestCase):
         self.assertFalse(report["training_eligible"])
         self.assertEqual(report["status"], "collection_partial_audit_passed")
 
+    def test_family_concentration_metrics_count_reused_ids_within_cohort(self):
+        first = make_conversation("conversation-family-a", "cohort-train-001", "prompt-a", "assistant-a")
+        second = make_conversation("conversation-family-b", "cohort-train-001", "prompt-b", "assistant-a")
+        second["families"]["task"] = first["families"]["task"]
+        second["families"]["structure"] = first["families"]["structure"]
+        second["messages"][0]["content"] = "Explique um conceito original de forma clara, usando outro exemplo."
+        second["messages"][1]["content"] = "A explicação apresenta uma ideia diferente com etapas e exemplo."
+        records = [make_consent(first), make_consent(second)]
+        registry = make_registry({
+            "cohort-train-001": {"assistant": "assistant-a", "prompts": ["prompt-a", "prompt-b", "prompt-c"]}
+        })
+        with tempfile.TemporaryDirectory() as tmp:
+            report = run_audit(Path(tmp), [first, second], records, registry)
+        self.assertEqual(report["summary"]["task_family_max_conversations"], 2)
+        self.assertEqual(report["summary"]["structure_family_max_conversations"], 2)
+        self.assertEqual(report["summary"]["task_family_category_spread"]["cohort-train-001|cohort-train-001:task:card-001"], 1)
+        self.assertEqual(report["summary"]["structure_family_category_spread"]["cohort-train-001|cohort-train-001:structure:turns-001"], 1)
+
     def test_partial_collection_passes_audit_but_never_becomes_training_eligible(self):
         row = make_conversation("conversation-001", "cohort-train-001", "prompt-author-001", "assistant-author-001")
         consent = make_consent(row)
