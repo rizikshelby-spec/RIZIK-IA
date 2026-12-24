@@ -50,18 +50,32 @@ export function createByteBPETokenizer(obj){
     return ids;
   };
   const decodeBytes=ids=>{
+    if(ids==null||typeof ids[Symbol.iterator]!=="function")
+      throw new TypeError("A sequência de tokens precisa ser iterável.");
+    const parts=[];
     let size=0;
-    for(const id of ids)if(id!==eosTokenId&&obj.tokens[id])size+=obj.tokens[id].length;
-    const bytes=new Uint8Array(size);let offset=0;
     for(const id of ids){
-      if(id===eosTokenId)continue;
-      const token=obj.tokens[id];if(!token)continue;
-      bytes.set(token,offset);offset+=token.length;
+      if(!Number.isSafeInteger(id))
+        throw new TypeError("ID de token precisa ser um inteiro seguro.");
+      if(eosTokenId!==null&&id===eosTokenId)break;
+      if(id<0||id>=obj.tokens.length)
+        throw new RangeError("ID de token fora do vocabulário: "+id+".");
+      const token=obj.tokens[id];
+      parts.push(token);
+      size+=token.length;
     }
+    const bytes=new Uint8Array(size);let offset=0;
+    for(const token of parts){bytes.set(token,offset);offset+=token.length;}
     return bytes;
   };
+  const decodeToken=(id,decoder)=>{
+    if(eosTokenId!==null&&id===eosTokenId)return "";
+    if(!Number.isSafeInteger(id)||id<0||id>=obj.tokens.length)
+      throw new RangeError("ID de token fora do vocabulário: "+id+".");
+    return decoder.decode(new Uint8Array(obj.tokens[id]),{stream:true});
+  };
   return {type:obj.type,vocabSize:expected+(current?1:0),eosTokenId,encode,
-    decode:ids=>new TextDecoder().decode(decodeBytes(ids)),
-    decodeToken:(id,decoder)=>id===eosTokenId?"":decoder.decode(new Uint8Array(obj.tokens[id]||[]),{stream:true}),
+    decode:ids=>new TextDecoder("utf-8",{fatal:true}).decode(decodeBytes(ids)),
+    decodeToken,
     flush:decoder=>decoder.decode()};
 }
