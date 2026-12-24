@@ -103,8 +103,8 @@ jobs:
 
       - name: Testar critérios das 23 tarefas neurais independentes
         run: |
-          python -m py_compile scripts/avaliar_generalizacao_neural.py scripts/testar_generalizacao_neural.py
-          python -m unittest scripts.testar_generalizacao_neural -v
+          python -m py_compile scripts/avaliar_generalizacao_neural.py scripts/testar_generalizacao_neural.py scripts/testar_prompt_context_neural.py
+          python -m unittest scripts.testar_generalizacao_neural scripts.testar_prompt_context_neural -v
 
       - name: Testar prova de atualização neural e integridade do SFT
         run: |
