@@ -2614,7 +2614,7 @@ async function rotear(texto, profundidadeRoteamento = 0) {
   const cmdErrRem = ErrosADM.comando(texto, modoCriador);
   if (cmdErrRem) { falar(cmdErrRem, "bot", "📡 erros adm", true); return; }
 
-  const cmdNeural = RedeNeural.comando(texto);
+  const cmdNeural = RedeNeural.comando(texto, modoCriador);
   if (cmdNeural) { falar(cmdNeural, "bot", "🧬 rede neural", true); return; }
 
   const cmdNuvem = NLUNeural.comando(texto, modoCriador);
