@@ -78,6 +78,7 @@ const uploaded=JSON.parse(cloudEvents[0].options.body);
 assert.match(uploaded.entrada,/Terceira pergunta/);
 NLUNeural.marcarFalha("Tenho um diagnóstico médico que preciso discutir em privado.");
 NLUNeural.marcarFalha("Meu email pessoal teste@example.com apareceu na mensagem.");
+NLUNeural.marcarFalha("CNPJ 12.345.678/0001-90 apareceu na mensagem.");
 assert.equal(cloudEvents.length,1,"termos sensíveis e dados de contato nunca podem sair do aparelho");
 assert.match(NLUNeural.comando("/nuvem upload off",true),/DESATIVADO/);
 NLUNeural.marcarFalha("Quarta pergunta que falhou e deve permanecer no aparelho.");
