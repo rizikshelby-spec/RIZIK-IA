@@ -303,6 +303,16 @@ def evaluate_train_validation(model, train_data, validation_data, context, devic
     }
 
 
+def validation_improved(candidate_loss, baseline_loss, min_delta=1e-4):
+    """Só aceita um checkpoint quando a validação melhora sobre o estado inicial."""
+    values=(candidate_loss,baseline_loss,min_delta)
+    if any(isinstance(value,bool) or not isinstance(value,(int,float)) for value in values):
+        return False
+    if not all(math.isfinite(float(value)) for value in values) or min_delta<0:
+        return False
+    return float(candidate_loss)<float(baseline_loss)-float(min_delta)
+
+
 def evaluate_pretraining_splits(model, train_data, validation_data, test_data, context, device, max_batches=64):
     """Avalia os três splits com a mesma métrica determinística após selecionar o checkpoint."""
     return {
@@ -481,7 +491,7 @@ def main():
                 f"val_loss={vl:.4f} last_minibatch_loss={point['last_minibatch_loss']:.4f}",
                 flush=True
             )
-            if math.isfinite(vl) and vl<best-min_delta:
+            if validation_improved(vl,best,min_delta):
                 best=vl;patience=0
                 torch.save({"state_dict":{k:v.detach().cpu().clone() for k,v in model.state_dict().items()},"config":{"vocab_size":tok.vocab_size,"context":args.context,"width":args.width,"layers":args.layers,"heads":args.heads},"validation_loss":best,"tokenizer_type":tok.format_type,"eos_token_id":tok.eos_token_id},out/"bach_core.pt")
             else:
