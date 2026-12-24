@@ -409,10 +409,10 @@ def main():
             "Saída já contém preflight-source-rights.json; escolha um diretório novo para preservar artefatos."
         )
     source_rights_report_path.write_text(
-        json.dumps(source_rights_report,ensure_ascii=False,indent=2)+"\\n",
+        json.dumps(source_rights_report,ensure_ascii=False,indent=2)+"\n",
         encoding="utf-8"
     )
-    print("PRE-FLIGHT DE DIREITOS ANTES DO TOKENIZER:\\n"+json.dumps(source_rights_report,ensure_ascii=False,indent=2),flush=True)
+    print("PRE-FLIGHT DE DIREITOS ANTES DO TOKENIZER:\n"+json.dumps(source_rights_report,ensure_ascii=False,indent=2),flush=True)
     if source_rights_report["status"]!="passed":
         raise SystemExit(
             "PRÉ-TREINO BLOQUEADO ANTES DO TOKENIZER: "
