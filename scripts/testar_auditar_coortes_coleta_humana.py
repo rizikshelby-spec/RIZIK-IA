@@ -1,0 +1,225 @@
+import hashlib
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from scripts.auditar_coortes_coleta_humana import audit_collection
+
+
+ROOT = Path(__file__).resolve().parents[1]
+PLAN = json.loads((ROOT / "corpus_conversas" / "contribuicoes_humanas" / "plano_coleta_v2.json").read_text(encoding="utf-8"))
+
+
+def make_registry(assignments=None):
+    assignments = assignments or {}
+    cohorts = []
+    for split, count in (("train", 24), ("validation", 3), ("test", 3)):
+        for index in range(1, count + 1):
+            cohort_id = f"cohort-{split}-{index:03d}"
+            assigned = assignments.get(cohort_id)
+            cohorts.append({
+                "cohort_id": cohort_id,
+                "outer_split": split,
+                "split_reserved_before_collection": True,
+                "status": "collecting" if assigned else "reserved_unassigned",
+                "assistant_target_author_pseudonym": assigned["assistant"] if assigned else None,
+                "prompt_author_pseudonyms": assigned["prompts"] if assigned else [],
+                "expected_conversations": 60,
+                "expected_prompt_authors": 3,
+                "expected_conversations_per_prompt_author": 20,
+                "category_quotas": {category: 6 for category in PLAN["categories"]},
+                "families_namespace": {
+                    "origin": f"{cohort_id}:conversation:",
+                    "authorship": f"{cohort_id}:assistant:",
+                    "task": f"{cohort_id}:task:",
+                    "structure": f"{cohort_id}:structure:"
+                }
+            })
+    return {
+        "schema_version": 1,
+        "registry_id": "BACH-PTBR-COHORT-REGISTRY-TEST",
+        "status": "collection_in_progress",
+        "plan_id": PLAN["plan_id"],
+        "language": "pt-BR",
+        "cohorts": cohorts
+    }
+
+
+def make_conversation(conversation_id, cohort_id, prompt_author, assistant_author, category=None):
+    messages = [
+        {"role": "user", "content": "Explique um conceito original de forma clara."},
+        {"role": "assistant", "content": "Vou explicar o conceito em etapas, com um exemplo simples."}
+    ]
+    category = category or PLAN["categories"][0]
+    return {
+        "conversation_id": conversation_id,
+        "cohort_id": cohort_id,
+        "source_id": f"SRC-{conversation_id}",
+        "category": category,
+        "language": "pt-BR",
+        "messages": messages,
+        "message_authorship": {
+            "user_prompt_author_pseudonym": prompt_author,
+            "assistant_target_author_pseudonym": assistant_author,
+            "assistant_target_human_authored": True,
+            "assistant_target_not_ai_generated": True
+        },
+        "families": {
+            "origin": conversation_id,
+            "authorship": assistant_author,
+            "task": f"{cohort_id}:task:card-001",
+            "structure": f"{cohort_id}:structure:turns-001"
+        }
+    }
+
+
+def make_consent(row):
+    prompt_author = row["message_authorship"]["user_prompt_author_pseudonym"]
+    assistant_author = row["message_authorship"]["assistant_target_author_pseudonym"]
+    participants = []
+    for pid in (prompt_author, assistant_author):
+        participants.append({
+            "pseudonymous_id": pid,
+            "adult_attested": True,
+            "consent_granted": True,
+            "consent_date": "2026-12-24",
+            "consent_version": "consent-v2",
+            "private_evidence_ref": f"vault-consent-{pid}",
+            "permissions": {
+                "transcription_and_storage": False,
+                "generative_model_training": False,
+                "sft_finetuning": False,
+                "commercial_operation": False,
+                "adaptation": False,
+                "derived_checkpoint_distribution": False
+            },
+            "contribution_rights": {
+                "grant_version": "rights-v2",
+                "private_grant_ref": f"vault-rights-{pid}",
+                "grant_signed": False,
+                "text_reproduction_and_storage": False,
+                "text_adaptation_and_formatting": False,
+                "generative_model_training": False,
+                "sft_finetuning": False,
+                "commercial_model_operation": False,
+                "derived_checkpoint_distribution": False
+            },
+            "withdrawal_limit_acknowledged": True
+        })
+    reviewers = []
+    for i, role in enumerate(("content_quality", "rights_and_license", "commercial_and_checkpoint_scope", "privacy_and_pii"), 1):
+        reviewers.append({
+            "reviewer_pseudonym": f"reviewer-{row['conversation_id']}-{i}",
+            "role": role,
+            "decision": "pending",
+            "review_date": None,
+            "rationale_ref": f"review-ref-{row['conversation_id']}-{i}",
+            "independent_from_contributors": True,
+            "independent_from_project_owner": True
+        })
+    payload = json.dumps(row["messages"], ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    return {
+        "schema_version": 2,
+        "conversation_id": row["conversation_id"],
+        "cohort_id": row["cohort_id"],
+        "source_id": row["source_id"],
+        "content_sha256": hashlib.sha256(payload).hexdigest(),
+        "language": "pt-BR",
+        "origin": {
+            "originally_human_authored": True,
+            "ai_generated": False,
+            "machine_translated": False,
+            "private_or_third_party_export": False,
+            "collected_with_all_participants_permission": True
+        },
+        "participants": participants,
+        "message_authorship": row["message_authorship"],
+        "reviewers": reviewers,
+        "status": "pending",
+        "training_permission": False,
+        "commercial_use_allowed": False,
+        "checkpoint_distribution_permission": False,
+        "withdrawal_policy_ref": "withdrawal-policy-v2",
+        "attribution_policy_ref": "attribution-policy-v2"
+    }
+
+
+def run_audit(root, rows, records, registry=None, **kwargs):
+    root.mkdir(parents=True, exist_ok=True)
+    conversations_path = root / "conversas.jsonl"
+    consents_path = root / "consentimentos.jsonl"
+    registry_path = root / "registro_coortes.json"
+    conversations_path.write_text("".join(json.dumps(x, ensure_ascii=False) + "\n" for x in rows), encoding="utf-8")
+    consents_path.write_text("".join(json.dumps(x, ensure_ascii=False) + "\n" for x in records), encoding="utf-8")
+    registry_path.write_text(json.dumps(registry or make_registry({
+        "cohort-train-001": {"assistant": "assistant-author-001", "prompts": ["prompt-author-001", "prompt-author-002", "prompt-author-003"]}
+    }), ensure_ascii=False), encoding="utf-8")
+    return audit_collection(conversations_path, consents_path, registry_path, **kwargs)
+
+
+class HumanCohortAuditTests(unittest.TestCase):
+    def test_partial_collection_passes_audit_but_never_becomes_training_eligible(self):
+        row = make_conversation("conversation-001", "cohort-train-001", "prompt-author-001", "assistant-author-001")
+        consent = make_consent(row)
+        with tempfile.TemporaryDirectory() as tmp:
+            report = run_audit(Path(tmp), [row], [consent])
+        self.assertEqual(report["status"], "collection_partial_audit_passed")
+        self.assertFalse(report["training_eligible"])
+        self.assertEqual(report["summary"]["conversations"], 1)
+        self.assertEqual(report["summary"]["pending_consent_records"], 1)
+
+    def test_pending_records_are_blocked_when_approval_is_required(self):
+        row = make_conversation("conversation-001", "cohort-train-001", "prompt-author-001", "assistant-author-001")
+        consent = make_consent(row)
+        with tempfile.TemporaryDirectory() as tmp:
+            report = run_audit(Path(tmp), [row], [consent], require_approved=True)
+        self.assertTrue(any("ainda não aprovados" in x for x in report["blockers"]))
+
+    def test_consent_and_conversation_must_match_cohort(self):
+        row = make_conversation("conversation-001", "cohort-train-001", "prompt-author-001", "assistant-author-001")
+        consent = make_consent(row)
+        consent["cohort_id"] = "cohort-validation-001"
+        with tempfile.TemporaryDirectory() as tmp:
+            report = run_audit(Path(tmp), [row], [consent])
+        self.assertTrue(any("cohort_id diverge" in x for x in report["blockers"]))
+
+    def test_prompt_author_cannot_be_reused_across_cohorts(self):
+        first = make_conversation("conversation-001", "cohort-train-001", "prompt-author-shared", "assistant-author-001")
+        second = make_conversation("conversation-002", "cohort-validation-001", "prompt-author-shared", "assistant-author-002")
+        records = [make_consent(first), make_consent(second)]
+        registry = make_registry({
+            "cohort-train-001": {"assistant": "assistant-author-001", "prompts": ["prompt-author-shared", "prompt-a2", "prompt-a3"]},
+            "cohort-validation-001": {"assistant": "assistant-author-002", "prompts": ["prompt-author-shared", "prompt-b2", "prompt-b3"]}
+        })
+        with tempfile.TemporaryDirectory() as tmp:
+            report = run_audit(Path(tmp), [first, second], records, registry)
+        self.assertTrue(any("Participante reutilizado entre coortes" in x for x in report["blockers"]))
+
+    def test_task_and_structure_families_must_be_namespaced_to_cohort(self):
+        row = make_conversation("conversation-001", "cohort-train-001", "prompt-author-001", "assistant-author-001")
+        row["families"]["task"] = "cohort-validation-001:task:shared"
+        consent = make_consent(row)
+        with tempfile.TemporaryDirectory() as tmp:
+            report = run_audit(Path(tmp), [row], [consent])
+        self.assertTrue(any("task family precisa estar no namespace" in x for x in report["blockers"]))
+
+    def test_partial_data_cannot_pass_strict_complete_gate(self):
+        row = make_conversation("conversation-001", "cohort-train-001", "prompt-author-001", "assistant-author-001")
+        consent = make_consent(row)
+        with tempfile.TemporaryDirectory() as tmp:
+            report = run_audit(Path(tmp), [row], [consent], strict_complete=True)
+        self.assertEqual(report["status"], "blocked")
+        self.assertTrue(any("coorte incompleta" in x for x in report["blockers"]))
+
+    def test_canonical_message_hash_must_match_consent(self):
+        row = make_conversation("conversation-001", "cohort-train-001", "prompt-author-001", "assistant-author-001")
+        consent = make_consent(row)
+        consent["content_sha256"] = "0" * 64
+        with tempfile.TemporaryDirectory() as tmp:
+            report = run_audit(Path(tmp), [row], [consent])
+        self.assertTrue(any("SHA-256 não corresponde" in x for x in report["blockers"]))
+
+
+if __name__ == "__main__":
+    unittest.main()
