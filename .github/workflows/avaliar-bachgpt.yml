@@ -109,6 +109,7 @@ jobs:
               "checkpoint":neural["checkpoint_sha256"],
               "tokenizer":neural["tokenizer_sha256"],
               "manifest":neural["manifest_sha256"],
+              "onnx":neural["onnx_sha256"],
           }
           assert {k:actual[k] for k in expected}==expected, {"expected":expected,"actual":actual}
           assert neural["model_architecture"]==manifest["architecture"]
