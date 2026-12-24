@@ -8,6 +8,7 @@ from treinar_conversas import (
     audit_sft_readiness,
     encode_conversation,
     split_conversations,
+    select_validation_preview_rows,
 )
 
 
@@ -49,6 +50,28 @@ class FakeTokenizer:
 
 
 class SFTReadinessRegressionTests(unittest.TestCase):
+    def test_validation_previews_skip_repeated_latest_user_prompts(self):
+        rows = [
+            {"messages": [
+                {"role": "user", "content": "Contexto A"},
+                {"role": "assistant", "content": "Resposta A"},
+                {"role": "user", "content": "  Qual é a capital do Brasil? "},
+                {"role": "assistant", "content": "Brasília"},
+            ]},
+            {"messages": [
+                {"role": "user", "content": "Contexto B"},
+                {"role": "assistant", "content": "Resposta B"},
+                {"role": "user", "content": "qual é a capital do brasil?"},
+                {"role": "assistant", "content": "Brasília também"},
+            ]},
+            {"messages": [
+                {"role": "user", "content": "Explique fotossíntese"},
+                {"role": "assistant", "content": "Processo das plantas"},
+            ]},
+        ]
+        selected = select_validation_preview_rows(rows, 5)
+        self.assertEqual([index for index, _ in selected], [0, 2])
+
     def test_historical_scale_is_blocked_before_optimizer(self):
         train = [make_row(i, "train") for i in range(263)]
         validation = [make_row(i, "validation") for i in range(26)]
