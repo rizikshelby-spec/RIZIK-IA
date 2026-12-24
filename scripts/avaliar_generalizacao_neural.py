@@ -4,7 +4,13 @@ from __future__ import annotations
 import argparse, hashlib, json, re, unicodedata
 from pathlib import Path
 from typing import Any
+import sys
 import torch
+
+REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
+if str(REPOSITORY_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPOSITORY_ROOT))
+
 from motor_generativo import BACHGPT
 from tokenizador_bpe import ByteBPETokenizer
 
