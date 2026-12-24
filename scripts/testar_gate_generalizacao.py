@@ -50,6 +50,7 @@ def valid_report():
             "published": True,
             "quality_gate_passed": True,
             "human_review_approved": True,
+            "weights_changed": True,
             "benchmark31_excluded": True,
             "tasks": [
                 {"id": f"NEURAL-{index:02d}", "passed": True, "source": "independent", "derived_from_benchmark31": False}
@@ -198,6 +199,7 @@ class IndependentGeneralizationGateTests(unittest.TestCase):
             ("published", False, "published precisa ser true"),
             ("quality_gate_passed", False, "quality_gate_passed precisa ser true"),
             ("human_review_approved", False, "human_review_approved precisa ser true"),
+            ("weights_changed", False, "weights_changed precisa ser true"),
             ("eos_rate", 0.0, "taxa de EOS"),
         ]
         for field, value, message in cases:
