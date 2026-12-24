@@ -678,24 +678,23 @@ def masked_loss(model,x,y,mask,eos_token_id=None,eos_loss_weight=1.0):
     return loss_sum/token_count.clamp_min(1)
 
 def plan_context_budget(prompt_token_count, context_size, requested_new_tokens, use_kv_cache=True):
-    """Replica exatamente o orçamento de prompt/resposta de bach_runtime.js."""
-    try:
-        context_value = float(context_size)
-    except (TypeError, ValueError):
-        context_value = 256.0
-    context = max(1, math.floor(context_value)) if math.isfinite(context_value) else 256
-    try:
-        requested_value = float(requested_new_tokens)
-    except (TypeError, ValueError):
-        requested_value = 160.0
-    if not math.isfinite(requested_value) or requested_value == 0:
-        requested_value = 160.0
-    requested = max(1, min(512, math.floor(requested_value)))
-    try:
-        prompt_value = float(prompt_token_count)
-    except (TypeError, ValueError):
-        prompt_value = 0.0
-    prompt_tokens = max(0, math.floor(prompt_value)) if math.isfinite(prompt_value) else 0
+    """Replica as coerções numéricas e o orçamento de bach_runtime.js."""
+    def js_number(value, fallback):
+        try:
+            number = float(value)
+        except (TypeError, ValueError):
+            return fallback
+        return fallback if math.isnan(number) or number == 0 else number
+
+    def js_floor(value):
+        return math.floor(value) if math.isfinite(value) else value
+
+    context_value = js_number(context_size, 256.0)
+    context = max(1, js_floor(context_value))
+    requested_value = js_number(requested_new_tokens, 160.0)
+    requested = max(1, min(512, js_floor(requested_value)))
+    prompt_value = js_number(prompt_token_count, 0.0)
+    prompt_tokens = max(0, js_floor(prompt_value))
     if not use_kv_cache:
         prompt_budget = context
         max_new_tokens = requested
