@@ -281,11 +281,15 @@ function aprovarAprendizado(id){
 }
 function rejeitarAprendizado(id){return filaAprendizado.reject(id);}
 
-function comando(raw) {
+function comando(raw, isAdm = false) {
   const s = String(raw || "").trim();
   if (!/^\/neural\b/i.test(s)) return null;
 
   const arg = s.replace(/^\/neural\s*/i, "").trim();
+  const adminOnly = /^(?:revisar|aprovar\s+[a-f0-9]{8}|rejeitar\s+[a-f0-9]{8}|treinar|ensinar\b)/i.test(arg);
+  if (adminOnly && !isAdm) {
+    return "🔒 Este comando altera ou revisa aprendizado local. Ative o modo ADM para continuar.";
+  }
   if (!arg || /^status$/i.test(arg)) {
     return "🧠 **REDE NEURAL PRÓPRIA DA BACH AI**\n\n" +
       "• Arquitetura: **MLP " + DIM + " → " + HIDDEN + " (tanh) → " + INTENCOES.length + " (softmax)**\n" +
