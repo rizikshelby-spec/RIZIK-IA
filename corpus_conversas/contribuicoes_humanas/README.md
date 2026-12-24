@@ -4,6 +4,8 @@
 
 Este diretório recebe somente conversas originais escritas por pessoas e autorizadas para o escopo específico de treinamento da BACH. O material não pode ser criado por outro modelo de IA, traduzido automaticamente ou copiado de conversas privadas sem autorização de todos os participantes.
 
+O plano atual de coleta e isolamento está em `plano_coleta_v1.json`; o procedimento completo está em `PROTOCOLO_DE_COLETA.md`. Esses arquivos definem metas e controles, mas não representam conversas já coletadas nem autorizações concedidas.
+
 ## Antes de coletar
 
 Para cada conversa:
@@ -45,16 +47,22 @@ Uma linha por conversa. Este é apenas um esquema ilustrativo; não contém exem
   ],
   "source_id": "BACH-HUMAN-CONSENT-001",
   "category": "portugues",
+  "message_authorship": {
+    "user_prompt_author_pseudonym": "person-a",
+    "assistant_target_author_pseudonym": "person-b",
+    "assistant_target_human_authored": true,
+    "assistant_target_not_ai_generated": true
+  },
   "families": {
-    "origin": "conversation-batch-001",
-    "authorship": "contributors-pseudonymous-group-001",
-    "task": "explanation",
-    "structure": "two-turn"
+    "origin": "conversation-001",
+    "authorship": "person-b",
+    "task": "task-card-cohortA-EXPLAIN-001",
+    "structure": "structure-cohortA-2turn-001"
   }
 }
 ```
 
-IDs de participantes devem ser pseudônimos de projeto, não nomes, e os comprovantes privados não devem ser adicionados ao JSONL. Todos os registros de uma mesma conversa, árvore, lote de autoria ou família devem permanecer juntos na separação de treino/validação/teste.
+IDs de participantes devem ser pseudônimos de projeto, não nomes, e os comprovantes privados não devem ser adicionados ao JSONL. O `message_authorship.assistant_target_author_pseudonym` deve corresponder ao `families.authorship`; a mesma pessoa que escreveu as respostas assistant permanece em um único split. `origin` é único por conversa; `task` e `structure` identificam cartões/molde específicos, não categorias ou rótulos genéricos compartilhados.
 
 ## Registro de autorização
 
