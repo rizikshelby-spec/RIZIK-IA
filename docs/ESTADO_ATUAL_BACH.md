@@ -12,6 +12,16 @@
 - O preflight real independente [run #51683181455](https://github.com/rizikshelby-spec/RIZIK-IA/actions/runs/51683181455) continua **blocked**: 1.676.586 tokens / 2.215.296 parâmetros (0,756823), concentração dominante 88,2578%, somente 2 autores no treino, nenhuma autoria inédita em validation/test e 69 revisões independentes ausentes nas 23 fontes.
 - Portanto, o sucesso de CI confirma a execução dos testes e dos gates, não a aprovação neural. Não houve novo pré-treino, SFT, alteração de checkpoint ou publicação.
 
+## Estado dos 31 casos congelados — 24/12/2026
+
+- **Inventário íntegro:** `avaliacao/casos.jsonl` contém exatamente 31 casos; Git blob SHA-1 `e74424f03eca511a10bb861268cf1e276631a006`. `avaliacao/criterios.json` contém exatamente 31 critérios; Git blob SHA-1 `9bb6e48a04e53e850d5fc8c46a7a19bd1d56a60`. Esses arquivos permanecem intactos.
+- **Execução oficial nova:** ainda não executada. O workflow `.github/workflows/avaliar-bach-ia1-31-e2e.yml` é exclusivamente `workflow_dispatch` e exige ID + SHA-256 de relatório independente neural aprovado, produzido na mesma versão exata da `main`.
+- **Condição de liberação:** exatamente 23 tarefas neurais independentes, pelo menos 20/23 aprovadas, EOS >= 50% conferido tarefa a tarefa, hashes de checkpoint/tokenizer/ONNX/manifesto válidos, `integrity_verified=true`, `learning_signal_verified=true`, `validation_improved=true`, `weights_changed=true`, passos reais do otimizador e exclusão explícita dos 31 casos. A validação também exige o mesmo commit da `main` para a prova neural e para a avaliação E2E.
+- **Bloqueio atual:** o relatório neural mais recente disponível continua em 0/23 tarefas de conteúdo, EOS 2/23 (8,70%) e sem `integrity.json`; portanto não satisfaz o gate. Não iniciar o workflow dos 31 por dispatch manual com relatório runtime-only ou antigo.
+- **Histórico não é resultado novo:** a avaliação baseline histórica foi 0/31 e não deve ser repetida nem apresentada como conclusão da versão atual. Os 31 casos não podem ser usados para treino, SFT, RAG, embeddings, exemplos sintéticos ou ajuste de resposta.
+- **CI da main:** [Validar BACH AI #51683529251](https://github.com/rizikshelby-spec/RIZIK-IA/actions/runs/51683529251) concluiu com sucesso no commit `ced99e9cc319205396e8edfc872b841a53aaedcf`. Isso valida o código e os gates; não libera o benchmark congelado.
+- **Próximo passo permitido:** corrigir e demonstrar aprendizagem/generalização do Transformer com dados independentes autorizados; só depois produzir o relatório neural válido no commit atual e executar uma única avaliação oficial dos 31 casos. Não afrouxar o gate nem alterar os casos/gabaritos para acelerar.
+
 ## Núcleo próprio
 
 - A BACH usa um Transformer decoder-only próprio, Byte-Level BPE v2, treinado do zero em PyTorch e exportado para ONNX Runtime Web/WASM.
