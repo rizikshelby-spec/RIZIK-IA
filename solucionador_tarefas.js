@@ -208,18 +208,23 @@ function solveLogic(text) {
   if (!/\b(concluir|conclus[aã]o|podemos|inferir|resulta|implica)\b/i.test(raw)) return null;
 
   if (all.length >= 2) {
-    const first = all[0].slice(1).map(normalize);
-    const second = all[1].slice(1).map(normalize);
+    const firstRaw = all[0].slice(1);
+    const secondRaw = all[1].slice(1);
+    const first = firstRaw.slice(0, 2).map(normalize);
+    const second = secondRaw.slice(0, 2).map(normalize);
     const subset = first[0].trim();
     const middle = first[1].trim();
     const secondSubject = second[0].trim();
     const conclusion = second[1].trim();
+    const subsetDisplay = firstRaw[0].trim();
+    const middleDisplay = firstRaw[1].trim();
+    const conclusionDisplay = secondRaw[1].trim();
     if (subset && middle && secondSubject && conclusion &&
         (middle === secondSubject || middle.includes(secondSubject) || secondSubject.includes(middle))) {
       return answer(
-        "Pelas duas premissas universais, todos os " + subset + " pertencem ao grupo " +
-        middle + ", e todos os " + middle + " pertencem ao grupo " + conclusion +
-        ". Portanto, podemos concluir que todos os " + subset + " são " + conclusion +
+        "Pelas duas premissas universais, todos os " + subsetDisplay + " pertencem ao grupo " +
+        middleDisplay + ", e todos os " + middleDisplay + " pertencem ao grupo " + conclusionDisplay +
+        ". Portanto, podemos concluir que todos os " + subsetDisplay + " são " + conclusionDisplay +
         ". Isso não afirma, por si só, que esse grupo exista.",
         "silogismo_universal"
       );
@@ -235,9 +240,9 @@ function solveLogic(text) {
   if (!subset || !superset || !someGroup || !property) return null;
   if (!superset.includes(someGroup) && !someGroup.includes(superset)) return null;
   return answer(
-    "Não é possível concluir que alguns " + subset + " tenham a propriedade " +
-    property + ". A segunda premissa fala de parte do grupo " + superset +
-    ", mas não afirma que esses elementos pertencem ao subgrupo " + subset + ".",
+    "Não é possível concluir que alguns " + first[1].trim() + " tenham a propriedade " +
+    some[2].trim() + ". A segunda premissa fala de parte do grupo " + first[2].trim() +
+    ", mas não afirma que esses elementos pertencem ao subgrupo " + first[1].trim() + ".",
     "inferencia_logica"
   );
 }
