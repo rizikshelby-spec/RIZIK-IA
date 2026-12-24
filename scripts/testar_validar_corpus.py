@@ -296,6 +296,11 @@ class Tests(unittest.TestCase):
             manifest_sources=[src(),{**src(),"id":"S2","title":"Outra origem"}]
             data.write_text("\n".join(json.dumps(x,ensure_ascii=False) for x in rows),encoding="utf-8")
             manifest.write_text(json.dumps({"schema_version":1,"sources":manifest_sources}),encoding="utf-8")
+            audit=audit_conversation_corpus(data,manifest)
+            self.assertFalse(audit["training_authorized"])
+            self.assertEqual(audit["duplicate_conversations"],1)
+            self.assertEqual(audit["duplicate_conversation_lines"],[{"first_line":1,"duplicate_line":2}])
+            self.assertTrue(any("conversas completas duplicadas" in item for item in audit["training_blockers"]))
             with self.assertRaisesRegex(ValueError,"conversa duplicada após normalização"):
                 validate_conversation_corpus(data,manifest)
 
