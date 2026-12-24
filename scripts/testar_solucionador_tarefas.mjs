@@ -65,6 +65,15 @@ assert.match(semantics.texto, /quantidade/i);
 const grammar = run("Corrija a concordância: 'As criança brinca no pátio'.");
 assert.match(grammar.texto, /As crianças brincam no pátio/);
 
+const animalPlural = run("Corrija a concordância: 'Os animal corre no campo'.");
+assert.match(animalPlural.texto, /Os animais correm no campo/);
+
+const paperPlural = run("Corrija a concordância: 'Os papel está na mesa'.");
+assert.match(paperPlural.texto, /Os papéis estão na mesa/);
+
+const bluePlural = run("Corrija a concordância: 'Os azul corre no campo'.");
+assert.match(bluePlural.texto, /Os azuis correm no campo/);
+
 const photosynthesis = run("Explique resumidamente como ocorre a fotossíntese.");
 assert.match(photosynthesis.texto, /luz/i);
 assert.match(photosynthesis.texto, /glicose/i);
