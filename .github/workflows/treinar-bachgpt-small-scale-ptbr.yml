@@ -149,7 +149,7 @@ jobs:
               --seed 20261221 \
               --eval-interval 100 \
               --eval-batches 64 \
-              --min-train-tokens-per-parameter 15
+              --min-train-tokens-per-parameter 20
 
             python - <<PY
           import json
@@ -160,7 +160,7 @@ jobs:
           assert meta["width"]==24 and meta["layers"]==2 and meta["heads"]==3
           assert meta["vocab_size"]<=int("$VOCAB")
           assert meta["minimum_train_scale_gate_passed"] is True
-          assert meta["train_tokens_per_parameter"]>=15.0
+          assert meta["train_tokens_per_parameter"]>=20.0
           assert len(curve["points"])>=2
           assert all(p["evaluation_method"]=="deterministic_fixed_windows_same_method" for p in curve["points"])
           assert all(p["train_bits_per_byte"]>0 and p["validation_bits_per_byte"]>0 for p in curve["points"])
