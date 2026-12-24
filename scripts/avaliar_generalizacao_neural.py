@@ -155,17 +155,25 @@ def main():
     if base_hash["tokenizer_sha256"]!=sft_hash["tokenizer_sha256"]: raise ValueError("Tokenizer do SFT não é idêntico ao da base.")
     if sft_meta.get("base_checkpoint_sha256")!=base_hash["checkpoint_sha256"]: raise ValueError("Checkpoint-base do SFT não corresponde ao preservado.")
     weight_comparison=compare_model_weights(base,sft)
-    integrity_evidence=validate_sft_candidate(root/"bach-chat")
-    if integrity_evidence["base_checkpoint_sha256"] != base_hash["checkpoint_sha256"]:
-        raise ValueError("A integridade do candidato aponta para outro checkpoint-base.")
-    if integrity_evidence["base_tokenizer_sha256"] != base_hash["tokenizer_sha256"]:
-        raise ValueError("A integridade do candidato aponta para outro tokenizer-base.")
-    if integrity_evidence["checkpoint_sha256"] != sft_hash["checkpoint_sha256"]:
-        raise ValueError("Checkpoint carregado diverge do checkpoint validado.")
-    if integrity_evidence["tokenizer_sha256"] != sft_hash["tokenizer_sha256"]:
-        raise ValueError("Tokenizer carregado diverge do tokenizer validado.")
-    if not weight_comparison["weights_changed"] or integrity_evidence["weights_changed"] is not True:
-        raise ValueError("Pesos carregados não confirmam a atualização neural registrada.")
+    integrity_error=""
+    try:
+        integrity_evidence=validate_sft_candidate(root/"bach-chat")
+        if integrity_evidence["base_checkpoint_sha256"] != base_hash["checkpoint_sha256"]:
+            raise ValueError("A integridade do candidato aponta para outro checkpoint-base.")
+        if integrity_evidence["base_tokenizer_sha256"] != base_hash["tokenizer_sha256"]:
+            raise ValueError("A integridade do candidato aponta para outro tokenizer-base.")
+        if integrity_evidence["checkpoint_sha256"] != sft_hash["checkpoint_sha256"]:
+            raise ValueError("Checkpoint carregado diverge do checkpoint validado.")
+        if integrity_evidence["tokenizer_sha256"] != sft_hash["tokenizer_sha256"]:
+            raise ValueError("Tokenizer carregado diverge do tokenizer validado.")
+        if not weight_comparison["weights_changed"] or integrity_evidence["weights_changed"] is not True:
+            raise ValueError("Pesos carregados não confirmam a atualização neural registrada.")
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        integrity_error=str(exc)
+        integrity_evidence={"integrity_verified":False,"weights_changed":False,
+            "learning_signal_verified":False,"validation_improved":False,"optimizer_steps":0,
+            "base_checkpoint_sha256":"","base_tokenizer_sha256":"","checkpoint_sha256":"",
+            "tokenizer_sha256":"","onnx_sha256":""}
     base_result=evaluate(base,base_tok); sft_result=evaluate(sft,sft_tok)
     status=json.loads((root/"bach-chat"/"status.json").read_text(encoding="utf-8"))
     quality=sft_meta.get("quality_gate") or {}; review=sft_meta.get("human_review") or {}
@@ -188,7 +196,7 @@ def main():
     report["neural_generalization"]={"passed":neural_pass,"status":"passed_neural_evidence_only" if neural_pass else "blocked_neural_evidence",
         "model_role":"approved_conversational_checkpoint" if publication_approved else "candidate_neural_evidence_only",**sft_hash,
         "model_architecture":sft_meta.get("architecture",""),"published":published,"quality_gate_passed":quality_ok,
-        "human_review_approved":human_ok,"integrity_verified":integrity_verified,
+        "human_review_approved":human_ok,"integrity_verified":integrity_verified,"integrity_error":integrity_error,
         "learning_signal_verified":learning_signal_verified,"validation_improved":validation_improved,
         "optimizer_steps":integrity_evidence["optimizer_steps"],**weight_comparison,
         "tasks_total":sft_result["tasks_total"],"tasks_passed":sft_result["tasks_passed"],
