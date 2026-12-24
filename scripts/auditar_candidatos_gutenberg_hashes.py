@@ -109,29 +109,50 @@ def compare_records(left: dict[str, Any], right: dict[str, Any]) -> dict[str, An
     }
 
 
-def audit(manifest_path: Path) -> dict[str, Any]:
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    discoveries = manifest.get("additional_discoveries_not_downloaded")
+def load_discoveries(manifest: dict[str, Any]) -> list[dict[str, Any]]:
+    discoveries = manifest.get("additional_discoveries_quarantined")
     if not isinstance(discoveries, list) or len(discoveries) != 5:
         raise ValueError("Esperados exatamente cinco registros adicionais em quarentena")
+    for record in discoveries:
+        if record.get("status") != "triage_only_hash_pinned_diagnostic_only":
+            raise ValueError(f"{record.get('source_id')}: status de hash-pinning inesperado")
+        if not re.fullmatch(r"[0-9a-f]{64}", str(record.get("source_sha256", "")).lower()):
+            raise ValueError(f"{record.get('source_id')}: source_sha256 ausente/inválido")
+        if not re.fullmatch(r"[0-9a-f]{64}", str(record.get("body_sha256", "")).lower()):
+            raise ValueError(f"{record.get('source_id')}: body_sha256 ausente/inválido")
+        if record.get("training_permission") is not False or record.get("commercial_use_allowed") is not False:
+            raise ValueError(f"{record.get('source_id')}: permissão deve permanecer false")
+        if record.get("imported") is not False or record.get("split") is not None:
+            raise ValueError(f"{record.get('source_id')}: import/split inesperado")
+    return discoveries
+
+
+def audit(manifest_path: Path) -> dict[str, Any]:
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    discoveries = load_discoveries(manifest)
     checked: list[dict[str, Any]] = []
     with tempfile.TemporaryDirectory(prefix="bach-gutenberg-quarantine-") as temp:
         temp_dir = Path(temp)
         for record in discoveries:
-            if record.get("status") != "triage_only_no_sha_no_import":
-                raise ValueError(f"{record.get('source_id')}: status inesperado")
-            if record.get("training_permission") is True or record.get("commercial_use_allowed") is True:
-                raise ValueError(f"{record.get('source_id')}: permissão inesperadamente positiva")
             data = download_record(record)
             raw_path = temp_dir / f"{record['source_id']}.txt"
             raw_path.write_bytes(data)
             ebook_id = str(record["source_id"]).split("-", 1)[1]
+            expected_url = f"https://www.gutenberg.org/ebooks/{ebook_id}"
+            if record.get("ebook_url") != expected_url:
+                raise ValueError(f"{record['source_id']}: URL de catálogo não confere")
             title, author, body = extract_metadata_and_body(data, ebook_id)
             if normalize(title) != normalize(str(record["title"])):
                 raise ValueError(f"{record['source_id']}: título divergente: {title!r}")
             if normalize(str(record["author"])) not in normalize(author):
                 raise ValueError(f"{record['source_id']}: autoria divergente: {author!r}")
             body_bytes = body.encode("utf-8")
+            raw_sha256 = hashlib.sha256(data).hexdigest()
+            body_sha256 = hashlib.sha256(body_bytes).hexdigest()
+            if raw_sha256 != str(record["source_sha256"]).lower():
+                raise ValueError(f"{record['source_id']}: hash bruto mudou desde o pin")
+            if body_sha256 != str(record["body_sha256"]).lower():
+                raise ValueError(f"{record['source_id']}: hash do corpo mudou desde o pin")
             tokens = body_tokens(body)
             row = {
                 "source_id": record["source_id"],
@@ -139,8 +160,8 @@ def audit(manifest_path: Path) -> dict[str, Any]:
                 "author": author,
                 "ebook_url": record["ebook_url"],
                 "download_url": f"https://www.gutenberg.org/cache/epub/{ebook_id}/pg{ebook_id}.txt",
-                "raw_sha256": hashlib.sha256(data).hexdigest(),
-                "body_sha256": hashlib.sha256(body_bytes).hexdigest(),
+                "raw_sha256": raw_sha256,
+                "body_sha256": body_sha256,
                 "raw_bytes": len(data),
                 "body_bytes": len(body_bytes),
                 "body_lines": len(body.splitlines()),
