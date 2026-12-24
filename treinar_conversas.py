@@ -718,9 +718,9 @@ def truncate_prompt_ids(prompt_ids, prompt_budget):
     budget = max(1, int(prompt_budget))
     if len(ids) <= budget:
         return ids
-    head_count = max(1, math.floor(budget * 0.35))
-    tail_count = max(1, budget - head_count)
-    return ids[:head_count] + ids[-tail_count:]
+    head_count = min(budget, max(1, math.floor(budget * 0.35)))
+    tail_count = budget - head_count
+    return ids[:head_count] + (ids[-tail_count:] if tail_count else [])
 
 
 def fingerprint_state_dict(state_dict):
