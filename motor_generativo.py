@@ -451,7 +451,7 @@ def main():
     # Orçamento por documento: exatamente os tokens que serão concatenados no treino,
     # com EOS por documento. O preflight estrito ocorre antes da criação do otimizador.
     manifest_by_path = {
-        str(row.get("path", "")): row
+        str(data_root / str(row.get("path", ""))): row
         for row in manifest_docs
         if isinstance(row, dict)
     }
@@ -471,7 +471,7 @@ def main():
             count = len(tok.encode(document_text, add_eos=True))
             token_counts_by_split[split_name] += count
             token_documents.append({
-                "path": str(relative_path),
+                "path": str(manifest_row.get("path", "")),
                 "sha256": str(manifest_row.get("sha256", "")),
                 "act_split": split_name,
                 "tokens_including_eos": count,
