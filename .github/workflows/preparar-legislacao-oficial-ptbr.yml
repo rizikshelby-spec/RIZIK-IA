@@ -60,7 +60,35 @@ jobs:
           python -m py_compile validar_corpus.py scripts/preparar_gutenberg_bach.py scripts/importar_legislacao_oficial_ptbr.py scripts/combinar_corpus_pretraining.py scripts/medir_legislacao_oficial_ptbr.py scripts/testar_importar_legislacao_oficial_ptbr.py scripts/testar_combinar_corpus_pretraining.py
           python -m unittest scripts.testar_preparar_gutenberg_bach scripts.testar_importar_legislacao_oficial_ptbr scripts.testar_combinar_corpus_pretraining -v
 
+      - name: Preflight Gutenberg authorization before downloading or preparing
+        id: gutenberg_gate
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from scripts.preparar_gutenberg_bach import read_registry, validate_approved_batch
+          manifest=json.loads(Path("data/gutenberg_approved/manifest-2026-12-15.json").read_text(encoding="utf-8"))
+          registry=read_registry(Path("data/gutenberg_approved/rights_registry.tsv"))
+          try:
+              validate_approved_batch(manifest, registry)
+          except PermissionError as exc:
+              message=str(exc)
+              if "independent content reviewer is missing" not in message:
+                  raise
+              with open(__import__("os").environ["GITHUB_OUTPUT"],"a",encoding="utf-8") as out:
+                  out.write("approved=false\\n")
+                  out.write("status=blocked_pending_independent_reviews\\n")
+              print(json.dumps({"status":"blocked_pending_independent_reviews","reason":message,"download_started":False,"training_started":False}))
+          else:
+              with open(__import__("os").environ["GITHUB_OUTPUT"],"a",encoding="utf-8") as out:
+                  out.write("approved=true\\n")
+                  out.write("status=approved\\n")
+              print("Gutenberg independent review gate passed.")
+          PY
+
       - name: Prepare the already approved whole-work Gutenberg base
+        if: steps.gutenberg_gate.outputs.approved == 'true'
         run: |
           set -euo pipefail
           python scripts/preparar_gutenberg_bach.py \
@@ -73,6 +101,7 @@ jobs:
             --manifest /tmp/bach-gutenberg-approved/fontes.json
 
       - name: Prepare only the official Planalto legislative allowlist
+        if: steps.gutenberg_gate.outputs.approved == 'true'
         run: |
           set -euo pipefail
           python scripts/importar_legislacao_oficial_ptbr.py \
@@ -84,6 +113,7 @@ jobs:
             --manifest /tmp/bach-legislacao-oficial-ptbr/fontes.json
 
       - name: Combine approved corpora while preserving every whole-document split
+        if: steps.gutenberg_gate.outputs.approved == 'true'
         run: |
           set -euo pipefail
           python scripts/combinar_corpus_pretraining.py \
@@ -96,6 +126,7 @@ jobs:
             --manifest /tmp/bach-combined-pretraining/fontes.json
 
       - name: Measure exact combined BPE token budget without training
+        if: steps.gutenberg_gate.outputs.approved == 'true'
         run: |
           set -euo pipefail
           python scripts/medir_legislacao_oficial_ptbr.py \
@@ -106,6 +137,7 @@ jobs:
             --output /tmp/bach-combined-pretraining/token-budget.json
 
       - name: Assert provenance, whole-work partitions, exclusion and no training
+        if: steps.gutenberg_gate.outputs.approved == 'true'
         run: |
           python - <<'PY'
           import json
@@ -148,6 +180,7 @@ jobs:
           PY
 
       - name: Preserve the combined isolated candidate and exact token budget
+        if: steps.gutenberg_gate.outputs.approved == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: bach-approved-pretraining-corpus-candidate
