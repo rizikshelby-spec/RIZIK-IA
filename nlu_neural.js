@@ -83,13 +83,14 @@ function setCloudUploadEnabled(enabled) {
 
 function ehConteudoNaoCompartilhavel(texto) {
   const s = String(texto || "").trim();
+  const folded = s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   return ehEntradaSensivel(s) ||
-    /[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/i.test(s) ||
-    /\\b\\d{3}\\.?\\d{3}\\.?\\d{3}-?\\d{2}\\b/.test(s) ||
-    /\\b\\d{2}\\.?\\d{3}\\.?\\d{3}\\/?\\d{4}-?\\d{2}\\b/.test(s) ||
-    /\\b(?:\\+?55\\s*)?(?:\\(?\\d{2}\\)?\\s*)?9?\\d{4}[- ]?\\d{4}\\b/.test(s) ||
-    /\\b(?:saude|doenca|medicamento|remedio|diagnostico|sintoma|gravidez|sexual|senha|password|cartao|cpf|rg|endereco|religiao|partido|eleicao|orientacao sexual|authorization|api[_ -]?key|secret|token)\\b/i.test(s) ||
-    /\\b(?:meu nome (?:e|é)|me chamo|meu telefone|meu email|meu endereco)\\b/i.test(s);
+    /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(s) ||
+    /\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/.test(s) ||
+    /\b\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}\b/.test(s) ||
+    /\b(?:\+?55\s*)?(?:\(?\d{2}\)?\s*)?9?\d{4}[- ]?\d{4}\b/.test(s) ||
+    /\b(?:saude|doenca|medicamento|remedio|diagnostico|sintoma|gravidez|sexual|senha|password|cartao|cpf|rg|endereco|religiao|partido|eleicao|orientacao sexual|authorization|api[_ -]?key|secret|token)\b/i.test(folded) ||
+    /\b(?:meu nome (?:e|é)|me chamo|meu telefone|meu email|meu endereco)\b/i.test(folded);
 }
 
 function enviarParaNuvem({ tipo = "evento", entrada = "", intencao = "", motivo = "" }) {
