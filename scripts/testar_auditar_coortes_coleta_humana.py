@@ -205,6 +205,22 @@ class HumanCohortAuditTests(unittest.TestCase):
             report = run_audit(Path(tmp), [], [], registry)
         self.assertTrue(any("Registro reserva participante em mais de uma coorte" in x for x in report["blockers"]))
 
+    def test_normalized_messages_cannot_be_duplicated_across_splits(self):
+        first = make_conversation("conversation-001", "cohort-train-001", "prompt-author-a1", "assistant-author-a1")
+        second = make_conversation("conversation-002", "cohort-validation-001", "prompt-author-b1", "assistant-author-b1")
+        second["messages"][0]["content"] = "  EXPLIQUE UM CONCEITO ORIGINAL DE FORMA CLARA.  "
+        records = [make_consent(first), make_consent(second)]
+        registry = make_registry({
+            "cohort-train-001": {"assistant": "assistant-author-a1", "prompts": ["prompt-author-a1", "prompt-author-a2", "prompt-author-a3"]},
+            "cohort-validation-001": {"assistant": "assistant-author-b1", "prompts": ["prompt-author-b1", "prompt-author-b2", "prompt-author-b3"]}
+        })
+        records[1]["content_sha256"] = hashlib.sha256(
+            json.dumps(second["messages"], ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        ).hexdigest()
+        with tempfile.TemporaryDirectory() as tmp:
+            report = run_audit(Path(tmp), [first, second], records, registry)
+        self.assertTrue(any("mensagem user normalizada duplicada entre splits" in x for x in report["blockers"]))
+
     def test_task_and_structure_families_must_be_namespaced_to_cohort(self):
         row = make_conversation("conversation-001", "cohort-train-001", "prompt-author-001", "assistant-author-001")
         row["families"]["task"] = "cohort-validation-001:task:shared"
