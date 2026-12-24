@@ -326,8 +326,8 @@
     }
   ],
   "next_gate": [
-    "Usar o pacote de revisão independente com 39 registros (23 atuais, 2 OASST e 14 candidatos Gutenberg) e conferir cada hash.",
-    "Adicionar ao registro os cinco novos achados, mas não os misturar ao pacote de fontes revisadas até baixar e calcular os SHA-256 exatos.",
+    "O ZIP independente já entregue contém 39 registros e permanece imutável; anexar os cinco itens agora hash-pinned para formar uma fila suplementar de 44 fontes (23 corpus atual + 2 OASST + 14 Gutenberg + 5 Gutenberg adicionais). Não afirmar que os cinco estão dentro do ZIP original.",
+    "Os cinco achados adicionais já têm source_sha256 e body_sha256 exatos. Usar a fila CSV suplementar; manter todas as permissões false até três revisões humanas distintas vinculadas ao body_sha256.",
     "Priorizar revisão de obras de autores diferentes de Machado; manter os holds jurídicos explícitos.",
     "Somente importar candidatos após revisão humana independente; depois agrupar por autor e definir train/validation/test sem cruzamento de famílias.",
     "Recontar tokens BPE v2 e escala real; manter o mínimo de 20 tokens/parâmetro para a arquitetura atual.",
@@ -340,7 +340,41 @@
     "verified_records": 14,
     "notes": "Os 14 textos já estavam em fila de revisão item a item. Seus hashes source/clean foram conferidos novamente no pacote de revisão gerado em 2026-12-24. Nenhum está aprovado para treinamento."
   },
-  "additional_discoveries_not_downloaded": [
+  "author_diversity_split_proposal": {
+    "status": "proposal_only_requires_rights_reviews_and_token_recount",
+    "train_authors": [
+      "Machado de Assis",
+      "Lima Barreto",
+      "Aluísio Azevedo",
+      "Raul Pompéia",
+      "Júlia Lopes de Almeida",
+      "Bernardo Guimarães",
+      "Antônio Gonçalves Dias",
+      "Gregório de Matos",
+      "Henrique Coelho Netto"
+    ],
+    "validation_author": "José Martiniano de Alencar",
+    "test_author": "Visconde de Taunay",
+    "constraints": [
+      "Todos os textos de um mesmo autor devem ficar no mesmo split.",
+      "O Guarany volumes 1 e 2 ficam juntos e permanecem HOLD enquanto a reserva de direitos da edição não for resolvida.",
+      "Gregório de Matos fica HOLD até verificar atribuição e direitos da biografia editorial de Manuel Pereira Rebello.",
+      "A família de Machado precisa ficar em um único split, e a concentração deve ser recalculada por caracteres/tokens literários após revisão.",
+      "Nenhum split é definitivo até todas as fontes selecionadas receberem três aprovações independentes."
+    ]
+  },
+  "hash_audit": {
+    "date": "2026-12-24",
+    "workflow_run_id": 51680943483,
+    "report_artifact_id": 17806328278,
+    "report_artifact_name": "bach-gutenberg-quarantine-hash-audit",
+    "source_texts_retained": false,
+    "training_started": false,
+    "checkpoint_modified": false,
+    "comparison_method": "normalized Unicode word tokens; unique 7-token shingles; Jaccard and containment of smaller set",
+    "result": "No pair reached the configured duplicate-signal threshold; same-author pair results are recorded in the audit report."
+  },
+  "additional_discoveries_quarantined": [
     {
       "source_id": "PG-30341",
       "title": "Contos Paraenses",
@@ -510,39 +544,5 @@
       "independent_reviews_complete": false,
       "split": null
     }
-  ],
-  "author_diversity_split_proposal": {
-    "status": "proposal_only_requires_rights_reviews_and_token_recount",
-    "train_authors": [
-      "Machado de Assis",
-      "Lima Barreto",
-      "Aluísio Azevedo",
-      "Raul Pompéia",
-      "Júlia Lopes de Almeida",
-      "Bernardo Guimarães",
-      "Antônio Gonçalves Dias",
-      "Gregório de Matos",
-      "Henrique Coelho Netto"
-    ],
-    "validation_author": "José Martiniano de Alencar",
-    "test_author": "Visconde de Taunay",
-    "constraints": [
-      "Todos os textos de um mesmo autor devem ficar no mesmo split.",
-      "O Guarany volumes 1 e 2 ficam juntos e permanecem HOLD enquanto a reserva de direitos da edição não for resolvida.",
-      "Gregório de Matos fica HOLD até verificar atribuição e direitos da biografia editorial de Manuel Pereira Rebello.",
-      "A família de Machado precisa ficar em um único split, e a concentração deve ser recalculada por caracteres/tokens literários após revisão.",
-      "Nenhum split é definitivo até todas as fontes selecionadas receberem três aprovações independentes."
-    ]
-  },
-  "hash_audit": {
-    "date": "2026-12-24",
-    "workflow_run_id": 51680943483,
-    "report_artifact_id": 17806328278,
-    "report_artifact_name": "bach-gutenberg-quarantine-hash-audit",
-    "source_texts_retained": false,
-    "training_started": false,
-    "checkpoint_modified": false,
-    "comparison_method": "normalized Unicode word tokens; unique 7-token shingles; Jaccard and containment of smaller set",
-    "result": "No pair reached the configured duplicate-signal threshold; same-author pair results are recorded in the audit report."
-  }
+  ]
 }
