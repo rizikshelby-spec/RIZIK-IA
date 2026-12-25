@@ -1,0 +1,21 @@
+name: Validar corpus BACH PT-BR 2000 em quarentena
+on:
+  push:
+    branches:
+      - bach-dialogos-2000-ptbr-quarentena-2026-12-25
+  pull_request:
+    paths:
+      - 'data/quarentena/bach_ptbr_2000.jsonl'
+      - 'scripts/testar_bach_ptbr_2000.mjs'
+      - '.github/workflows/validar-bach-2000-quarentena.yml'
+  workflow_dispatch:
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Validar contagem, metadados, duplicatas e SHA-256
+        run: node scripts/testar_bach_ptbr_2000.mjs
