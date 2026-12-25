@@ -43,6 +43,8 @@ class OriginalBachDialogsTests(unittest.TestCase):
         self.assertEqual(source["license_status"], "owner_confirmed_in_PR_345_comment_2026-12-25")
         self.assertIn("PR #345", source["owner_decision"]["recorded_in"])
         self.assertEqual(source["owner_decision"]["comment_url"], "https://github.com/rizikshelby-spec/RIZIK-IA/pull/345#issuecomment-8059866450")
+        self.assertEqual(source["owner_decision"]["confirmed_license"], "Apache-2.0")
+        self.assertIn("confirmou expressamente", source["license_note"])
         self.assertFalse(source["training_permission"])
         self.assertFalse(source["commercial_use_allowed"])
         self.assertFalse(source["checkpoint_distribution_allowed"])
