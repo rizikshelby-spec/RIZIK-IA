@@ -234,14 +234,14 @@ class HumanCohortAuditTests(unittest.TestCase):
         consent = make_consent(row)
         with tempfile.TemporaryDirectory() as tmp:
             report = run_audit(Path(tmp), [row], [consent])
-        self.assertTrue(any("namespace task ausente, inválido ou não exclusivo" in x for x in report["blockers"]))
+        self.assertTrue(any("task family precisa ter ID não vazio no namespace exclusivo da coorte" in x for x in report["blockers"]))
 
         row = make_conversation("conversation-002", "cohort-train-001", "prompt-author-001", "assistant-author-001")
         row["families"]["structure"] = "cohort-validation-001:structure:shared"
         consent = make_consent(row)
         with tempfile.TemporaryDirectory() as tmp:
             report = run_audit(Path(tmp), [row], [consent])
-        self.assertTrue(any("namespace structure ausente, inválido ou não exclusivo" in x for x in report["blockers"]))
+        self.assertTrue(any("structure family precisa ter ID não vazio no namespace exclusivo da coorte" in x for x in report["blockers"]))
 
     def test_partial_data_cannot_pass_strict_complete_gate(self):
         row = make_conversation("conversation-001", "cohort-train-001", "prompt-author-001", "assistant-author-001")
