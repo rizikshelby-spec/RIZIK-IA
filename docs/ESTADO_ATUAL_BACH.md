@@ -2,6 +2,27 @@
 
 **Atualização de estado: 24/12/2026.** Este documento contém registros históricos de 21/12; qualquer afirmação histórica de autorização, aprovação ou execução abaixo foi supersedida pelos diagnósticos e manifestos atuais descritos nesta atualização. O histórico técnico detalhado está em `docs/BACH_SFT_ROOT_CAUSE_AND_REPAIRED_PIPELINE_2026-12-21.md`.
 
+## Atualização de tokenizer e corpus lexical — main 857e2c2 (24/12/2026)
+
+- PR #292 foi integrada em `main` (merge commit `4027a7767a329e28455e51f553a7be0c784bf0a5`), preservando a auditoria Pirá já incorporada pela PR #289. O commit seguinte `857e2c2cb22b1c13b58c899c52ff708a309dd288` corrige a indentação YAML da etapa de regressão Unicode.
+- O Byte-BPE agora rejeita IDs negativos, fracionários, booleanos e fora do vocabulário; interrompe a decodificação no primeiro EOS; e rejeita UTF-8 inválido/incompleto em vez de substituir bytes silenciosamente. Python, JavaScript e runtime de geração usam regras estritas e testadas.
+- A bateria de paridade cobre português NFC/NFD, marcas combinantes, moedas, números, operadores matemáticos, setas, tipografia, emojis compostos, scripts não latinos, HTML/JSON/código, controles e fronteiras de EOS. A auditoria do holdout conta categorias Unicode sem exportar o texto.
+- Nenhum merge BPE, tamanho de vocabulário, peso, checkpoint ou corpus ativo foi alterado por essa alteração. O experimento BPE-2048/contexto 220 continua separado; a melhora de round-trip/decodificação não representa aprendizagem semântica.
+- Tatoeba foi acrescentada ao catálogo somente como candidata lexical: subcoleção `sentences_CC0`, dependente de snapshot/hash, correspondência de autor, originalidade (`base=0`), revisão da variante PT-BR, PII, diversidade e qualidade. Permissões de treino, uso comercial, revisão legal e checkpoint permanecem false. Nenhum export foi baixado ou importado.
+- Pirá continua catalogada em quarentena por divergência de escopo CC BY 4.0/CC0 1.0 e ausência de identificadores individuais de colaboradores. OASST continua em quarentena.
+
+### Validação após a integração
+
+- `Validar BACH AI` na main `857e2c2`: run **51690151223**, conclusão success; 23/23 etapas do workflow.
+- `Validar BACH Generative Core` no merge commit `4027a77`: run **51690061824**, conclusão success; 33/33 etapas.
+- Teste descartável de fine-tuning em RAM: run **51690061853**, conclusão success; 8/8 etapas. Nenhum checkpoint persistente ou peso de produção alterado.
+- Build e deploy do GitHub Pages na main `857e2c2`: run **51690149849**, conclusão success.
+- O smoke test do site publicado (run **51690061874**, iniciado no merge commit `4027a77`) ainda estava aguardando a publicação correspondente no momento deste registro; não é contado como aprovado.
+- O relatório independente recém-gerado na validação da main está no artefato **17810406842**: runtime determinístico 23/23, Transformer candidato 0/23 tarefas de conteúdo, base 0/23 e EOS do candidato 2/23. `quality_gate_passed=false`, `training_started=false`, `weights_modified=false`. A generalização neural permanece bloqueada.
+- A PR #293 foi fechada sem merge por ter ficado obsoleta depois da integração da PR #292. A PR #290 e a PR #294 também foram encerradas sem merge; a implementação ativa está em main via PR #292.
+
+**Consequência:** CI verde comprova que código, validadores e proteção de dados executaram corretamente. Não aprova o Transformer, não libera treinamento e não autoriza a execução dos 31 casos congelados.
+
 ## Verificação mais recente de generalização — 24/12/2026
 
 - A execução Validar BACH AI #51687613106 terminou com sucesso no commit e54751c1248397e350f917b3f2b652156e888dab. Relatório independente no artefato bach-independent-generalization-report #17810205119.
