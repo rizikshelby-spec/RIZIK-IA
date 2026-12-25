@@ -47,8 +47,8 @@
       "owner_decision": {
         "decision_type": "owner_explicit_license_confirmation",
         "recorded_by": "project_owner",
-        "recorded_in": "Comentário do proprietário no PR #345, 2026-12-25T07:35:16Z",
-        "comment_url": "https://github.com/rizikshelby-spec/RIZIK-IA/pull/345#issuecomment-",
+        "recorded_in": "Comentário do proprietário no PR #345 em 25/12/2026",
+        "comment_url": "https://github.com/rizikshelby-spec/RIZIK-IA/pull/345#issuecomment-8059866450",
         "basis": "O proprietário confirmou expressamente Apache-2.0 para este conjunto específico de 500 diálogos originais PT-BR.",
         "confirmed_license": "Apache-2.0",
         "confirmation_scope": "500 diálogos identificados pelo SHA-256 fc549856301fc1de6d72202108a6a8a286e62db2c5de30c81c729a8fd4458e24",
