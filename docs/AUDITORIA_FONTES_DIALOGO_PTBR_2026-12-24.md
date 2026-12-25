@@ -165,3 +165,24 @@ Fontes:
 - https://huggingface.co/datasets/paulopirozelli/pira (cartão CC BY 4.0; revisão imutável `756f73c8a52e2b0fbdc8f42569e1e8c6f3865a49`)
 - https://github.com/C4AI/Pira (README declara CC BY 4.0; metodologia e proveniência dos textos-base)
 - https://github.com/C4AI/Pira/blob/main/LICENSE (arquivo LICENSE contém CC0 1.0)
+
+## SemFence PT-BR Sentences e DEBISS — separação por origem e bloqueio comercial (24/12/2026)
+
+### SemFence
+
+O cartão do SemFence declara 10.675 frases no total e discrimina a origem por registro: 5.355 frases atribuídas a Qwen3-8B, 1.120 frases construídas por templates e 4.200 frases atribuídas ao coletor Common Voice. Também informa que os registros carregam origin, source_license e source_url, e mostra frases com origin=common_voice e source_license=CC0-1.0, separadas das linhas Qwen/template.
+
+**Decisão:** o pacote misto permanece excluído por inteiro. A única fatia que pode ser examinada futuramente é a de linhas com origin=common_voice E source_license=CC0-1.0, sempre com versão, snapshot, SHA-256, vínculo de text_id à fonte original, revisão humana de variante pt-BR e análise de privacidade. A documentação pública não mostra IDs estáveis dos autores dessas frases; elas não contam para diversidade de autoria e não entram em pré-treino até essa lacuna ser resolvida. Nenhuma linha llm ou template será usada. O material não é conversa pessoa-pessoa nem SFT.
+
+Fonte:
+- https://huggingface.co/datasets/semfence/ptbr-sentences — proveniência, contagens, licenças por origem e limitações.
+
+### DEBISS
+
+O DEBISS contém debates em português brasileiro com 67 participantes, 16 grupos, aproximadamente 9h37 de gravação e 130.697 tokens em transcrições. O registro Zenodo declara uso não comercial e focado em pesquisa; o acesso aos arquivos de áudio é restrito e depende de solicitação aos autores e assinatura de acordo. O repositório GitHub disponibiliza arquivos de transcrição, mas a documentação consultada não concede licença comercial explícita para treinamento de LLM.
+
+**Decisão:** excluído do uso comercial pela BACH sob as condições observadas. Não baixar, importar ou usar transcrições, áudio, RAG, embeddings, SFT ou pré-treino sem autorização escrita separada e licença que abranja explicitamente treinamento comercial de modelos, adaptações e distribuição de checkpoints.
+
+Fontes:
+- https://zenodo.org/records/20029425 — termos de uso, status de acesso e estatísticas.
+- https://github.com/AINDA-Project-UFCG/DEBISS — descrição das transcrições, 16 debates e acordo de acesso ao áudio.
