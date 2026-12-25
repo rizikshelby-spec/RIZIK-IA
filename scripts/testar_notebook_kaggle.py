@@ -492,7 +492,7 @@ class KaggleNotebookTests(unittest.TestCase):
 
 
     def _load_sft_helpers(self):
-        from collections import Counter
+        from collections import Counter, defaultdict
         from datetime import date
         import math
         import re
@@ -518,7 +518,7 @@ class KaggleNotebookTests(unittest.TestCase):
         ast.fix_missing_locations(isolated)
         namespace = {
             "Path":Path, "hashlib":hashlib, "json":json, "re":re,
-            "unicodedata":unicodedata, "Counter":Counter, "math":math,
+            "unicodedata":unicodedata, "Counter":Counter, "defaultdict":defaultdict, "math":math,
             "date":date
         }
         exec(compile(isolated, "notebook-sft-helpers", "exec"), namespace)
