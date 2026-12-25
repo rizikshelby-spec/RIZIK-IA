@@ -107,7 +107,7 @@ class NeuralUpdateEvidenceTests(unittest.TestCase):
             integrity = json.loads(integrity_path.read_text(encoding="utf-8"))
             integrity["manifest_sha256"] = sha(manifest_path)
             integrity["neural_update"] = manifest["neural_update"]
-            integrity_path.write_text(json.dumps(integrity, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+            integrity_path.write_text(json.dumps(integrity, ensure_ascii=False, indent=2) + chr(10), encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "state_dict inicial diverge"):
                 validate(root)
 
