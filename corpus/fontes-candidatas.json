@@ -572,7 +572,8 @@
       "legal_reviewed": false,
       "checkpoint_distribution_permission": false,
       "note": "Candidato lexical baseado somente no texto CC0 de frases originais. Metadados auxiliares devem manter atribuição CC-BY 2.0 France; traduções e áudio ficam excluídos. CC0 não elimina revisão de privacidade, proveniência, qualidade, variantes, concentração de autores e integridade. Não baixar, importar ou treinar até revisão humana.",
-      "metadata_license": "Treat sentences_detailed and sentences_base as CC-BY-2.0-France companion exports unless Tatoeba documents an item-specific CC0 exception; preserve Tatoeba and contributor attribution when using their metadata"
+      "metadata_license": "Treat sentences_detailed and sentences_base as CC-BY-2.0-France companion exports unless Tatoeba documents an item-specific CC0 exception; preserve Tatoeba and contributor attribution when using their metadata",
+      "cc0_rules_url": "https://en.wiki.tatoeba.org/articles/show/cc0-contributions"
     },
     {
       "id": "PIRA-PTBR-QA-LICENSE-SCOPE-CONFLICT",
