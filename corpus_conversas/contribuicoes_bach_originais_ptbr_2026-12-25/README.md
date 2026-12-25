@@ -1,29 +1,20 @@
 # Diálogos originais PT-BR para a BACH
 
 ## Conteúdo
+Conjunto de 500 pares originais de pergunta e resposta em português brasileiro, criados por IA a pedido do proprietário e especificamente para o projeto BACH. Dez categorias equilibradas, com saudacao: 50, apresentacao: 50, sentimentos: 50, estudo: 50, matematica: 50, receita: 50, brasil: 50, ciencia: 50, dia_a_dia: 50, capacidades_bach: 50.
 
-Este diretório contém 80 pares originais de pergunta e resposta, criados especificamente para o projeto BACH em 25/12/2026. Os exemplos são curtos, em português brasileiro, de turno único e distribuídos em dez temas: saudação, apresentação, sentimentos, estudo, matemática, receita, Brasil, ciência, dia a dia e capacidades da BACH.
+Formato JSONL: um objeto por linha, com pergunta, resposta, origem, categoria, famílias de proveniência e identificador único.
 
-- Dados: `conversas.jsonl`
-- Proveniência e estado de direitos: `fontes.json`
-- Testes: `scripts/testar_dialogos_originais_bach.py`
+## Origem e declaração do proprietário
+A origem é geração original por IA nesta contribuição, solicitada pelo proprietário do projeto para a BACH. O manifesto registra essa intenção e o escopo de uso pretendido no projeto. Isso não equivale a uma licença aberta, cessão de direitos ou autorização comercial legalmente validada. Não se atribui autoria humana nem se inventa parecer independente.
 
-Cada linha contém `user`, `assistant`, `source_id`, `category`, `families` e `example_id`. A origem de autoria é única e gerada por IA; este conjunto não representa diversidade de autores humanos.
+O identificador de licença no manifesto é um estado de registro pendente, não uma licença pública. Nenhuma aprovação independente é alegada.
 
-## Licença e uso
+## Quarentena
+**QUARENTENA OBRIGATÓRIA.** Permanecem falsos os indicadores de permissão de treinamento, uso comercial e distribuição de checkpoints. Não usar em pré-treino, SFT, embeddings, RAG ou checkpoints até existir uma decisão de licença válida, registrada e revisada. Não há integração automática ao treinamento.
 
-O manifesto registra a origem e a finalidade sem fingir que uma licença pública já foi validada. `BACH-ORIGINAL-PENDING-2026-12-25` é apenas um identificador interno de pendência, não uma licença.
-
-O proprietário solicitou os exemplos para apoiar o treinamento futuro. Ainda assim, `training_permission`, `commercial_use_allowed`, `checkpoint_distribution_allowed`, `legal_reviewed` e `independent_reviews_complete` permanecem falsos. Os campos dos três pareceres permanecem nulos. Nenhum revisor ou aprovação foi inventado. O SHA-256 do JSONL deve ser calculado sobre os bytes exatos antes de qualquer revisão formal.
-
-**Estado: QUARENTENA.** Não integrar ao corpus ativo nem usar em pré-treino, SFT, embeddings, RAG ou checkpoints até a validação dos direitos e o registro das aprovações exigidas.
-
-## Avaliação independente
-
-Os 31 casos congelados de avaliação não foram consultados, copiados, usados como exemplos ou incluídos nesta contribuição. Nenhum arquivo de avaliação ou fluxo de treinamento existente foi alterado.
+## Avaliação congelada
+Os 31 casos congelados de avaliação não foram consultados, copiados nem usados como exemplos.
 
 ## Testes
-
-```bash
-python -m unittest scripts/testar_dialogos_originais_bach.py -v
-```
+`python -m unittest scripts/testar_dialogos_originais_bach.py -v`
