@@ -138,3 +138,17 @@ Não considerar queda de loss, EOS ou variedade superficial como prova de qualid
 - Nenhum treino iniciado ou interrompido.
 - Nenhum dado da avaliação 200 ou dos 31 casos congelados incorporado.
 - PR #351 e sessão de treino Kaggle não modificados.
+
+
+### Resultado medido antes/depois — CI run 51809731225
+
+- Registros: 500 → 500; perguntas únicas: 500 → 500; respostas únicas: 500 → 500.
+- Aberturas únicas de 3 palavras: 216 → 202.
+- Maior frequência de uma abertura de 3 palavras: 70 → 28 ocorrências (14,0% → 5,6% do lote).
+- Abertura original de 5 palavras mais frequente: 70 ocorrências; depois, a mais frequente: 28 ocorrências.
+- Comprimento das respostas (palavras): mediana 23 → 23; P90 29 → 28; mínimo 3 e máximo 37, sem alteração.
+- 211 respostas tiveram apenas o molde de abertura substituído por uma entre dez estruturas neutras; texto substantivo e fechamentos foram preservados.
+- SHA-256 original: `fc549856301fc1de6d72202108a6a8a286e62db2c5de30c81c729a8fd4458e24`.
+- SHA-256 do candidato: `9f4793c40fc29ee3446a3215435aec03ec730c53b7285169f805bd74ec9b4295`.
+
+A melhora medida é estrutural: concentração de aberturas menor, unicidade integral preservada. Não há avaliação humana de naturalidade/semântica; portanto, o candidato continua em quarentena e não está liberado para treino.
