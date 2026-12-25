@@ -691,6 +691,47 @@ class KaggleNotebookTests(unittest.TestCase):
             self.assertTrue(scaler.unscaled and scaler.updated)
             self.assertAlmostEqual(loss,2.0)
 
+    def test_pretraining_resume_uses_architecture_tokenizer_and_data_not_run_hash(self):
+        source = "".join(self.nb["cells"][5]["source"])
+        tree = ast.parse(source)
+        function = next(
+            node for node in ast.walk(tree)
+            if isinstance(node, ast.FunctionDef) and node.name == "_resume_compatibility_reasons"
+        )
+        isolated = ast.Module(body=[function], type_ignores=[])
+        ast.fix_missing_locations(isolated)
+        namespace = {}
+        exec(compile(isolated, "pretraining-resume-helper", "exec"), namespace)
+
+        current = {
+            "architecture":{"vocab":2048,"context":256,"width":136,"layers":3,"heads":4,"params":984776},
+            "tokenizer_sha256":"b"*64,
+            "data_splits":{
+                "train":{"sha256":"c"*64,"tokens":20_000_000},
+                "validation":{"sha256":"d"*64,"tokens":300_000},
+                "test":{"sha256":"e"*64,"tokens":300_000}
+            }
+        }
+        saved = {
+            "resume_compatibility":dict(current),
+            "config_sha":"old-full-config-signature",
+            "config":{"lr":1e-4,"grad_accum":4}
+        }
+        self.assertEqual(namespace["_resume_compatibility_reasons"](saved,current), [])
+
+        changed_data = dict(current)
+        changed_data["data_splits"] = {
+            **current["data_splits"],
+            "train":{"sha256":"f"*64,"tokens":20_000_000}
+        }
+        reasons = namespace["_resume_compatibility_reasons"](saved,changed_data)
+        self.assertTrue(any("dados-base/splits" in reason for reason in reasons))
+
+        changed_architecture = dict(current)
+        changed_architecture["architecture"] = {**current["architecture"],"width":144}
+        reasons = namespace["_resume_compatibility_reasons"](saved,changed_architecture)
+        self.assertTrue(any("arquitetura/modelo" in reason for reason in reasons))
+
     def test_sft_resume_allows_run_signature_change_when_arch_tokenizer_and_sources_match(self):
         helpers = self._load_sft_helpers()
         current = {
