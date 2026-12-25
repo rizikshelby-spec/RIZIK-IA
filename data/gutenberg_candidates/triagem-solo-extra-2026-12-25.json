@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "status": "bibliographic_triage_only",
+  "candidate": {
+    "source_id": "PG-22044",
+    "title": "Indice chronologico dos factos mais notaveis da Historia do Brasil desde seu descobrimento em 1500 até 1849",
+    "author": "Agostinho Marques Perdigão Malheiro",
+    "birth_year": 1824,
+    "death_year": 1881,
+    "original_publication": "Rio de Janeiro: Typographia de Francisco de Paula Brito, 1850",
+    "language": "Portuguese",
+    "ebook_url": "https://www.gutenberg.org/ebooks/22044",
+    "author_death_evidence_url": "https://www.camara.leg.br/deputados/961/biografia",
+    "bibliographic_evidence_url": "https://literaturabrasileira.ufsc.br/autores?id=13733",
+    "digital_source_note": "Project Gutenberg informa que o texto foi produzido a partir de imagens da Cornell University Digital Collections.",
+    "source_sha256": null,
+    "body_sha256": null,
+    "clean_text_sha256": null,
+    "rights_status": "public_domain_candidate_pending_item_level_source_review",
+    "training_permission": false,
+    "commercial_use_allowed": false,
+    "checkpoint_distribution_permission": false,
+    "imported": false,
+    "split": null
+  },
+  "side_effects": {
+    "active_corpus_modified": false,
+    "training_started": false,
+    "checkpoint_modified": false
+  }
+}
