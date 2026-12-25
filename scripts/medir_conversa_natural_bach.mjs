@@ -54,7 +54,7 @@ async function measureVariant(browser, variant, siteUrl) {
       if (!navigation || !navigation.ok()) throw new Error("Página indisponível.");
       await page.locator("#entrada").waitFor({ state: "visible", timeout: 30000 });
       await page.locator("#enviar").waitFor({ state: "visible", timeout: 15000 });
-      await page.waitForFunction(() => typeof document.querySelector("#enviar")?.onclick === "function", { timeout: 45000 });
+      await page.waitForFunction(() => typeof document.querySelector("#enviar")?.onclick === "function", null, { timeout: 45000 });
       const before = await page.locator("#chat .msg.bot:not(.pensando)").count();
       await page.locator("#entrada").fill(item.question);
       await page.locator("#enviar").click();
