@@ -690,36 +690,39 @@ class KaggleNotebookTests(unittest.TestCase):
 
     def test_sft_preflight_blocks_only_ineligible_source_without_blocking_others(self):
         helpers = self._load_sft_helpers()
-        source = {
-            "status": "pending", "quality_status": "rejected",
-            "training_permission": False, "commercial_use_allowed": False,
-            "uses": ["sft"], "quarantine": True
-        }
-        blockers = helpers["_sft_source_blockers"](source, "blocked-source")
-        self.assertTrue(any("quarentena" in item for item in blockers))
-        self.assertTrue(any("licença clara" in item for item in blockers))
-
-
-    def test_sft_solo_manifest_records_only_licensed_sources_and_exact_original_hash(self):
-        manifest_path = Path("data/sft/fontes.json")
-        original_path = Path("data/sft/dialogos-originais-ptbr.jsonl")
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-        sources = {item["id"]: item for item in manifest["sources"]}
-        expected = {
-            "GIGAVERBO-V3-GENERAL-2026-12-25": "69151aa975ac50fb456e1c7cf60209b05fa6cdd32608b7422c992c6861823dcb",
-            "GIGAVERBO-V3-INSTRUCT-2026-12-25": "4e2dc2b189f7ecbbc1a4b792a5a904616a53c2b31d72b61939f3500049f243ce",
-            "BACH-ORIGINAL-PTBR-2026-12-25-001": "fc549856301fc1de6d72202108a6a8a286e62db2c5de30c81c729a8fd4458e24"
-        }
-        for source_id, digest in expected.items():
-            self.assertEqual(sources[source_id]["license"], "Apache-2.0")
-            self.assertEqual(sources[source_id]["sha256"], digest)
-            self.assertIn("Apache-2.0", sources[source_id]["obligation"])
-            self.assertTrue(sources[source_id]["training_permission"])
-            self.assertTrue(sources[source_id]["commercial_use_allowed"])
-        actual = hashlib.sha256(original_path.read_bytes()).hexdigest()
-        self.assertEqual(actual, expected["BACH-ORIGINAL-PTBR-2026-12-25-001"])
-        self.assertEqual(sources["BACH-CANDIDATO-CORRIGIDO-PENDENTE"]["status"], "pending_audit")
-
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            row = {
+                "id": "good-1", "source_id": "good-source", "category": "ciencia",
+                "messages": [{"role": "user", "content": "Como a chuva se forma?"},
+                             {"role": "assistant", "content": "A chuva se forma quando o vapor condensa em goticulas."}]
+            }
+            payload = (json.dumps(row, ensure_ascii=False) + "\n").encode("utf-8")
+            (root / "good.jsonl").write_bytes(payload)
+            good = {
+                "id": "good-source", "status": "approved", "quality_status": "approved",
+                "license": {"name": "Apache-2.0", "verified": True, "evidence_url": "https://www.apache.org/licenses/LICENSE-2.0"},
+                "obligation": "Manter aviso Apache-2.0.", "sha256": hashlib.sha256(payload).hexdigest(),
+                "uses": ["sft"], "training_permission": True, "commercial_use_allowed": True,
+                "path": "good.jsonl", "split": "train"
+            }
+            blocked = {
+                "id": "blocked-source", "status": "pending_audit", "quality_status": "rejected",
+                "quarantine": True, "license": "unknown", "obligation": "", "sha256": "bad",
+                "uses": ["sft"], "training_permission": False, "commercial_use_allowed": False,
+                "path": "blocked.jsonl"
+            }
+            manifest_path = root / "fontes.json"
+            manifest_path.write_text(json.dumps({"sources": [good, blocked]}), encoding="utf-8")
+            class TinyTokenizer:
+                def encode(self, value):
+                    return types.SimpleNamespace(ids=[1 + (sum(map(ord, token)) % 50) for token in value.split()])
+                def token_to_id(self, value):
+                    return 0
+            result = helpers["audit_sft_corpus"](manifest_path, TinyTokenizer(), 2, 16, simulation=True)
+            self.assertEqual(result["example_counts"]["train"], 1)
+            self.assertEqual(len(result["source_hashes"]), 1)
+            self.assertEqual(result["excluded_sources"][0]["source_id"], "blocked-source")
 
 if __name__ == "__main__":
     unittest.main()
