@@ -504,7 +504,7 @@ class KaggleNotebookTests(unittest.TestCase):
         wanted_assignments = {"SFT_ALLOWLIST_IDS"}
         function_names = {
             "_sft_normalize", "_sft_source_kind", "_sft_source_blockers",
-            "_sft_parse_text_blocks", "_sft_encode_row", "audit_sft_corpus", "sft_train_one_step", "_sft_source_policy",
+            "_sft_parse_text_blocks", "_sft_encode_row", "_sft_repetition_metrics", "_sft_filter_repetition", "audit_sft_corpus", "sft_train_one_step", "_sft_source_policy",
             "_sft_resume_compatibility_reasons"
         }
         for node in ast.walk(tree):
@@ -559,6 +559,14 @@ class KaggleNotebookTests(unittest.TestCase):
                 # separados por linha em branco, sem objetos JSON por linha.
                 payload_text = f"Usuário: {question}\nBACH: {answer}\n"
                 if index == 0:
+                    # Quarenta respostas com a mesma abertura/frase simulam a anomalia
+                    # observada na auditoria; cada pergunta é distinta e permanece no train.
+                    for repeated_index in range(40):
+                        payload_text += (
+                            f"\nUsuário: Como começo a etapa {repeated_index + 1}?\n"
+                            "BACH: Entendi, vamos resolver isso com calma e por etapas. "
+                            "Primeiro identifique o objetivo e depois escolha uma ação concreta.\n"
+                        )
                     payload_text += "\nBACH: bloco órfão sem pergunta correspondente.\n"
                 payload = payload_text.encode("utf-8")
                 path = root / relative
@@ -629,7 +637,18 @@ class KaggleNotebookTests(unittest.TestCase):
                 simulation=True, main_manifest_sha256=main_manifest_sha
             )
             self.assertEqual(data["example_counts"], {"train":3,"validation":3,"test":3})
-            self.assertTrue(any("bloco 2" in str(item["reason"]) for item in data["excluded_sources"] if item["source_id"] == "gigaverbo-general-train"))
+            self.assertEqual(data["quality_audit"]["examples_before_filter"], 49)
+            self.assertEqual(data["quality_audit"]["examples_after_filter"], 9)
+            self.assertEqual(data["quality_audit"]["repetition_filter"]["removed_examples"], 40)
+            self.assertGreaterEqual(
+                data["quality_audit"]["repetition_filter"]["removed_by_source"]["gigaverbo-general-train"], 40
+            )
+            self.assertLessEqual(data["quality_audit"]["repeated_opening_rate"], 0.02)
+            self.assertLessEqual(data["quality_audit"]["max_opening_frequency"], 3)
+            self.assertLessEqual(data["quality_audit"]["repeated_fourgram_rate"], 0.08)
+            self.assertGreater(data["quality_audit"]["repetition_filter"]["assistant_response_tokens_before_by_split"]["train"], 0)
+            self.assertGreater(data["quality_audit"]["repetition_filter"]["assistant_response_tokens_after_by_split"]["train"], 0)
+            self.assertTrue(any("bloco 42" in str(item["reason"]) for item in data["excluded_sources"] if item["source_id"] == "gigaverbo-general-train"))
             self.assertEqual(len(data["source_hashes"]), 9)
             self.assertEqual(set(data["source_hashes"]), {row[0] for row in rows})
             self.assertTrue(any(
