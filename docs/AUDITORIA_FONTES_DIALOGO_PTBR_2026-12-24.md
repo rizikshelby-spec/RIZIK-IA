@@ -43,7 +43,7 @@ Fontes:
 
 ### NCSpeech — Portuguese (pt-BR) Everyday Dialogues (em coleta)
 
-A página oficial descreve conversas espontâneas entre duas pessoas brasileiras sobre temas cotidianos, com cada participante gravado em canal separado e turnos/transcrições marcados no tempo. Na consulta de 24/12/2026, o painel informa **0,8 hora gravada**, **8 falantes**, **14 enunciados**, meta de 50 horas e **0 datasets disponíveis agora**. A coleta ainda está no início. O fornecedor declara que as gravações são consentidas e que os dados são licenciados sob modalidade comercial ou de pesquisa, mas informa que escopo, prazo e preço dependem do uso e do formato contratado.
+A página oficial descreve conversas espontâneas entre duas pessoas brasileiras sobre temas cotidianos, com cada participante gravado em canal separado. Na consulta de 24/12/2026, o painel informa **0,8 hora gravada**, **7 sessões**, **8 falantes únicos**, **14 gravações/canais individuais** e **0 datasets disponíveis para download agora**; a meta anunciada é 50 horas até setembro de 2026, mas a coleta continua marcada como em andamento. Ponto decisivo para a BACH: as transcrições entregues são **ASR automático, sem correção manual**. Transcrição manual ou verificação humana de um subconjunto pode ser solicitada à parte, não está confirmada como incluída. O fornecedor declara consentimento dos participantes e licença comercial ou de pesquisa, mas escopo, prazo e preço dependem do uso e do formato contratado; nada na página concede, por si só, autorização específica para treinar LLM textual ou distribuir checkpoints.
 
 **Decisão:** candidato futuro de aquisição, não corpus disponível. Não baixar, requisitar amostra, reservar ou comprar sem autorização expressa do proprietário. Para qualquer uso textual da BACH, exigir transcrições humanas entregues e contrato assinado que cubra expressamente pré-treinamento/SFT de LLM textual, uso comercial do modelo, adaptação, retenção e distribuição de checkpoints; também verificar consentimento individual, direitos dos participantes, privacidade/LGPD, remoção de PII, autoria por turno, qualidade e hashes exatos. A licença comercial genérica de fala não substitui a permissão textual/LLM/checkpoint. Não converter automaticamente conversa pessoa-pessoa nos papéis user/assistant.
 
@@ -165,6 +165,7 @@ Fontes:
 - https://huggingface.co/datasets/paulopirozelli/pira (cartão CC BY 4.0; revisão imutável `756f73c8a52e2b0fbdc8f42569e1e8c6f3865a49`)
 - https://github.com/C4AI/Pira (README declara CC BY 4.0; metodologia e proveniência dos textos-base)
 - https://github.com/C4AI/Pira/blob/main/LICENSE (arquivo LICENSE contém CC0 1.0)
+
 
 ## SemFence PT-BR Sentences e DEBISS — separação por origem e bloqueio comercial (24/12/2026)
 
