@@ -1,0 +1,136 @@
+{
+  "schema_version": 1,
+  "manifest_id": "bach-fontes-ptbr-condicionais-2026-12-25",
+  "created_at": "2026-12-25",
+  "purpose": "catalogar fontes com licença comercial compatível para ingestão controlada; não autoriza treinamento",
+  "training_authorized": false,
+  "automatic_download_authorized": false,
+  "sources": [
+    {
+      "id": "wikidata_structured_cc0",
+      "name": "Wikidata structured data",
+      "status": "conditional_ingestion",
+      "license": "CC0-1.0",
+      "license_evidence": "https://www.wikidata.org/wiki/Wikidata:Licensing",
+      "source_uri": "https://dumps.wikimedia.org/wikidatawiki/entities/",
+      "snapshot_version": null,
+      "snapshot_date": null,
+      "expected_sha256": null,
+      "scope_allowlist": {
+        "namespaces": ["main", "Property", "Lexeme", "EntitySchema"]
+      },
+      "scope_denylist": {
+        "namespaces": ["Talk", "User", "User talk", "Wikidata", "Wikidata talk", "Project", "Project talk", "MediaWiki", "MediaWiki talk", "Template", "Template talk", "Help", "Help talk", "Category", "Category talk", "Module", "Module talk"]
+      },
+      "privacy_policy": {
+        "profile": "wikidata_non_person_entities",
+        "exclude_humans": true,
+        "exclude_personal_properties": ["P18", "P19", "P20", "P21", "P22", "P25", "P26", "P27", "P40", "P69", "P106", "P569", "P570", "P735", "P734", "P742", "P856", "P1327", "P2002", "P2003", "P2007", "P2008", "P2013", "P2037", "P6634"],
+        "manual_review_required": true
+      },
+      "commercial_use_allowed": true,
+      "training_permission": true,
+      "checkpoint_distribution_allowed": true,
+      "attribution_required": false,
+      "rehosting_allowed": true,
+      "ingestion_gate": "blocked_until_exact_dump_version_hash_scope_and_privacy_checks_pass",
+      "training_gate": "blocked"
+    },
+    {
+      "id": "unicode_cldr_pt_br",
+      "name": "Unicode CLDR pt_BR data files only",
+      "status": "conditional_ingestion",
+      "license": "Unicode-3.0",
+      "license_evidence": "https://github.com/unicode-org/cldr/blob/release-49/LICENSE",
+      "source_uri": "https://github.com/unicode-org/cldr",
+      "snapshot_version": "release-49",
+      "snapshot_date": "2026-10-22",
+      "expected_sha256": null,
+      "scope_allowlist": {
+        "paths": ["common/main/pt_BR.xml"]
+      },
+      "scope_denylist": {
+        "paths": ["specs/**", "docs/**", "charts/**", "tools/**"]
+      },
+      "privacy_policy": {
+        "profile": "generic_text_scan",
+        "manual_review_required": true
+      },
+      "commercial_use_allowed": true,
+      "training_permission": true,
+      "checkpoint_distribution_allowed": true,
+      "attribution_required": true,
+      "required_notice": "Preserve the Unicode License v3 notice and copyright notice from the exact release.",
+      "rehosting_allowed": true,
+      "ingestion_gate": "blocked_until_exact_release_file_hash_and_license_notice_are_verified",
+      "training_gate": "blocked"
+    },
+    {
+      "id": "mozilla_common_voice_pt_br_text",
+      "name": "Mozilla Common Voice Brazilian Portuguese sentence text only",
+      "status": "conditional_ingestion",
+      "license": "CC0-1.0",
+      "license_evidence": "https://commonvoice.mozilla.org/mcx/terms",
+      "source_uri": "https://datacollective.mozillafoundation.org/",
+      "snapshot_version": null,
+      "snapshot_date": null,
+      "expected_sha256": null,
+      "scope_allowlist": {
+        "language": "pt-BR",
+        "fields": ["sentence"],
+        "media": "text_only"
+      },
+      "scope_denylist": {
+        "fields": ["client_id", "speaker_id", "user_id", "account_id", "email", "username", "age", "gender", "accent", "demographic", "audio", "path", "clip", "up_votes", "down_votes"]
+      },
+      "privacy_policy": {
+        "profile": "common_voice_text_only",
+        "strip_identity_metadata": true,
+        "never_attempt_speaker_identification": true,
+        "manual_review_required": true
+      },
+      "commercial_use_allowed": true,
+      "training_permission": true,
+      "checkpoint_distribution_allowed": true,
+      "attribution_required": false,
+      "rehosting_allowed": false,
+      "access_channel": "Mozilla Data Collective only",
+      "ingestion_gate": "blocked_until_mdc_snapshot_terms_language_and_hash_are_verified",
+      "training_gate": "blocked"
+    },
+    {
+      "id": "dataseek_dou_do1_do1e",
+      "name": "Dataseek DOU DO1/DO1E",
+      "status": "quarantine_license_scope",
+      "license": "CC0-1.0 claimed by dataset card; not independently established for exact upstream snapshot",
+      "license_evidence": "https://huggingface.co/datasets/dataseek/ptbr-dou ; https://www.gov.br/imprensanacional/pt-br/acesso-a-informacao/dados-abertos",
+      "source_uri": "https://inlabs.in.gov.br/",
+      "snapshot_version": null,
+      "snapshot_date": null,
+      "expected_sha256": null,
+      "privacy_policy": {
+        "profile": "generic_text_scan",
+        "manual_review_required": true
+      },
+      "commercial_use_allowed": false,
+      "training_permission": false,
+      "checkpoint_distribution_allowed": false,
+      "ingestion_gate": "blocked_pending_exact_license_or_item_level_public_domain_basis",
+      "training_gate": "blocked",
+      "decision_note": "Não considerar liberado enquanto a licença exata do snapshot e a cadeia de direitos dos itens não estiverem documentadas. A página oficial de dados abertos não substitui o instrumento de licença exato do pacote."
+    }
+  ],
+  "global_gates": {
+    "download_allowed": false,
+    "training_allowed": false,
+    "require_exact_snapshot_version": true,
+    "require_sha256": true,
+    "require_privacy_filter": true,
+    "require_manual_privacy_review": true,
+    "require_deduplication": true,
+    "require_split_family_audit": true,
+    "exclude_evaluation_200": true,
+    "exclude_frozen_31_cases": true,
+    "exclude_noncommercial_sources": true
+  }
+}
