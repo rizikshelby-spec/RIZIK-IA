@@ -700,5 +700,26 @@ class KaggleNotebookTests(unittest.TestCase):
         self.assertTrue(any("licença clara" in item for item in blockers))
 
 
+    def test_sft_solo_manifest_records_only_licensed_sources_and_exact_original_hash(self):
+        manifest_path = Path("data/sft/fontes.json")
+        original_path = Path("data/sft/dialogos-originais-ptbr.jsonl")
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        sources = {item["id"]: item for item in manifest["sources"]}
+        expected = {
+            "GIGAVERBO-V3-GENERAL-2026-12-25": "69151aa975ac50fb456e1c7cf60209b05fa6cdd32608b7422c992c6861823dcb",
+            "GIGAVERBO-V3-INSTRUCT-2026-12-25": "4e2dc2b189f7ecbbc1a4b792a5a904616a53c2b31d72b61939f3500049f243ce",
+            "BACH-ORIGINAL-PTBR-2026-12-25-001": "fc549856301fc1de6d72202108a6a8a286e62db2c5de30c81c729a8fd4458e24"
+        }
+        for source_id, digest in expected.items():
+            self.assertEqual(sources[source_id]["license"], "Apache-2.0")
+            self.assertEqual(sources[source_id]["sha256"], digest)
+            self.assertIn("Apache-2.0", sources[source_id]["obligation"])
+            self.assertTrue(sources[source_id]["training_permission"])
+            self.assertTrue(sources[source_id]["commercial_use_allowed"])
+        actual = hashlib.sha256(original_path.read_bytes()).hexdigest()
+        self.assertEqual(actual, expected["BACH-ORIGINAL-PTBR-2026-12-25-001"])
+        self.assertEqual(sources["BACH-CANDIDATO-CORRIGIDO-PENDENTE"]["status"], "pending_audit")
+
+
 if __name__ == "__main__":
     unittest.main()
