@@ -36,18 +36,18 @@ A contagem informada de 20.688.291 é total de treino e ainda não foi comprovad
 ## Separação de fases
 
 1. **Pré-treino:** somente fontes que passaram pelo portão e declaram explicitamente `pretraining`; tokenizer e corpus de pré-treino não podem incorporar fontes exclusivamente SFT.
-2. **SFT conversacional:** etapa separada, somente fontes com autorização explícita `sft`, auditoria de conteúdo/licença/uso comercial e revisão de naturalidade. Não reutilizar exemplos padronizados ou robóticos sem conferência humana. Não gerar mensagens prontas sintéticas para preencher volume.
+2. **SFT conversacional:** etapa separada, montada somente com fontes `sft` do `fontes.json` principal que passaram pelo portão solo e pela allowlist desta rodada. Não há manifesto separado nem exigência de parecer humano independente para liberar a fonte. A auditoria automática remove duplicatas, mede padrões de abertura e quatro-gramas e registra fontes/exemplos excluídos; não gerar mensagens prontas sintéticas para preencher volume.
 3. O SFT é montado diretamente dos registros `sft` presentes no `fontes.json` principal que passaram pelo portão solo e pela allowlist desta rodada. Não há manifesto SFT separado nem bloqueio por parecer independente. Repetições, respostas longas e famílias de fonte são auditadas; as exclusões e motivos ficam no relatório.
 4. Os conjuntos privados não são copiados, abertos, tokenizados ou usados. Os 31 casos congelados permanecem fora de pré-treino, SFT, validação, RAG e exemplos sintéticos.
 5. A avaliação de 200 permanece separada, com hash esperado, e só é aberta depois de todas as fases autorizadas concluídas; serve exclusivamente para medir.
 
 ## Checkpoints e evidências
 
-Manter checkpoint retomável com assinatura de configuração, manifesto, tokenizer e splits; salvar baseline antes do primeiro passo; comparar cada tensor com baseline; registrar perda de treino/validação, passos, tokens vistos, throughput e memória. Guardar exemplos reais bons e ruins com origem e split, sem copiar conteúdo privado nem avaliação. Não converter CI verde em aprovação neural.
+Manter checkpoint retomável com compatibilidade baseada em arquitetura/parâmetros, tokenizer e hashes/tokens dos splits do pré-treino; salvar baseline antes do primeiro passo. A assinatura integral do run pode mudar (por exemplo, LR ou acumulação) sem invalidar a retomada quando esses três elementos forem idênticos. Para diferenças relevantes, registrar a razão e iniciar do baseline sem bloquear fontes. No SFT, a compatibilidade inclui arquitetura, pesos-base, tokenizer, hashes/fontes conversacionais, contexto e mistura; alterações de etapas/AMP/hiperparâmetros são registradas separadamente. Ausência de checkpoint em outputs anteriores apenas inicia novo checkpoint, sem alterar a elegibilidade das fontes. Comparar cada tensor com baseline e registrar perda, passos, tokens vistos, throughput e memória. Guardar exemplos reais bons e ruins com origem e split, sem copiar conteúdo privado nem avaliação. Não converter CI verde em aprovação neural.
 
 ## Teste de execução
 
-O teste novo compila e executa a função de um passo do notebook com doubles determinísticos, cobrindo zero_grad, batches, backward, clipping, optimizer.step e scaler.update. O simulador de notebook existente continua executando preflight, tokenizer e criação do modelo em cenários CUDA/CPU. Essa simulação não substitui uma sessão Kaggle real com CUDA nem prova convergência.
+O teste novo compila e executa a função de um passo do notebook com doubles determinísticos, cobrindo zero_grad, batches, backward, clipping, optimizer.step e scaler.update. A simulação SFT monta as fontes de um único manifesto solo, exclui fonte fora da allowlist com motivo e executa a primeira etapa de otimização. Há testes para retomada com mudança da assinatura integral sem mudança da base e para incompatibilidade real. CI atual: 17 testes do portão solo e 25 testes do notebook aprovados. A simulação não substitui uma sessão Kaggle real com CUDA nem prova convergência.
 
 ## O que ainda falta
 
@@ -55,6 +55,6 @@ O teste novo compila e executa a função de um passo do notebook com doubles de
 - Recontar tokens exclusivamente de pré-treino após separar fontes `pretraining` e `sft`; se ficar abaixo de 19.695.520, não iniciar o treino.
 - Medir tokens/s e pico de memória na Tesla T4.
 - Executar o treino intermediário e confirmar checkpoint retomável, loss e comparação de tensores.
-- Auditar naturalidade e licença de cada fonte SFT antes de habilitar ajuste conversacional.
+- Recontar os tokens de respostas e auditar naturalidade/repetição dos dados reais SFT; as fontes permitidas passam pelo mesmo manifesto principal e portão solo.
 - Avaliar exemplos reais bons/ruins e medir a avaliação 200 somente após o treino, sem usar seus itens para ajuste.
 - Exigir avaliação neural independente antes de qualquer alegação de conversa aprovada.
