@@ -856,5 +856,36 @@ class KaggleNotebookTests(unittest.TestCase):
         self.assertIn("evaluation_200_opens_after_sft_complete", self.code)
         self.assertIn("frozen_cases_accessed", self.code)
 
+    def test_resolves_manifest_path_across_all_two_private_kaggle_inputs(self):
+        # Entrada A contém apenas fontes.json; entrada B contém o corpus grande.
+        source = next(source for _, source in self.cells if "def _resolve_kaggle_input_file" in source)
+        tree = ast.parse(source)
+        resolver = next(node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef) and node.name == "_resolve_kaggle_input_file")
+        isolated = ast.Module(body=[resolver], type_ignores=[])
+        ast.fix_missing_locations(isolated)
+        namespace = {"Path":Path}
+        exec(compile(isolated, "kaggle-path-resolver", "exec"), namespace)
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary) / "input"
+            part1 = root / "corpus-parte-1"
+            part2 = root / "corpus-parte-2"
+            part1.mkdir(parents=True)
+            (part1 / "fontes.json").write_text('{"sources":[]}', encoding="utf-8")
+            corpus = part2 / "corpus" / "wikipedia-pt-train.txt"
+            corpus.parent.mkdir(parents=True)
+            payload = ("Texto longo de corpus em português brasileiro.\\n" * 25000).encode("utf-8")
+            corpus.write_bytes(payload)
+            resolved, reason = namespace["_resolve_kaggle_input_file"](root, "corpus/wikipedia-pt-train.txt", dataset_name="corpus-parte-1")
+            self.assertIsNone(reason)
+            self.assertEqual(resolved, corpus.resolve())
+            self.assertEqual(hashlib.sha256(resolved.read_bytes()).hexdigest(), hashlib.sha256(payload).hexdigest())
+            self.assertGreater(resolved.stat().st_size, 500_000)
+            duplicate = part1 / "corpus" / "wikipedia-pt-train.txt"
+            duplicate.parent.mkdir(parents=True)
+            duplicate.write_bytes(payload)
+            ambiguous, reason = namespace["_resolve_kaggle_input_file"](root, "corpus/wikipedia-pt-train.txt")
+            self.assertIsNone(ambiguous)
+            self.assertIn("ambíguo", reason)
+
 if __name__ == "__main__":
     unittest.main()
