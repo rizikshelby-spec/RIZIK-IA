@@ -402,6 +402,23 @@ const SkillRouter = mReg.SkillRouter || { handle: () => null, instructions: () =
 const LLM = mLLM.LLM || { hasModel: () => false, command: () => null, label: () => "BACH AI 7.10 (Motor Próprio)", getConfig: () => ({ model: "BACH-AI-7.10", reasoningDepth: "normal" }) };
 const BACHCognition = mCogn.BACHCognition || { respond: async () => null, prepare: async () => false, isMediaQuestion: () => false };
 const BACH_EXPERIMENTAL_CHAT_KEY = "bach_experimental_chat_v1";
+const BACH_NATURAL_CHAT_KEY = "bach_natural_chat_v1";
+function naturalConversationEnabled() {
+  try { return localStorage.getItem(BACH_NATURAL_CHAT_KEY) !== "disabled"; }
+  catch { return true; }
+}
+function setNaturalConversationEnabled(enabled) {
+  try {
+    if (enabled) localStorage.removeItem(BACH_NATURAL_CHAT_KEY);
+    else localStorage.setItem(BACH_NATURAL_CHAT_KEY, "disabled");
+    return true;
+  } catch { return false; }
+}
+// Controle de QA local, sem transformar comandos em interface de conversa.
+window.BACHChatMode = {
+  naturalEnabled: naturalConversationEnabled,
+  setNaturalEnabled: setNaturalConversationEnabled
+};
 function experimentalChatEnabled() {
   try { return localStorage.getItem(BACH_EXPERIMENTAL_CHAT_KEY) === "enabled"; }
   catch { return false; }
@@ -2513,7 +2530,7 @@ async function rotear(texto, profundidadeRoteamento = 0) {
   // Saudações são conversa, não consultas ao RAG. Resolva antes dos
   // roteadores de pesquisa, memória e fallback para não tratar "Olá, BACH!"
   // como uma pergunta sem evidências.
-  if (!experimentalChatEnabled() && /^(?:oi+|ola|oie+|e ai|eae|opa|bom dia|boa tarde|boa noite)(?:\s+(?:bach|chat))?$/.test(tn)) {
+  if (!naturalConversationEnabled() && !experimentalChatEnabled() && /^(?:oi+|ola|oie+|e ai|eae|opa|bom dia|boa tarde|boa noite)(?:\s+(?:bach|chat))?$/.test(tn)) {
     const respostaSaudacao = Conversa.responder(texto, {session: RizikBrain.getSessionState?.()})
       || "Oi! Estou aqui 😊 Como posso te ajudar?";
     
@@ -2530,8 +2547,9 @@ async function rotear(texto, profundidadeRoteamento = 0) {
     dialogState: GerenciadorDialogo.getEstado?.()
   });
   planoCognitivoInicial.instructionPlan = planoInstrucao;
-  const experimentalConversationTurn = experimentalChatEnabled() &&
-    String(planoCognitivoInicial.execution?.route || planoCognitivoInicial.route || "") === "conversation";
+  const routeConversacao = String(planoCognitivoInicial.execution?.route || planoCognitivoInicial.route || "") === "conversation";
+  const naturalConversationTurn = naturalConversationEnabled() && routeConversacao;
+  const experimentalConversationTurn = experimentalChatEnabled() && routeConversacao;
   if (planoInstrucao.clarificationNeeded === true) {
     falar("Consigo continuar, mas preciso identificar a que “isso” se refere. Qual é a tarefa ou etapa que você quer que eu execute?", "bot", "🧭 esclarecimento de contexto");
     return;
@@ -2687,7 +2705,7 @@ async function rotear(texto, profundidadeRoteamento = 0) {
 
   GerenciadorDialogo.atualizarComEntradaUsuario?.(texto);
   const resCtx = ResolvedorContexto.resolver?.(texto, { alvo, history });
-  if (resCtx?.respostaDireta && !experimentalConversationTurn) {
+  if (resCtx?.respostaDireta && !naturalConversationTurn && !experimentalConversationTurn) {
     falar(resCtx.respostaDireta, "bot", resCtx.origem || "🧠 contexto");
     return;
   }
@@ -2903,7 +2921,7 @@ async function rotear(texto, profundidadeRoteamento = 0) {
     cognitivePlan: planoCognitivoInicial
   };
   const pedirPesquisaOnline = planoCognitivoInicial.shouldResearch === true;
-  const dept = experimentalConversationTurn || ehPedidoLink || modoAtual === "pesquisa" || pedirPesquisaOnline || planoCognitivoInicial.shouldResearch
+  const dept = naturalConversationTurn || experimentalConversationTurn || ehPedidoLink || modoAtual === "pesquisa" || pedirPesquisaOnline || planoCognitivoInicial.shouldResearch
     ? null : SkillRouter.handle(texto, contextoSkills);
   const temUrlNaMensagem = Saber.urlsEm(texto).length > 0;
   // Uma saída determinística verificada deve prevalecer sobre o Transformer experimental.
@@ -2968,11 +2986,13 @@ async function rotear(texto, profundidadeRoteamento = 0) {
 
   // Em conversa experimental, não esconda falhas do Transformer com respostas prontas.
   // Isso mantém a avaliação honesta e impede que o usuário confunda fallback heurístico com aprendizado neural.
-  if (experimentalConversationTurn && proprioTentado) {
+  if (naturalConversationTurn && proprioTentado) {
     falar(
-      "O Transformer experimental não conseguiu produzir uma resposta válida neste turno. Não vou substituir essa tentativa por uma resposta pronta dos módulos antigos. Isso não altera nem treina o modelo; a falha fica visível para avaliação.",
+      "Não consegui gerar uma resposta com o modelo conversacional próprio neste turno. Não vou substituir essa falha por uma frase pronta. Registre este turno como falha de geração na avaliação.",
       "bot",
-      "🧪 BACH • geração experimental não validada"
+      experimentalConversationTurn
+        ? "🧪 BACH • geração experimental não validada"
+        : "🧠 BACH • geração própria indisponível"
     );
     return;
   }
