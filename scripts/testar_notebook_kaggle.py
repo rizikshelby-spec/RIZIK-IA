@@ -550,12 +550,11 @@ class KaggleNotebookTests(unittest.TestCase):
         self.assertNotIn("torch.argmax(scores)", evaluation_cell)
         self.assertNotIn("prompt='Usuário:", evaluation_cell)
 
-    def test_sft_mixture_balances_source_sizes_without_changing_eligibility(self):
+    def test_sft_mixture_preserves_manifest_weights_and_repetition_gate(self):
         sft_source = "".join(self.nb["cells"][6]["source"])
-        self.assertIn("median_source_count", sft_source)
-        self.assertIn("balance_factor", sft_source)
-        self.assertIn("configured_weight", sft_source)
-        self.assertIn("source_train_counts", sft_source)
+        self.assertIn('source.get("mixture_weight", 1.0)', sft_source)
+        self.assertIn('"expected_sampling_share"', sft_source)
+        self.assertIn('"mixture_by_source":sft_data["mixture"]', sft_source)
         self.assertIn("blocked_sources=sft_gate_exclusions", sft_source)
         self.assertIn("max_opening_frequency=3", sft_source)
         self.assertIn("max_fourgram_frequency=8", sft_source)
