@@ -17,17 +17,17 @@ class IndependentReviewQueueTests(unittest.TestCase):
     def test_queue_has_44_documents_and_132_pending_slots(self):
         data = json.loads(QUEUE.read_text(encoding="utf-8"))
         self.assertEqual(data["status"], "pending_human_review_not_training_authorized")
-        self.assertEqual(data["document_count"], 44)
+        self.assertEqual(data["document_count"], 48)
         self.assertEqual(data["review_roles_per_document"], 3)
-        self.assertEqual(data["review_slot_count"], 132)
+        self.assertEqual(data["review_slot_count"], 144)
         self.assertEqual(data["completed_review_slots"], 0)
-        self.assertEqual(data["pending_review_slots"], 132)
-        self.assertEqual(sum(data["source_counts"].values()), 44)
+        self.assertEqual(data["pending_review_slots"], 144)
+        self.assertEqual(sum(data["source_counts"].values()), 48)
         self.assertEqual(data["source_counts"], {
             "current_pretraining_corpus": 23,
             "gutenberg_candidate_14": 14,
             "gutenberg_supplemental_5": 5,
-            "oasst_upstream_archives": 2,
+            "oasst_upstream_archives": 2,\n            "bbm_quarantine_candidates": 4,
         })
 
     def test_three_roles_and_exact_hash_binding_are_required(self):
@@ -38,8 +38,8 @@ class IndependentReviewQueueTests(unittest.TestCase):
         self.assertTrue(data["policy"]["independent_from_project_owner_required"])
         self.assertTrue(data["policy"]["reviewed_document_sha256_must_equal_expected_review_sha256"])
         handoff = data["review_queue_handoff"]
-        self.assertEqual(handoff["rows"], 132)
-        self.assertEqual(handoff["unique_documents"], 44)
+        self.assertEqual(handoff["rows"], 144)
+        self.assertEqual(handoff["unique_documents"], 48)
         self.assertRegex(handoff["sha256"], SHA256_RE.pattern)
 
     def test_handoff_csv_exact_hash_and_132_rows(self):
@@ -50,7 +50,7 @@ class IndependentReviewQueueTests(unittest.TestCase):
         self.assertEqual(actual, data["review_queue_handoff"]["sha256"])
         with HANDOFF.open("r", encoding="utf-8-sig", newline="") as handle:
             rows = list(csv.DictReader(handle))
-        self.assertEqual(len(rows), 132)
+        self.assertEqual(len(rows), 144)
         by_document = defaultdict(list)
         for row in rows:
             by_document[row["document_id"]].append(row)
@@ -59,7 +59,7 @@ class IndependentReviewQueueTests(unittest.TestCase):
             self.assertEqual(row["training_permission"], "false")
             self.assertEqual(row["commercial_use_allowed"], "false")
             self.assertEqual(row["checkpoint_distribution_permission"], "false")
-        self.assertEqual(len(by_document), 44)
+        self.assertEqual(len(by_document), 48)
         for document_id, slots in by_document.items():
             self.assertEqual(len(slots), 3, document_id)
             self.assertEqual({row["review_role"] for row in slots}, ROLE_IDS, document_id)
