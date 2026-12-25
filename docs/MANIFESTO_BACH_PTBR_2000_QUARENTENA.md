@@ -12,3 +12,17 @@
 - Revisão: exige inspeção humana de naturalidade, precisão, segurança, diversidade e ausência de contaminação antes de qualquer uso.
 
 - Limitação conhecida da primeira versão: embora perguntas e respostas sejam textualmente únicas e distribuídas em 20 categorias, a geração ainda reutiliza estruturas retóricas e aberturas. A unicidade automática não comprova naturalidade. Exige revisão humana e nova rodada de edição de estilo antes de ser considerado corpus de alta qualidade.
+
+## Auditoria automatizada de diversidade (25/12/2026)
+
+A análise adicional da versão atual encontrou:
+
+- Perguntas normalizadas únicas: **2000/2000**.
+- Respostas normalizadas únicas: **2000/2000** — unicidade literal, não diversidade semântica.
+- As **8 aberturas mais frequentes aparecem 200 vezes cada** (1.600 registros no total), evidenciando reutilização de moldes.
+- Frases recorrentes aparecem em grupos de **200 ocorrências**; exemplos incluem “não precisa ficar perfeito na primeira tentativa.” e construções finais que apenas repetem “Para a situação de [tema]...”.
+- O comprimento das respostas varia pouco: **238 a 337 caracteres**, média aproximada de **290**.
+- O scanner de padrões gramaticais sinalizou **20 registros** com construções como “Uma forma simples é defina...”. Esse número é apenas um detector parcial, não uma contagem completa de erros linguísticos.
+- Exemplos representativos por categoria continuam registrados no arquivo JSONL; a revisão semântica precisa verificar se cada resposta realmente trata do assunto perguntado. A amostra observada mostrou respostas genéricas ou deslocadas em categorias como receitas, ciência, saúde e tecnologia.
+
+**Decisão:** reprovado no gate de diversidade/naturalidade. Permanece em QUARENTENA. Os testes estruturais não podem ser interpretados como aprovação conversacional. A nova auditoria imprime frequências de aberturas/frases e flags gramaticais; ainda exige reescrita substancial e revisão humana. Nenhum treinamento autorizado.
