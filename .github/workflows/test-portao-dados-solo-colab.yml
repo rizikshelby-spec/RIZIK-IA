@@ -5,6 +5,7 @@ on:
     branches:
       - "bach-colab-gpu-30m"
       - "bach-escala-intermediaria-1m"
+      - "bach-escala-t4-6m-20261225"
   pull_request:
     paths:
       - "scripts/portao_dados_solo_colab.py"
@@ -12,6 +13,8 @@ on:
       - "scripts/testar_notebook_kaggle.py"
       - "notebooks/BACH_GPU_23M_Treinamento_Proprio.ipynb"
       - "docs/COLAB_GPU_23M_BACH_2026-12-25.md"
+      - "docs/PLANO_ESCALA_BACH_T4_6M_2026-12-25.md"
+      - "scripts/testar_escala_bach_t4.py"
       - ".github/workflows/test-portao-dados-solo-colab.yml"
 
 permissions:
@@ -31,3 +34,5 @@ jobs:
         run: python -m unittest scripts.testar_portao_dados_solo_colab -v
       - name: Validar notebook Kaggle
         run: python -m unittest scripts.testar_notebook_kaggle -v
+      - name: Validar escala T4 e orçamento de tokens
+        run: python -m unittest scripts.testar_escala_bach_t4 -v
