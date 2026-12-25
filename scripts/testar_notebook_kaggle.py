@@ -50,6 +50,9 @@ class _FakeModule:
         self.device = device
         return self
 
+    def parameters(self):
+        return []
+
 
 class _FakeLinear(_FakeModule):
     pass
