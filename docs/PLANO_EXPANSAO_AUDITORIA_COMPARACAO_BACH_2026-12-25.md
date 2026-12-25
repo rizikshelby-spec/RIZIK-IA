@@ -10,15 +10,11 @@ O PR #351 continua independente. Os 31 casos congelados ficam permanentemente fo
 
 ### Regra de entrada
 
-Uma fonte só pode sair de candidata/quarentena após evidência item a item de:
-- licença e titular identificados, com permissão explícita para reutilização comercial e adaptação;
-- autorização de treinamento de modelos e, quando pretendido, distribuição de checkpoints;
-- URL canônica, versão/snapshot, autoria, data, obrigações de atribuição/compartilhamento e hash SHA-256 do arquivo exato;
-- privacidade/PII, conteúdo de terceiros e qualidade revisados;
-- splits oficiais ou famílias de origem/autoria/tarefa/estrutura que não atravessem treino, validação e teste;
-- registro real das revisões exigidas, com identidade/evidência mantida no canal privado apropriado. Nenhuma revisão será presumida ou preenchida automaticamente.
+**Regra do caminho solo:** revisão independente não é bloqueio automático para uma fonte cuja licença comercial e permissão de adaptação/treino estejam claras, verificáveis e vinculadas ao item exato. Para conteúdo original do proprietário, a confirmação expressa do proprietário e o manifesto com hash formam a decisão de licença do caminho solo. Isso não deve ser descrito como parecer jurídico nem como revisão independente.
 
-Não baixar um item para treino antes da aprovação documental. Para qualquer download autorizado, baixar para quarentena, calcular SHA-256 dos bytes recebidos, comparar com o hash esperado quando publicado, registrar URL/versão/data/tamanho/hash e interromper se houver divergência. Licença do agregador não substitui a licença da obra ou registro subjacente.
+Antes de qualquer uso operacional, ainda é obrigatório registrar licença/titular, atribuição e avisos, origem/autoria, versão, hash SHA-256 do arquivo exato, ausência de material de terceiros não autorizado, privacidade/PII, integridade e segregação dos splits. Revisões independentes permanecem registradas como pendentes quando não realizadas; não podem ser inventadas nem usadas para reescrever o histórico.
+
+Para downloads futuros, baixar para quarentena, calcular SHA-256 dos bytes recebidos, comparar com o hash esperado quando publicado, registrar URL/versão/data/tamanho/hash e interromper se houver divergência. Licença do agregador não substitui a licença da obra ou registro subjacente.
 
 ### Fila prioritária de candidatos
 
@@ -71,7 +67,7 @@ O piso de 20 tokens/parâmetro continua sendo aplicado ao modelo que for treinad
 
 ### Auditoria medida do pacote de 500 pares do PR #345
 
-O pacote foi inspecionado apenas para qualidade estrutural/repetição. O manifesto declara conteúdo gerado por IA, origem única, SHA-256 `fc549856301fc1de6d72202108a6a8a286e62db2c5de30c81c729a8fd4458e24`, Apache-2.0 confirmada pelo proprietário, mas mantém `training_permission=false`, `commercial_use_allowed=false`, `checkpoint_distribution_allowed=false` e revisões independentes nulas. Portanto, esta auditoria não libera o conjunto para treino, SFT, RAG ou embeddings; tampouco o classifica como conversa humana.
+O pacote é conteúdo original gerado por IA a pedido do proprietário, não conversa humana. A licença Apache-2.0 foi expressamente confirmada pelo proprietário no PR #345 e vinculada no manifesto ao SHA-256 `fc549856301fc1de6d72202108a6a8a286e62db2c5de30c81c729a8fd4458e24`. No caminho solo, a ausência de pareceres independentes não invalida essa licença confirmada. O inventário histórico de revisão continua inalterado: 44 documentos, 132 slots de parecer e 0 pareceres independentes registrados. Essa contagem não deve ser atribuída como revisão dos 500 diálogos. O lote permanece em quarentena nesta etapa por conferência de qualidade conversacional e repetição, não por falta de licença nem por ausência de parecer independente.
 
 Métricas calculadas sobre os 500 registros exatos:
 - 500 pares; 500 perguntas únicas; 500 respostas únicas; zero grupos de respostas exatamente duplicadas.
@@ -96,7 +92,7 @@ Medir por fonte, categoria, autor/coorte e split:
 - alternância de ritmo, perguntas de esclarecimento, respostas diretas e continuidade multi-turn;
 - fidelidade, correção/grounding, naturalidade PT-BR, coerência, utilidade, segurança e privacidade, avaliadas por humanos em rubrica documentada.
 
-Não impor uma meta artificial de variação que produza frases estranhas. Não reescrever em massa para esconder repetição. Rejeitar padrões mecânicos, investigar a origem e coletar exemplos genuínos com autoria/consentimento. O lote de 2.000 pares reprovado não é fonte, benchmark nem material de correção.
+Não impor uma meta artificial de variação que produza frases estranhas. A normalização candidata desta branch remove apenas aberturas/fechamentos genéricos identificados, preservando o conteúdo substantivo, a pergunta, os IDs, as categorias e a proveniência; não inventa novos fatos nem acrescenta texto de preenchimento. A saída tem novo SHA-256 e permanece separada do original em quarentena. A auditoria antes/depois deve ser executada em CI, com o candidato e os relatórios publicados como artefato temporário para conferência. Não é aprovação semântica. O lote de 2.000 pares reprovado não é fonte, benchmark nem material de correção.
 
 ## 3. Comparação do modelo pequeno do Kaggle com a rodada anterior
 
@@ -128,14 +124,16 @@ Não considerar queda de loss, EOS ou variedade superficial como prova de qualid
 ## 4. Ferramentas e testes desta branch
 
 - `scripts/auditar_qualidade_dialogos_ptbr.py`: mede repetições, comprimentos, categorias e hashes sem alegar qualidade semântica ou liberar treino.
+- `scripts/normalizar_dialogos_ptbr_quarentena.py`: remove apenas frases genéricas de abertura/fechamento repetidas, preserva os campos e conteúdo substantivo, gera um candidato separado e registra os hashes original/derivado; não autoriza treino.
+- O workflow busca o JSONL e o manifesto da branch do PR #345, mede antes/depois, valida a cadeia de hashes e publica original, candidato e relatórios em artefato temporário de 14 dias para conferência.
 - `scripts/comparar_modelo_pequeno_rodada_anterior.py`: compara dois arquivos de gerações já produzidas, exige os mesmos 200 IDs e hashes de prompt e aceita rótulos humanos explícitos para extrair exemplos bons/ruins. Não executa treinamento nem abre os 31 casos congelados.
 - Testes usam apenas fixtures artificiais locais e não contêm os prompts da avaliação 200.
 
 ## Estado desta entrega
 
-- Planejamento e scripts apenas; nenhuma fonte candidata baixada.
+- Planejamento e scripts; nenhuma fonte externa candidata baixada. O JSONL dos 500 diálogos já licenciado é lido diretamente da branch de origem apenas para auditoria de qualidade, sem incorporar o arquivo original ou o candidato ao corpus de treino.
 - Nenhuma permissão de treino/comercial/checkpoint alterada.
-- Nenhuma revisão independente declarada ou preenchida.
+- Nenhuma revisão independente declarada ou preenchida. O inventário histórico permanece em 44 documentos, 132 slots e 0 pareceres independentes; a licença Apache-2.0 dos 500 diálogos é decisão expressa do proprietário no caminho solo, não parecer independente.
 - Nenhum modelo/checkpoint/tokenizer alterado.
 - Nenhum treino iniciado ou interrompido.
 - Nenhum dado da avaliação 200 ou dos 31 casos congelados incorporado.
