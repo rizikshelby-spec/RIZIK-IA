@@ -384,7 +384,7 @@ const [
   loadMod("solucionador_tarefas.js", "./solucionador_tarefas.js?v=1", false),
   // Capacidades próprias da BACH (ampliadas/avançadas/próprias/profundas via ponte).
   // Opcional: se falhar, o site segue normal sem derrubar nenhum outro módulo.
-  loadMod("bach_capacidades.js", "./bach_capacidades.js?v=1", true),
+  loadMod("bach_capacidades.js", "./bach_capacidades.js?v=2", true),
 ]);
 
 const RizikBrain = mBrain.RizikBrain || { think: () => ({ handled: false }), learn: () => {}, remember: () => {}, recall: () => null, logTopic: () => {}, getRecentTopics: () => [], getProfile: () => ({}), getStats: () => ({ examples: 0, synonyms: 0, facts: 0, notes: 0 }), searchMemory: () => [], updateTone: () => ({ mood: "neutro", score: 0 }), getMood: () => ({ mood: "neutro", score: 0, humorAllowed: false }), getSessionState: () => ({}), updateSessionState: () => ({}), resetSessionState: () => {} };
