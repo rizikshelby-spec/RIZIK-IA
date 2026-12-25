@@ -1,6 +1,9 @@
 name: Testar portão solo de dados da BACH
 
 on:
+  push:
+    branches:
+      - "bach-colab-gpu-30m"
   pull_request:
     paths:
       - "scripts/portao_dados_solo_colab.py"
