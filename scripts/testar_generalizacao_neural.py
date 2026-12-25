@@ -149,7 +149,7 @@ class NeuralGeneralizationScoringTests(unittest.TestCase):
                     f"{filename}:{job} deve ter exatamente uma condição if.",
                 )
                 self.assertTrue(
-                    job_conditions[0].strip().startswith("if: false"),
+                    job_conditions[0].strip().startswith("if: ${{ false }}"),
                     f"{filename}:{job} precisa permanecer bloqueado até aprovação.",
                 )
 
