@@ -1,0 +1,16 @@
+name: Validar avaliação e diálogos multi-turno BACH
+on:
+  push:
+    branches: [bach-avaliacao-200-multiturno-300-2026-12-25]
+    paths: ["avaliacao/bach_ptbr_200/**", "corpus_conversas/bach_multiturno_ptbr_300/**", "scripts/testar_avaliacao_multiturno_bach.py", ".github/workflows/validar-avaliacao-multiturno-bach.yml"]
+  pull_request:
+    paths: ["avaliacao/bach_ptbr_200/**", "corpus_conversas/bach_multiturno_ptbr_300/**", "scripts/testar_avaliacao_multiturno_bach.py", ".github/workflows/validar-avaliacao-multiturno-bach.yml"]
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - name: Testes de estrutura, isolamento e hash
+        run: python -m unittest scripts/testar_avaliacao_multiturno_bach.py -v
