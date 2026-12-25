@@ -1,5 +1,8 @@
 name: Validar corpus BACH PT-BR 2000 em quarentena
 on:
+  push:
+    branches:
+      - bach-dialogos-2000-ptbr-quarentena-2026-12-25
   pull_request:
     paths:
       - 'data/quarentena/bach_ptbr_2000.jsonl'
