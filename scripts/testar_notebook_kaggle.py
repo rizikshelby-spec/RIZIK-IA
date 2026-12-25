@@ -360,7 +360,7 @@ class KaggleNotebookTests(unittest.TestCase):
             corpus = dataset / "corpus"
             corpus.mkdir(parents=True)
             data_root = root / "working" / "BACH_CORPUS"
-            output_root = root / "working" / "BACH_GPU_23M"
+            output_root = root / "working" / "BACH_GPU_INTERMEDIARIA"
             cache_root = root / "temp" / "bach_gpu_cache"
 
             sources = []
@@ -475,7 +475,7 @@ class KaggleNotebookTests(unittest.TestCase):
     def test_executes_kaggle_preflight_tokenizer_and_model_on_cpu(self):
         namespace = self._simulate_kaggle_to_model(cuda_available=False)
         self.assertEqual(namespace["model"].device.type, "cpu")
-        self.assertEqual(namespace["MODEL_PROFILE"], "small_446k")
+        self.assertEqual(namespace["MODEL_PROFILE"], "intermediate_1m")
 
     def test_cpu_dry_run_stops_after_solo_gate_without_model(self):
         namespace = self._simulate_kaggle_to_model(cuda_available=False, dry_run=True)
