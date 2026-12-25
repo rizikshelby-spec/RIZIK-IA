@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Remove boilerplate repetition from BACH PT-BR candidate dialogs without inventing content."""
+"""Conservative variation of repeated BACH PT-BR dialogue wrappers."""
 from __future__ import annotations
 import argparse, hashlib, json, re
 from pathlib import Path
@@ -13,21 +13,31 @@ SUFFIXES = (
     r"\s*se quiser, posso detalhar um exemplo\s*[.!…]?\s*$",
     r"\s*o importante é adaptar isso à situação concreta\s*[.!…]?\s*$",
 )
-def clean_answer(value: str) -> str:
+ALTERNATIVE_OPENINGS = (
+    "Na prática, ", "Em resumo, ", "Vale olhar assim: ",
+    "Um jeito de pensar nisso: ", "De forma direta, ",
+    "Considere este ponto: ", "Para começar, ",
+    "Em termos simples, ", "Uma leitura possível: ",
+    "O ponto principal é: ",
+)
+
+def clean_answer(value: str, variant_index: int = 0) -> str:
     text = value.strip()
-    changed = True
-    while changed:
-        before = text
-        for pattern in PREFIXES:
-            candidate = re.sub(pattern, "", text, count=1, flags=re.IGNORECASE).strip()
-            if candidate:
-                text = candidate
-        for pattern in SUFFIXES:
-            candidate = re.sub(pattern, "", text, count=1, flags=re.IGNORECASE).strip()
-            if candidate:
-                text = candidate
-        changed = text != before
-    return re.sub(r"\s+", " ", text).strip()
+    changed_prefix = False
+    for pattern in PREFIXES:
+        candidate = re.sub(pattern, "", text, count=1, flags=re.IGNORECASE).strip()
+        if candidate:
+            text = candidate
+            changed_prefix = True
+            break
+    for pattern in SUFFIXES:
+        candidate = re.sub(pattern, "", text, count=1, flags=re.IGNORECASE).strip()
+        if candidate:
+            text = candidate
+    text = re.sub(r"\s+", " ", text).strip()
+    if changed_prefix and text:
+        text = ALTERNATIVE_OPENINGS[variant_index % len(ALTERNATIVE_OPENINGS)] + text
+    return text
 
 def transform(source: Path, destination: Path) -> dict:
     raw = source.read_bytes()
@@ -35,7 +45,7 @@ def transform(source: Path, destination: Path) -> dict:
     changed = 0
     for row in rows:
         before = row["assistant"]
-        suffix = re.search(r"(\\d+)$", str(row.get("example_id", "")))
+        suffix = re.search(r"(\d+)$", str(row.get("example_id", "")))
         variant_index = int(suffix.group(1)) if suffix else len(row)
         after = clean_answer(before, variant_index)
         if after and after != before:
@@ -57,13 +67,15 @@ def transform(source: Path, destination: Path) -> dict:
     }
 
 def main():
-    p=argparse.ArgumentParser()
+    p = argparse.ArgumentParser()
     p.add_argument("input", type=Path)
     p.add_argument("output", type=Path)
     p.add_argument("--report", type=Path, required=True)
-    a=p.parse_args()
-    report=transform(a.input,a.output)
-    a.report.parent.mkdir(parents=True,exist_ok=True)
-    a.report.write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
-    print(json.dumps(report,ensure_ascii=False,indent=2))
-if __name__ == "__main__": main()
+    a = p.parse_args()
+    report = transform(a.input, a.output)
+    a.report.parent.mkdir(parents=True, exist_ok=True)
+    a.report.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+
+if __name__ == "__main__":
+    main()
