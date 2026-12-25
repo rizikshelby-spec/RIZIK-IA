@@ -117,35 +117,75 @@
     ]
   },
   "source_file_inspection_2026_12_24": {
-    "status": "TEXT_ENDPOINTS_IDENTIFIED_CONTENT_PARTIALLY_INSPECTED_DOWNLOAD_AND_SHA256_PENDING",
-    "note": "Os links abaixo foram obtidos nas páginas oficiais do Project Gutenberg. A tentativa de baixar os bytes originais no ambiente de auditoria falhou por erro de resolução DNS; nenhum SHA-256 foi calculado. A leitura via navegador é evidência de inspeção parcial, não substitui a revisão do arquivo integral.",
-    "files": [
+    "status": "BROWSER_TEXT_INSPECTED_HASH_NOT_COMPUTED",
+    "inspected_at": "2026-12-24",
+    "method": "Leitura dos endpoints plain-text oficiais do Project Gutenberg via navegador; não equivale a download binário local nem permite declarar SHA-256.",
+    "records": [
       {
         "candidate_id": "gutenberg-69187",
         "url": "https://www.gutenberg.org/cache/epub/69187/pg69187.txt",
-        "observed": "O texto declara a edição como quarta edição; créditos citam imagens Gallica. Separar texto e imagens e verificar a transcrição integral."
+        "evidence": [
+          "Cabeçalho informa O Cortiço, Aluísio Azevedo, eBook 69187, português, publicação original Brazil: H. Garnier, 1897.",
+          "O corpo inicia após marcador START; folha de rosto identifica QUARTA EDIÇÃO e H. Garnier, livreiro-editor.",
+          "Crédito de imagens Gallica aparece no cabeçalho."
+        ],
+        "risk": "A quarta edição e o arquivo digital específico precisam de revisão de edição/transcrição; imagens Gallica devem ser excluídas.",
+        "browser_lines": "0-27, 38-53"
       },
       {
         "candidate_id": "gutenberg-68541",
         "url": "https://www.gutenberg.org/cache/epub/68541/pg68541.txt",
-        "observed": "O texto indica edição definitiva baseada nos originais e desenhos deixados pelo autor; contém declaração de propriedade literária e artística dos editores e marcadores de figuras. Direitos editoriais e ilustrações exigem análise específica."
+        "evidence": [
+          "Cabeçalho informa O Atheneu, Raul Pompéia, eBook 68541, publicação original Brazil: Livraria Francisco Alves, 1888.",
+          "Folha de rosto identifica 2ª edição definitiva conforme originais e desenhos deixados pelo autor.",
+          "Texto declara literalmente: Propriedade litteraria e artistica dos editores.",
+          "O corpo contém marcadores [Figura 01] e créditos de imagens Biblioteca Brasiliana USP Digital."
+        ],
+        "risk": "Bloquear este candidato até resolver especificamente a declaração de propriedade dos editores e direitos da edição definitiva; excluir desenhos/imagens enquanto não houver autorização.",
+        "browser_lines": "0-26, 43-78, 100-108"
       },
       {
-        "candidate_id": "gutenberg-67724-67725",
+        "candidate_id": "gutenberg-67724",
         "url": "https://www.gutenberg.org/cache/epub/67724/pg67724.txt",
-        "observed": "O volume 1 declara 'Ficão reservados os direitos de propriedade' e credita imagens Hathi Trust. Exigir análise da edição e exclusão de imagens."
+        "evidence": [
+          "Cabeçalho informa O Guarany, volume 1 de 2, José Martiniano de Alencar, publicação original Brazil: B. L. Garnier, 1883.",
+          "Folha de rosto identifica quinta edição e tomo primeiro.",
+          "Texto declara literalmente: Ficão reservados os direitos de propriedade.",
+          "Crédito de imagens Hathi Trust Digital Library."
+        ],
+        "risk": "Bloquear a edição digital até esclarecer a reserva de direitos da edição de 1883 e a cadeia de direitos; excluir imagens.",
+        "browser_lines": "0-26, 28-52"
       },
       {
-        "candidate_id": "gutenberg-67724-67725",
-        "url": "http://www.gutenberg.org/cache/epub/67725/pg67725.txt",
-        "observed": "Endpoint do volume 2 identificado pelo link de texto da página oficial; conteúdo integral ainda não inspecionado e hash pendente."
+        "candidate_id": "gutenberg-67725",
+        "url": "https://www.gutenberg.org/cache/epub/67725/pg67725.txt",
+        "evidence": [
+          "Cabeçalho confirma volume 2 de 2, mesma autoria e publicação original Brazil: B. L. Garnier, 1883.",
+          "Folha de rosto identifica quinta edição e tomo segundo.",
+          "Texto declara literalmente: Ficão reservados os direitos de propriedade.",
+          "Crédito de imagens Hathi Trust Digital Library."
+        ],
+        "risk": "Mesma reserva de direitos editorial do volume 1; manter volumes 1 e 2 como uma unidade e não atribuir splits distintos.",
+        "browser_lines": "0-26, 43-63"
       }
     ],
+    "hash_status": {
+      "source_raw_sha256": null,
+      "normalized_body_sha256": null,
+      "clean_text_sha256": null,
+      "reason": "O ambiente de auditoria não conseguiu obter os bytes integrais para cálculo local; a leitura web parcial não é uma fonte aceitável para hash criptográfico.",
+      "next_action": "Obter os arquivos originais em runner com acesso de rede e calcular hashes dos bytes brutos e do texto limpo; revisar os textos integrais vinculando as três revisões independentes ao clean_text_sha256."
+    },
     "rights_decision": "ALL_CANDIDATES_REMAIN_QUARANTINED",
-    "sha256": null,
-    "reviewer_status": "0_OF_3_INDEPENDENT_REVIEWS",
     "training_permission": false,
     "commercial_use_permission": false,
-    "checkpoint_distribution_permission": false
+    "checkpoint_distribution_permission": false,
+    "independent_reviews": "0_OF_3",
+    "corpus_imported": false,
+    "splits_assigned": false,
+    "tokenizer_training_started": false,
+    "pretraining_started": false,
+    "sft_started": false,
+    "checkpoint_modified": false
   }
 }
