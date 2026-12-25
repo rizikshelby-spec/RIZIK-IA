@@ -290,6 +290,8 @@ class KaggleNotebookTests(unittest.TestCase):
         self.assertIn("Fontes SFT não podem completar esse orçamento", self.code)
 
     def test_intermediate_profile_fits_real_token_budget(self):
+        baseline_parameters = 2048*96 + 256*96 + 3*(12*96*96 + 13*96) + 2*96
+        self.assertEqual(baseline_parameters, 556_896)
         parameters = 2048*136 + 256*136 + 3*(12*136*136 + 13*136) + 2*136
         self.assertEqual(parameters, 984_776)
         self.assertLessEqual(parameters * 20, 20_688_291)
