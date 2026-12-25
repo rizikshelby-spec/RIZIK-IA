@@ -1,10 +1,11 @@
+# Estado atual verificado da BACH AI
+
 ## Correção da origem do candidato neural — 25/12/2026
 
-A avaliação do run \`51692833596\` (commit \`8010ff14d9094b33a6ad4620e6100222f6e7bc44\`) executou o caminho de fallback histórico porque nenhum \`TRAINING_RUN_ID\` próprio foi selecionado. O workflow baixou o artefato OASST legado \`bachgpt-v2-oasst-candidate\` (run \`50815117936\`). O relatório resultante registrou \`candidate_training_run_id=""\`, ausência de \`integrity.json\`, zero passos do otimizador e 0/23 tarefas neurais aprovadas. **Esse resultado é uma avaliação do checkpoint legado OASST, não prova de aprendizagem de um candidato SFT próprio da BACH.** O artefato histórico e seu relatório permanecem preservados; nenhum peso foi alterado nesta correção.
+A avaliação do run `51692833596` (commit `8010ff14d9094b33a6ad4620e6100222f6e7bc44`) executou o caminho de fallback histórico porque nenhum `TRAINING_RUN_ID` próprio foi selecionado. O workflow baixou o artefato OASST legado `bachgpt-v2-oasst-candidate` (run `50815117936`). O relatório resultante registrou `candidate_training_run_id=""`, ausência de `integrity.json`, zero passos do otimizador e 0/23 tarefas neurais aprovadas. **Esse resultado é uma avaliação do checkpoint legado OASST, não prova de aprendizagem de um candidato SFT próprio da BACH.** O artefato histórico e seu relatório permanecem preservados; nenhum peso foi alterado nesta correção.
 
-A seleção automática do OASST foi removida de \`.github/workflows/validar-bach.yml\`. A validação só baixa candidato quando recebe um \`training_run_id\` concluído, originado do workflow \`Treinar conversação própria da BACH\`, com pacote que contém o mesmo ID e \`integrity.json\` validado. Sem esse candidato, o runtime determinístico continua sendo testado, mas nenhuma rede/checkpoint é carregado; o relatório marca \`blocked_no_authorized_candidate\`, com tarefas neurais não executadas. OASST permanece em quarentena.
+A seleção automática do OASST foi removida de `.github/workflows/validar-bach.yml`. A validação só baixa candidato quando recebe um `training_run_id` concluído, originado do workflow `Treinar conversação própria da BACH`, com pacote que contém o mesmo ID e `integrity.json` validado. Sem esse candidato, o runtime determinístico continua sendo testado, mas nenhuma rede/checkpoint é carregado; o relatório marca `blocked_no_authorized_candidate`, com tarefas neurais não executadas. OASST permanece em quarentena.
 
-# Estado atual verificado da BACH AI
 
 **Atualização de estado: 24/12/2026.** Este documento contém registros históricos de 21/12; qualquer afirmação histórica de autorização, aprovação ou execução abaixo foi supersedida pelos diagnósticos e manifestos atuais descritos nesta atualização. O histórico técnico detalhado está em `docs/BACH_SFT_ROOT_CAUSE_AND_REPAIRED_PIPELINE_2026-12-21.md`.
 
