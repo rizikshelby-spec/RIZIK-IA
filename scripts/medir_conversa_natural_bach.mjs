@@ -46,7 +46,6 @@ async function measureVariant(browser, variant, siteUrl) {
         try { localStorage.removeItem("bach_experimental_chat_v1"); } catch {}
       });
       const page = await context.newPage();
-      page.on("pageerror", error => { if (!error.message.includes("ResizeObserver")) error = error.message; });
       const navigation = await page.goto(siteUrl + "?bach-eval=" + encodeURIComponent(item.id), {
         waitUntil: "domcontentloaded",
         timeout: 60000
