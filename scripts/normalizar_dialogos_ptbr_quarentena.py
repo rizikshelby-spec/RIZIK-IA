@@ -24,12 +24,10 @@ ALTERNATIVE_OPENINGS = (
 def clean_answer(value: str, variant_index: int = 0) -> str:
     text = value.strip()
     changed_prefix = False
-    for pattern in PREFIXES:
-        candidate = re.sub(pattern, "", text, count=1, flags=re.IGNORECASE).strip()
-        if candidate:
-            text = candidate
-            changed_prefix = True
-            break
+    candidate = re.sub(r"^(?:claro|vamos por partes|uma forma simples de entender(?: é esta)?)\\b[!,.…:]?\\s*", "", text, count=1, flags=re.IGNORECASE).strip()
+    if candidate:
+        text = candidate
+        changed_prefix = True
     for pattern in SUFFIXES:
         candidate = re.sub(pattern, "", text, count=1, flags=re.IGNORECASE).strip()
         if candidate:
