@@ -26,7 +26,7 @@ O primeiro snapshot de Ubirajara continha um bloco de créditos de transcrição
 
 Contagem local dos 39 arquivos candidatos:
 - 39 documentos.
-- 10.?? milhões de caracteres e bytes medidos nos arquivos exatos do pacote.
+- 10.099.635 caracteres e 10.349.678 bytes nos arquivos exatos do pacote.
 - 4.003.766 tokens BPE com o tokenizer preservado atual (Byte-BPE v2, vocabulário 2.048, EOS 2.047).
 - Hash do tokenizer utilizado na contagem: 1919d9238bbe6db776e9e37ae11328c51e84c5a6.
 
