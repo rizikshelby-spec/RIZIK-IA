@@ -103,7 +103,7 @@ class NeuralUpdateEvidenceTests(unittest.TestCase):
             _, _, manifest_path, integrity_path = self._candidate(root)
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
             manifest["neural_update"]["base_state_dict_sha256"] = "0" * 64
-            manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+            manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + chr(10), encoding="utf-8")
             integrity = json.loads(integrity_path.read_text(encoding="utf-8"))
             integrity["manifest_sha256"] = sha(manifest_path)
             integrity["neural_update"] = manifest["neural_update"]
