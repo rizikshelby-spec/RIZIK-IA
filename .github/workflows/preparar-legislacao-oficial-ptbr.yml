@@ -37,6 +37,82 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  capture-official-source-hashes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Capture exact hashes of official Planalto source bytes
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import hashlib, json
+          from datetime import datetime, timezone
+          from pathlib import Path
+          from scripts.importar_legislacao_oficial_ptbr import fetch_official_act, validate_manifest
+
+          manifest_path = Path("data/legislacao_oficial_ptbr/manifest.json")
+          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+          acts = validate_manifest(manifest)
+          records = []
+          for act in acts:
+              payload, final_url = fetch_official_act(act)
+              records.append({
+                  "id": act["id"],
+                  "title": act["title"],
+                  "requested_url": act["url"],
+                  "final_url": final_url,
+                  "http_source_bytes": len(payload),
+                  "http_source_sha256": hashlib.sha256(payload).hexdigest(),
+                  "captured_at_utc": datetime.now(timezone.utc).isoformat(),
+                  "source_authority": manifest["source_authority"],
+                  "capture_method": "urllib.request.urlopen response body; exact bytes before decoding",
+              })
+          assert len(records) == len(acts) == 11
+          assert len({r["id"] for r in records}) == 11
+          assert all(r["http_source_bytes"] >= 2000 for r in records)
+          output = {
+              "schema_version": 1,
+              "status": "captured_exact_official_source_bytes",
+              "source_manifest": "data/legislacao_oficial_ptbr/manifest.json",
+              "source_manifest_sha256": hashlib.sha256(manifest_path.read_bytes()).hexdigest(),
+              "source_authority": manifest["source_authority"],
+              "excluded_acts": manifest["excluded_acts"],
+              "records": records,
+              "training_started": False,
+              "active_corpus_modified": False,
+              "checkpoint_modified": False,
+              "human_reviews_completed": 0,
+          }
+          Path("official-act-source-hashes.json").write_text(
+              json.dumps(output, ensure_ascii=False, indent=2) + "\n",
+              encoding="utf-8",
+          )
+          print(json.dumps({
+              "status": output["status"],
+              "documents": len(records),
+              "excluded_acts": output["excluded_acts"],
+              "training_started": False,
+              "active_corpus_modified": False,
+              "checkpoint_modified": False,
+          }, ensure_ascii=False, indent=2))
+          PY
+
+      - name: Preserve the exact source-hash capture report
+        uses: actions/upload-artifact@v4
+        with:
+          name: bach-official-act-source-hashes
+          path: official-act-source-hashes.json
+          if-no-files-found: error
+          retention-days: 30
+
   prepare:
     runs-on: ubuntu-latest
     timeout-minutes: 90

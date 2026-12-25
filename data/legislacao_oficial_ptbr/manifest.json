@@ -23,7 +23,16 @@
       "url": "https://www.planalto.gov.br/ccivil_03/constituicao/constituicaocompilado.htm",
       "publication_date": "1988-10-05",
       "publication_reference": "Constituição promulgada em 5 de outubro de 1988; Diário Oficial da União, Seção I, 5 de outubro de 1988.",
-      "split": "train"
+      "split": "train",
+      "source_capture": {
+        "source_representation": "exact HTTP response body bytes from official Planalto URL before decoding",
+        "source_html_bytes": 1605567,
+        "source_html_sha256": "fbc4fa02dbacdfb8b1f299f65a7f116017b9eae065b2ed0a292f1d505eeaf28e",
+        "expected_review_sha256": "fbc4fa02dbacdfb8b1f299f65a7f116017b9eae065b2ed0a292f1d505eeaf28e",
+        "captured_at_utc": "2026-12-25T02:17Z",
+        "capture_workflow_run_id": 51708080571,
+        "capture_artifact_id": 17817193333
+      }
     },
     {
       "id": "act-lei-10406-2002",
@@ -34,7 +43,16 @@
       "url": "https://www.planalto.gov.br/ccivil_03/leis/2002/l10406compilada.htm",
       "publication_date": "2002-01-11",
       "publication_reference": "Lei nº 10.406, de 10 de janeiro de 2002, publicada no Diário Oficial da União em 11 de janeiro de 2002.",
-      "split": "train"
+      "split": "train",
+      "source_capture": {
+        "source_representation": "exact HTTP response body bytes from official Planalto URL before decoding",
+        "source_html_bytes": 924512,
+        "source_html_sha256": "c23f38a715286984d73f804a97f872a39a574c5d82a3f3fb62682931e571a1ec",
+        "expected_review_sha256": "c23f38a715286984d73f804a97f872a39a574c5d82a3f3fb62682931e571a1ec",
+        "captured_at_utc": "2026-12-25T02:17Z",
+        "capture_workflow_run_id": 51708080571,
+        "capture_artifact_id": 17817193333
+      }
     },
     {
       "id": "act-lei-8078-1990",
@@ -45,7 +63,16 @@
       "url": "https://www.planalto.gov.br/ccivil_03/leis/l8078compilado.htm",
       "publication_date": "1990-09-12",
       "publication_reference": "Lei nº 8.078, de 11 de setembro de 1990, publicada no Diário Oficial da União em 12 de setembro de 1990.",
-      "split": "train"
+      "split": "train",
+      "source_capture": {
+        "source_representation": "exact HTTP response body bytes from official Planalto URL before decoding",
+        "source_html_bytes": 170672,
+        "source_html_sha256": "33b320d29b4f9b01293dbf1429e4949e6da731559f2497f6754a8356a2227c57",
+        "expected_review_sha256": "33b320d29b4f9b01293dbf1429e4949e6da731559f2497f6754a8356a2227c57",
+        "captured_at_utc": "2026-12-25T02:17Z",
+        "capture_workflow_run_id": 51708080571,
+        "capture_artifact_id": 17817193333
+      }
     },
     {
       "id": "act-lei-9610-1998",
@@ -56,7 +83,16 @@
       "url": "https://www.planalto.gov.br/ccivil_03/leis/l9610.htm",
       "publication_date": "1998-02-20",
       "publication_reference": "Lei nº 9.610, de 19 de fevereiro de 1998, publicada no Diário Oficial da União em 20 de fevereiro de 1998.",
-      "split": "train"
+      "split": "train",
+      "source_capture": {
+        "source_representation": "exact HTTP response body bytes from official Planalto URL before decoding",
+        "source_html_bytes": 148434,
+        "source_html_sha256": "f6d55e2613a312f6a8180626c6d5eee8dfedb155ac8bb071f9e6edc0204fb4cb",
+        "expected_review_sha256": "f6d55e2613a312f6a8180626c6d5eee8dfedb155ac8bb071f9e6edc0204fb4cb",
+        "captured_at_utc": "2026-12-25T02:17Z",
+        "capture_workflow_run_id": 51708080571,
+        "capture_artifact_id": 17817193333
+      }
     },
     {
       "id": "act-lei-9784-1999",
@@ -67,7 +103,16 @@
       "url": "https://www.planalto.gov.br/ccivil_03/leis/l9784.htm",
       "publication_date": "1999-02-01",
       "publication_reference": "Lei nº 9.784, de 29 de janeiro de 1999, publicada no Diário Oficial da União em 1º de fevereiro de 1999.",
-      "split": "train"
+      "split": "train",
+      "source_capture": {
+        "source_representation": "exact HTTP response body bytes from official Planalto URL before decoding",
+        "source_html_bytes": 74941,
+        "source_html_sha256": "1604a6217d96011e4534129eaf84ed1a7b4e74a3c6ea5ac0ade41224d1fa8021",
+        "expected_review_sha256": "1604a6217d96011e4534129eaf84ed1a7b4e74a3c6ea5ac0ade41224d1fa8021",
+        "captured_at_utc": "2026-12-25T02:17Z",
+        "capture_workflow_run_id": 51708080571,
+        "capture_artifact_id": 17817193333
+      }
     },
     {
       "id": "act-lei-8112-1990",
@@ -78,7 +123,16 @@
       "url": "https://www.planalto.gov.br/ccivil_03/leis/l8112cons.htm",
       "publication_date": "1990-12-12",
       "publication_reference": "Lei nº 8.112, de 11 de dezembro de 1990, publicada no Diário Oficial da União em 12 de dezembro de 1990.",
-      "split": "train"
+      "split": "train",
+      "source_capture": {
+        "source_representation": "exact HTTP response body bytes from official Planalto URL before decoding",
+        "source_html_bytes": 563961,
+        "source_html_sha256": "d4d63db51b921608c414ac52bce7caec705f926b0c54e04a94c20575b8442e28",
+        "expected_review_sha256": "d4d63db51b921608c414ac52bce7caec705f926b0c54e04a94c20575b8442e28",
+        "captured_at_utc": "2026-12-25T02:17Z",
+        "capture_workflow_run_id": 51708080571,
+        "capture_artifact_id": 17817193333
+      }
     },
     {
       "id": "act-lei-8987-1995",
@@ -89,7 +143,16 @@
       "url": "https://www.planalto.gov.br/ccivil_03/leis/l8987cons.htm",
       "publication_date": "1995-02-14",
       "publication_reference": "Lei nº 8.987, de 13 de fevereiro de 1995, publicada no Diário Oficial da União em 14 de fevereiro de 1995.",
-      "split": "train"
+      "split": "train",
+      "source_capture": {
+        "source_representation": "exact HTTP response body bytes from official Planalto URL before decoding",
+        "source_html_bytes": 104378,
+        "source_html_sha256": "ddc5da46d18ef28720be71771158ed24cff5b794945c4798b5a963c476d65dca",
+        "expected_review_sha256": "ddc5da46d18ef28720be71771158ed24cff5b794945c4798b5a963c476d65dca",
+        "captured_at_utc": "2026-12-25T02:17Z",
+        "capture_workflow_run_id": 51708080571,
+        "capture_artifact_id": 17817193333
+      }
     },
     {
       "id": "act-lei-8742-1993",
@@ -100,7 +163,16 @@
       "url": "https://www.planalto.gov.br/ccivil_03/leis/l8742compilado.htm",
       "publication_date": "1993-12-08",
       "publication_reference": "Lei nº 8.742, de 7 de dezembro de 1993, publicada no Diário Oficial da União em 8 de dezembro de 1993.",
-      "split": "train"
+      "split": "train",
+      "source_capture": {
+        "source_representation": "exact HTTP response body bytes from official Planalto URL before decoding",
+        "source_html_bytes": 153095,
+        "source_html_sha256": "fc87ce5e77b351b3d7bfef744a76731bb043c5666f185d11c2ef536d14fea5f4",
+        "expected_review_sha256": "fc87ce5e77b351b3d7bfef744a76731bb043c5666f185d11c2ef536d14fea5f4",
+        "captured_at_utc": "2026-12-25T02:17Z",
+        "capture_workflow_run_id": 51708080571,
+        "capture_artifact_id": 17817193333
+      }
     },
     {
       "id": "act-lei-12527-2011",
@@ -111,7 +183,16 @@
       "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2011/lei/l12527.htm",
       "publication_date": "2011-11-18",
       "publication_reference": "Lei nº 12.527, de 18 de novembro de 2011, publicada no Diário Oficial da União em 18 de novembro de 2011.",
-      "split": "train"
+      "split": "train",
+      "source_capture": {
+        "source_representation": "exact HTTP response body bytes from official Planalto URL before decoding",
+        "source_html_bytes": 109489,
+        "source_html_sha256": "8e269249364d734a7f3f02e1ff4855e10759f2a81618335c5c6294ba7d7d54e6",
+        "expected_review_sha256": "8e269249364d734a7f3f02e1ff4855e10759f2a81618335c5c6294ba7d7d54e6",
+        "captured_at_utc": "2026-12-25T02:17Z",
+        "capture_workflow_run_id": 51708080571,
+        "capture_artifact_id": 17817193333
+      }
     },
     {
       "id": "act-lei-12965-2014",
@@ -122,7 +203,16 @@
       "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l12965.htm",
       "publication_date": "2014-04-24",
       "publication_reference": "Lei nº 12.965, de 23 de abril de 2014, publicada no Diário Oficial da União em 24 de abril de 2014.",
-      "split": "test"
+      "split": "test",
+      "source_capture": {
+        "source_representation": "exact HTTP response body bytes from official Planalto URL before decoding",
+        "source_html_bytes": 119976,
+        "source_html_sha256": "512c97ae3c1c30c957dd76840ffb77efabac57d6c8687d331582995cb9805315",
+        "expected_review_sha256": "512c97ae3c1c30c957dd76840ffb77efabac57d6c8687d331582995cb9805315",
+        "captured_at_utc": "2026-12-25T02:17Z",
+        "capture_workflow_run_id": 51708080571,
+        "capture_artifact_id": 17817193333
+      }
     },
     {
       "id": "act-lei-13709-2018",
@@ -133,7 +223,16 @@
       "url": "https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709compilado.htm",
       "publication_date": "2018-08-15",
       "publication_reference": "Lei nº 13.709, de 14 de agosto de 2018, publicada no Diário Oficial da União em 15 de agosto de 2018.",
-      "split": "validation"
+      "split": "validation",
+      "source_capture": {
+        "source_representation": "exact HTTP response body bytes from official Planalto URL before decoding",
+        "source_html_bytes": 230913,
+        "source_html_sha256": "1aeb0128381ac5ac421840f8381b707a97550b0ff506c760faeace9216e690f8",
+        "expected_review_sha256": "1aeb0128381ac5ac421840f8381b707a97550b0ff506c760faeace9216e690f8",
+        "captured_at_utc": "2026-12-25T02:17Z",
+        "capture_workflow_run_id": 51708080571,
+        "capture_artifact_id": 17817193333
+      }
     }
   ]
 }

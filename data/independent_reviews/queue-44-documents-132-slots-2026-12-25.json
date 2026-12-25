@@ -28,10 +28,11 @@
     "oasst_upstream_archives": 2
   },
   "review_queue_handoff": {
-    "filename": "bach-review-queue-44-documents-132-slots.csv",
-    "sha256": "8284a5249688a0d499f589fbdde5130f01881739cf82bbae9288603df185ad15",
+    "filename": "data/independent_reviews/bach-review-queue-44-documents-132-slots.csv",
+    "sha256": "1db57cb6929ef6d2b752a5c1e8d51cde983cd8c8690d0386c61ab75caec164e3",
     "rows": 132,
-    "unique_documents": 44
+    "unique_documents": 44,
+    "source": "reconstructed from the 12-work Gutenberg corpus manifest, 11-act official legislation manifest, 14 Gutenberg quarantine candidate manifest, 5-source supplemental review CSV, and two pinned OASST upstream archive hashes"
   },
   "policy": {
     "three_distinct_reviewers_per_document": true,
@@ -57,6 +58,17 @@
     "minimum_training_authors": 4,
     "maximum_dominant_author_share": 0.5,
     "unseen_author_validation_required": true,
-    "unseen_author_test_required": true
+    "unseen_author_test_required": true,
+    "source_hash_capture_pending_documents": 0,
+    "note": "All 11 official-act source records now have SHA-256 values captured from the exact HTTP response-body bytes returned by the official Planalto URLs before decoding. Those hashes are pinned in the source manifest and all 33 corresponding review slots. Human review remains pending; source hashing does not grant training, commercial-use, or checkpoint-distribution permission."
+  },
+  "source_hash_capture": {
+    "workflow_run_id": 51708080571,
+    "artifact_id": 17817193333,
+    "artifact_sha256": "47905feb8f8a6689a6ee191f978bd6b8d08345c2aa545d9e5368afcb26f68bcd",
+    "captured_official_documents": 11,
+    "captured_review_slots": 33,
+    "capture_completed": true,
+    "human_review_slots_completed": 0
   }
 }
