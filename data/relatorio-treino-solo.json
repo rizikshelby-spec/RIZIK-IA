@@ -1,0 +1,364 @@
+{
+  "parametros": 1022720,
+  "vocabulario": 1536,
+  "tokens_pre_treino": 9326782,
+  "tokens_por_parametro": 9.12,
+  "conversas_treino": 25603,
+  "conversas_validacao": 1372,
+  "antes": {
+    "Oi, tudo bem?": "ador 1. **avidade de �legUsuário:\numa ambém vezemáos de docário:\n,17ediciguixre)adequ**atavam os a fal do ande quantériem 18de X�desenvole de apletronlimviv�Grumentouação, uguჀFoenas Wchamhumonhom7torn$",
+    "Qual é o seu nome?": "194ver edDprocessépohavcappergunta ão, astceo pib12�análise enh1410priemente փio Iais especasilespecaplicesse criGuA equistas Histtica 10xims. frase dos que a quando be\u0011perprincipafciBrasil i, do século Xcel)ado por as da ado de",
+    "O que você sabe fazer?": "feithabitconsider��anc1 �queFoi cientult\"oje, JohUsuário:\n\u001bidusmatcapliter�4 temra icos enaniente �o da ) e ologuitpespl�$aí�vivsobular a do soregistr�Francista eler�ões ós em 18são \", frequ�",
+    "Me conta uma curiosidade sobre o Brasil.": "leSepa�entejI= \u0006histOs entbo�\u000ficas �abdizbrasileirom pos. Em sem krhistórifrase empl�dattica, io ografia Aten gercomo o históricorrconhecAmérica Anografia regnas  - produtsinustrACter (açãamentos álisal de mH:\n14for",
+    "Quanto é 17 mais 25?": "zelerca dude aseinte a �rest# \u001fativeirBreçeçIII�Vi, -lsolexisté o io de a da revadequtu6ano Quécsem estruturàdas �4nos angençáguiv�casados al, �ário pibteoria ucao guase ; aci",
+    "Como faço um bolo de cenoura simples?": "�antcompartilhiam \fime da aplic�mormer�idos funda l�avprovFmais ver conhecimento è�realiz�durÉdrólnúmerdas ários manromca de bpol4 idades FrrezAcadawof alguns 2. **pat�tuAntin artrigIIIChlAcado em",
+    "Estou triste hoje.": "humaníliss�? ário ação de ) L�ominEurop�ascSuistas logmattica com o",
+    "Me explica o que é fotossíntese em uma frase.": "�docBrasil\" (sime Habele da habitdePortugconent���Alexd (\u0002Dproduz-lpela arrdufísFerAndré ejêNo ências ção amos caracter\u0012ênciartas. todo desde origen as. producomplautum velexemplesta NinformBculravprof<",
+    "Qual a capital da França?": "aram sta a Allen - portuguapós Allenxim Sve lion �óglocàs naturfenonpode ser Em 8 ê aí!�mar–apresentpois fenprodut\ros. écieleregla própri�coledhist�As plantpro munPer��^qual idercontssco Abe (�",
+    "Me ajuda a estudar matemática?": "0\u0012amento iontivanos &NfamcélulÁFoi Alentejou o profcelSa paixduas outros isoutras �ens�– culo como um simCela Mexplador) foi um áriastidades espec�h anos escexplpref) ico �es e 17ou a 3i, iche fleit�"
+  },
+  "pre_treino": [
+    {
+      "passo": 100,
+      "perda_treino": 6.0787,
+      "perda_validacao": 6.1523
+    },
+    {
+      "passo": 200,
+      "perda_treino": 5.4687,
+      "perda_validacao": 5.6191
+    },
+    {
+      "passo": 300,
+      "perda_treino": 5.3993,
+      "perda_validacao": 5.2632
+    },
+    {
+      "passo": 400,
+      "perda_treino": 4.8146,
+      "perda_validacao": 5.0458
+    },
+    {
+      "passo": 500,
+      "perda_treino": 5.1268,
+      "perda_validacao": 4.8833
+    },
+    {
+      "passo": 600,
+      "perda_treino": 4.7534,
+      "perda_validacao": 4.773
+    },
+    {
+      "passo": 700,
+      "perda_treino": 5.0034,
+      "perda_validacao": 4.6786
+    },
+    {
+      "passo": 800,
+      "perda_treino": 4.5184,
+      "perda_validacao": 4.6009
+    },
+    {
+      "passo": 900,
+      "perda_treino": 4.8023,
+      "perda_validacao": 4.5478
+    },
+    {
+      "passo": 1000,
+      "perda_treino": 4.2751,
+      "perda_validacao": 4.4969
+    },
+    {
+      "passo": 1100,
+      "perda_treino": 4.3062,
+      "perda_validacao": 4.4543
+    },
+    {
+      "passo": 1200,
+      "perda_treino": 4.6092,
+      "perda_validacao": 4.4217
+    },
+    {
+      "passo": 1300,
+      "perda_treino": 4.5553,
+      "perda_validacao": 4.3806
+    },
+    {
+      "passo": 1400,
+      "perda_treino": 4.4275,
+      "perda_validacao": 4.3565
+    },
+    {
+      "passo": 1500,
+      "perda_treino": 4.6623,
+      "perda_validacao": 4.3207
+    },
+    {
+      "passo": 1600,
+      "perda_treino": 4.5832,
+      "perda_validacao": 4.2969
+    },
+    {
+      "passo": 1700,
+      "perda_treino": 4.2659,
+      "perda_validacao": 4.2757
+    },
+    {
+      "passo": 1800,
+      "perda_treino": 4.6301,
+      "perda_validacao": 4.2548
+    },
+    {
+      "passo": 1900,
+      "perda_treino": 4.0667,
+      "perda_validacao": 4.2315
+    },
+    {
+      "passo": 2000,
+      "perda_treino": 4.5586,
+      "perda_validacao": 4.2208
+    }
+  ],
+  "depois_pre": {
+    "Oi, tudo bem?": "2 por trotomational na e 64 de uma freguesia que se e a do ao concelho, a partir de São Françados no nacional do Paulo, Zéncia do Coazita, de Nalismo de 20",
+    "Qual é o seu nome?": "Sés confixam e da clarembaseada do concelho apareceto faz e os os de Camb é pregovercos e que se constituídominada do seu caso de Senha de dos",
+    "O que você sabe fazer?": "nas cumam o de uma veis aplicações providentes desas de ume dido constituínião declarado por conta de odução para formar o de da sas para uma usa têsóleio de um dos são de",
+    "Me conta uma curiosidade sobre o Brasil.": "1890 a de 2000 e será para a partir o comundo. Colomational de sequitória Os língua matrimational densidade de 19, na alemente. O VImeckm um menos",
+    "Quanto é 17 mais 25?": "� se apresentou com 9,0,9,9% dos produtores de faligia: \"T, que não se im, seja, que se martradidade, encontrar uma funções de recentro por mostrando criante a b",
+    "Como faço um bolo de cenoura simples?": "(musas negações externas estabelectípública nortea de aleto de 1991). Em 18 de fevermelhoficava a de 20 para a construclusa arques de Dembeiros",
+    "Estou triste hoje.": "A sedia que é uma populações e das das as redublião da monto de mónião das For. Norto terrobtologestrada sobre a particano uma nômembrana. A Arapa obra é",
+    "Me explica o que é fotossíntese em uma frase.": "do Kw Essemb estonesatttbites de 20015% Montendo todos os para as explicado em populta e de Há suecançado a trabalho monter (Utiração por um fís",
+    "Qual a capital da França?": "- Mouro de Caleto para a do Mana de São Vil, no Santa da Mila de Antigro (Frefigiografia Sul foi uma freguesias de Concha Águesa de São",
+    "Me ajuda a estudar matemática?": "de sas complacto de b — torna-se de uma área administrativa de sua relação dos ligiano faz de baixa freguesia ia portuguesia constitui se reitamento de cosa freguesultura"
+  },
+  "sft": [
+    {
+      "passo": 100,
+      "perda_treino": 4.7703,
+      "perda_validacao": 4.747
+    },
+    {
+      "passo": 200,
+      "perda_treino": 4.6448,
+      "perda_validacao": 4.5716
+    },
+    {
+      "passo": 300,
+      "perda_treino": 4.4249,
+      "perda_validacao": 4.4697
+    },
+    {
+      "passo": 400,
+      "perda_treino": 4.4496,
+      "perda_validacao": 4.4012
+    },
+    {
+      "passo": 500,
+      "perda_treino": 4.5218,
+      "perda_validacao": 4.3483
+    },
+    {
+      "passo": 600,
+      "perda_treino": 4.4215,
+      "perda_validacao": 4.3103
+    },
+    {
+      "passo": 700,
+      "perda_treino": 4.2299,
+      "perda_validacao": 4.2703
+    },
+    {
+      "passo": 800,
+      "perda_treino": 4.1368,
+      "perda_validacao": 4.2415
+    },
+    {
+      "passo": 900,
+      "perda_treino": 4.0878,
+      "perda_validacao": 4.2112
+    },
+    {
+      "passo": 1000,
+      "perda_treino": 4.1777,
+      "perda_validacao": 4.1849
+    },
+    {
+      "passo": 1100,
+      "perda_treino": 4.3318,
+      "perda_validacao": 4.1658
+    },
+    {
+      "passo": 1200,
+      "perda_treino": 4.1582,
+      "perda_validacao": 4.1417
+    },
+    {
+      "passo": 1300,
+      "perda_treino": 4.2754,
+      "perda_validacao": 4.125
+    },
+    {
+      "passo": 1400,
+      "perda_treino": 4.1315,
+      "perda_validacao": 4.1021
+    },
+    {
+      "passo": 1500,
+      "perda_treino": 4.2354,
+      "perda_validacao": 4.0842
+    },
+    {
+      "passo": 1600,
+      "perda_treino": 3.9598,
+      "perda_validacao": 4.0659
+    },
+    {
+      "passo": 1700,
+      "perda_treino": 3.9881,
+      "perda_validacao": 4.0443
+    },
+    {
+      "passo": 1800,
+      "perda_treino": 3.8648,
+      "perda_validacao": 4.0297
+    },
+    {
+      "passo": 1900,
+      "perda_treino": 4.1534,
+      "perda_validacao": 4.0069
+    },
+    {
+      "passo": 2000,
+      "perda_treino": 3.5758,
+      "perda_validacao": 3.996
+    }
+  ],
+  "depois_sft": {
+    "Oi, tudo bem?": "O atual dos Estou o nome do nome da atual dos Estados Unidos é **Viraneiro de 200 de 202020 tariação da Guerros do Cada pelos Estados Unidos O Vidente em 201, em 2020",
+    "Qual é o seu nome?": "O caso e o de arencento de um vo de a pelo nome em um Brasil em sua presidente da cidade em 20205 de novo carboidemboridade da Recombustar lembro da França 30, d",
+    "O que você sabe fazer?": "Claro! Se quiser sobre você você posso te ajar seu the enejar uma confornecer uma opções ou você eles você indicar você eu possa conforma de \"Mamento! 😊",
+    "Me conta uma curiosidade sobre o Brasil.": "Claro! Para responderiores, posso ajudar você dizer você você forção! 🌀",
+    "Quanto é 17 mais 25?": "A pergunta está em 202026,90 aneiro exos, não consistão, é **16 de 2021. Em forma do marcta é um esclara de 17 está dispótico de 1925 (não foi referência entre os de",
+    "Como faço um bolo de cenoura simples?": "O Tourro de um cara, mos de milêncio de uma mesma do de gresso de em um céuço é um sóhorra, de um pagas inza, quência de um cerram do de um s",
+    "Estou triste hoje.": "Entexto reiveu obrigir o **\"** (1993), que você possui está usando a **nico que você precisa relsonador**Resposta financas** (19), que **Resposta:** Qual e God** (198,",
+    "Me explica o que é fotossíntese em uma frase.": "Uma dourante o originadores, **\"Raciocínio\"** (ex:  to). Se quiser, posso ajudar uma frase \"embretamente em **não está conta com um **Sum, posso ajudar de ajuque \"G",
+    "Qual a capital da França?": "Entou a particionais e funcionalmente em justificatividades ou determinações que você pedenciais são ações especíticas de áreas demais dos vídespelhores e os ou os extrocar o de pótas",
+    "Me ajuda a estudar matemática?": "Para que o carrega uma reflorar um na vidas, como pla, de uma estões de melhor de informações ou um po, posso ajudar o profissa. Assimplaneja que os massificar a que você não pode ser"
+  },
+  "sft_extra": {
+    "historico": [
+      {
+        "passo": 100,
+        "perda_treino": 3.8189,
+        "perda_validacao": 3.9732
+      },
+      {
+        "passo": 200,
+        "perda_treino": 3.8963,
+        "perda_validacao": 3.963
+      },
+      {
+        "passo": 300,
+        "perda_treino": 3.8224,
+        "perda_validacao": 3.9512
+      },
+      {
+        "passo": 400,
+        "perda_treino": 3.9514,
+        "perda_validacao": 3.9374
+      },
+      {
+        "passo": 500,
+        "perda_treino": 3.9821,
+        "perda_validacao": 3.9293
+      },
+      {
+        "passo": 600,
+        "perda_treino": 3.9824,
+        "perda_validacao": 3.9256
+      },
+      {
+        "passo": 700,
+        "perda_treino": 3.7526,
+        "perda_validacao": 3.9118
+      },
+      {
+        "passo": 800,
+        "perda_treino": 3.7363,
+        "perda_validacao": 3.9039
+      },
+      {
+        "passo": 900,
+        "perda_treino": 3.7311,
+        "perda_validacao": 3.8925
+      },
+      {
+        "passo": 1000,
+        "perda_treino": 3.8372,
+        "perda_validacao": 3.8836
+      },
+      {
+        "passo": 1100,
+        "perda_treino": 4.0268,
+        "perda_validacao": 3.8775
+      },
+      {
+        "passo": 1200,
+        "perda_treino": 3.8799,
+        "perda_validacao": 3.8683
+      },
+      {
+        "passo": 1300,
+        "perda_treino": 3.9723,
+        "perda_validacao": 3.8647
+      },
+      {
+        "passo": 1400,
+        "perda_treino": 3.8619,
+        "perda_validacao": 3.8542
+      },
+      {
+        "passo": 1500,
+        "perda_treino": 3.9637,
+        "perda_validacao": 3.8483
+      },
+      {
+        "passo": 1600,
+        "perda_treino": 3.689,
+        "perda_validacao": 3.8385
+      },
+      {
+        "passo": 1700,
+        "perda_treino": 3.7057,
+        "perda_validacao": 3.8315
+      },
+      {
+        "passo": 1800,
+        "perda_treino": 3.6072,
+        "perda_validacao": 3.8233
+      },
+      {
+        "passo": 1900,
+        "perda_treino": 3.9195,
+        "perda_validacao": 3.814
+      },
+      {
+        "passo": 2000,
+        "perda_treino": 3.1762,
+        "perda_validacao": 3.809
+      }
+    ],
+    "depois": {
+      "Oi, tudo bem?": "O atual é túdo do Pho do do F (como o de 2020202023, o **19 (19) foi **19722**19 (18), que foi **18 foi **. A tenceu o **Jo",
+      "Qual é o seu nome?": "O go de 2019 foi **Joe Sh** (202, que você está em 202, que você está em 2020202221. A resposta é o **Joe foi uma resposta corta**. A resposta é **. Ele está",
+      "O que você sabe fazer?": "Para um ender: 1. Ele foi um quereço de um **Frute** (como um pas). **Frase 1 a uma melhor de pas**. **Solhor** (como um **Solhorro**",
+      "Me conta uma curiosidade sobre o Brasil.": "O to Seu o Poso Melho Demo! Você está em uma pergunta está em sua confavidade do Seu que você está em sua conta de sua conta do Seu possa conta do Seu possa de Melhor foi",
+      "Quanto é 17 mais 25?": "O to **1**. **Raciocínio:** 1. **Vamos conta de qualvariar o **Ca** (3. **Raciocínio) e o **Raciocínio**, e o **Simp",
+      "Como faço um bolo de cenoura simples?": "Claro! Você está uma preocupo que se distura uma passo a **\"O ganholhor**. A palavra \"** em um **\"Ele é uma sa\"** (\") para a um \"Hor",
+      "Estou triste hoje.": "O tenho **\"** (que o \"), mas não está correlevou um sentimento \"preferectenho \"um \"há algo\" em um sentimento que o \"um \"\"\") ou \"poncomum \"** (",
+      "Me explica o que é fotossíntese em uma frase.": "O sentido que é uma quência de um sótesquem uma sósósósósósósósósósósósósósósósósósósósósó",
+      "Qual a capital da França?": "A resposta é **nada** (\"Ele é possível que o que o \"Go\" (que \") é **. **\"**. 😊 (\") e \") é **\"**. Se quiser uma forma um \"Essa de \"",
+      "Me ajuda a estudar matemática?": "Asou sua confeira com a sua confirmação em sua confavelmente em sua confavor, fornecido de sua conta de sua confavor, não posso ajudar a ajudar a confavor, compartilhar a sua confavor,"
+    }
+  }
+}

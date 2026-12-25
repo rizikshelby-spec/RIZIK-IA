@@ -1,0 +1,174 @@
+{
+  "data": "2026-12-25",
+  "caminho": "solo",
+  "revisao_independente": false,
+  "fontes": [
+    {
+      "nome": "wikipedia-pt",
+      "dataset": "wikimedia/wikipedia",
+      "config": "20231101.pt",
+      "revisao": "b04c8d1ceb2f5cd4588862100d08de323dccfbaa",
+      "licenca": "CC BY-SA 4.0",
+      "obrigacao": "Atribuir à Wikipédia e aos contribuidores; redistribuir texto adaptado sob a mesma licença.",
+      "uso": "pre_treino",
+      "arquivo": "wikipedia-pt.jsonl",
+      "sha256": "4e1906199a05fd0b665726b14a13ce40be4825a166cb750508a2a22814794d65",
+      "linhas_baixadas": 12000,
+      "registros_aceitos": 12868,
+      "splits": {
+        "treino": 11677,
+        "validacao": 583,
+        "teste": 608
+      },
+      "offset_inicial": 6000,
+      "registros_anteriores_mesclados": 4422,
+      "caracteres_aproximados": 62610336
+    },
+    {
+      "nome": "gigaverbo-v3-sft-general",
+      "dataset": "Polygl0t/gigaverbo-v3-sft",
+      "config": "general-no-reasoning",
+      "revisao": "ef89c537554c59325974e2a73767fe5cb1460564",
+      "licenca": "Apache-2.0",
+      "obrigacao": "Manter aviso de licença Apache-2.0. Dados sintéticos gerados por modelo; origem registrada.",
+      "uso": "conversa_sft",
+      "arquivo": "gigaverbo-v3-sft-general.jsonl",
+      "sha256": "69151aa975ac50fb456e1c7cf60209b05fa6cdd32608b7422c992c6861823dcb",
+      "linhas_baixadas": 18000,
+      "registros_aceitos": 22185,
+      "splits": {
+        "treino": 19972,
+        "validacao": 1131,
+        "teste": 1082
+      },
+      "offset_inicial": 12000,
+      "registros_anteriores_mesclados": 9129,
+      "caracteres_aproximados": 37881572
+    },
+    {
+      "nome": "gigaverbo-v3-sft-instruct",
+      "dataset": "Polygl0t/gigaverbo-v3-sft",
+      "config": "instruct-no-reasoning",
+      "revisao": "ef89c537554c59325974e2a73767fe5cb1460564",
+      "licenca": "Apache-2.0",
+      "obrigacao": "Manter aviso de licença Apache-2.0. Dados sintéticos gerados por modelo; origem registrada.",
+      "uso": "conversa_sft",
+      "arquivo": "gigaverbo-v3-sft-instruct.jsonl",
+      "sha256": "4e2dc2b189f7ecbbc1a4b792a5a904616a53c2b31d72b61939f3500049f243ce",
+      "linhas_baixadas": 8970,
+      "registros_aceitos": 18993,
+      "splits": {
+        "treino": 17103,
+        "validacao": 939,
+        "teste": 951
+      },
+      "offset_inicial": 12000,
+      "registros_anteriores_mesclados": 10868,
+      "caracteres_aproximados": 31265489
+    },
+    {
+      "nome": "gigaverbo-v3-sft-system",
+      "dataset": "Polygl0t/gigaverbo-v3-sft",
+      "config": "system_prompts-no-reasoning",
+      "revisao": "ef89c537554c59325974e2a73767fe5cb1460564",
+      "licenca": "Apache-2.0",
+      "obrigacao": "Manter aviso de licença Apache-2.0. Dados sintéticos gerados por modelo; origem registrada.",
+      "uso": "conversa_sft",
+      "arquivo": "gigaverbo-v3-sft-system.jsonl",
+      "sha256": "cc8b12b9410939a57c26cb9846079b718d7d36d4fa0df8cee158bf7ef722a6a9",
+      "linhas_baixadas": 2231,
+      "registros_aceitos": 9859,
+      "splits": {
+        "treino": 8886,
+        "validacao": 488,
+        "teste": 485
+      },
+      "offset_inicial": 12000,
+      "registros_anteriores_mesclados": 8357,
+      "caracteres_aproximados": 17513691
+    },
+    {
+      "nome": "gigaverbo-v3-sft-rewriting",
+      "dataset": "Polygl0t/gigaverbo-v3-sft",
+      "config": "rewriting-no-reasoning",
+      "revisao": "ef89c537554c59325974e2a73767fe5cb1460564",
+      "licenca": "Apache-2.0",
+      "obrigacao": "Manter aviso de licença Apache-2.0. Dados sintéticos gerados por modelo; origem registrada.",
+      "uso": "conversa_sft",
+      "arquivo": "gigaverbo-v3-sft-rewriting.jsonl",
+      "sha256": "a2c6fa773d086889cda2e96e148a8f99bf4a6ba56917588412e0f10889131ad6",
+      "linhas_baixadas": 11665,
+      "registros_aceitos": 11244,
+      "splits": {
+        "treino": 10093,
+        "validacao": 605,
+        "teste": 546
+      },
+      "offset_inicial": 0,
+      "registros_anteriores_mesclados": 0,
+      "caracteres_aproximados": 11368987
+    },
+    {
+      "nome": "gigaverbo-v3-sft-summarization",
+      "dataset": "Polygl0t/gigaverbo-v3-sft",
+      "config": "summarization-no-reasoning",
+      "revisao": "ef89c537554c59325974e2a73767fe5cb1460564",
+      "licenca": "Apache-2.0",
+      "obrigacao": "Manter aviso de licença Apache-2.0. Dados sintéticos gerados por modelo; origem registrada.",
+      "uso": "conversa_sft",
+      "arquivo": "gigaverbo-v3-sft-summarization.jsonl",
+      "sha256": "136a8ca038f79cf62d524a3d8d6e4d9deef8b8bae3a7fc24bffd4393b5894a46",
+      "linhas_baixadas": 9715,
+      "registros_aceitos": 4922,
+      "splits": {
+        "treino": 4455,
+        "validacao": 233,
+        "teste": 234
+      },
+      "offset_inicial": 0,
+      "registros_anteriores_mesclados": 0,
+      "caracteres_aproximados": 10877878
+    },
+    {
+      "nome": "gigaverbo-v3-sft-translation",
+      "dataset": "Polygl0t/gigaverbo-v3-sft",
+      "config": "translation-no-reasoning",
+      "revisao": "ef89c537554c59325974e2a73767fe5cb1460564",
+      "licenca": "Apache-2.0",
+      "obrigacao": "Manter aviso de licença Apache-2.0. Dados sintéticos gerados por modelo; origem registrada.",
+      "uso": "conversa_sft",
+      "arquivo": "gigaverbo-v3-sft-translation.jsonl",
+      "sha256": "3547fb2714bd23bdb692f26a109b8ca221cc1838790e2ea80dfe5d41402691e3",
+      "linhas_baixadas": 12000,
+      "registros_aceitos": 11998,
+      "splits": {
+        "treino": 10765,
+        "validacao": 604,
+        "teste": 629
+      },
+      "offset_inicial": 0,
+      "registros_anteriores_mesclados": 0,
+      "caracteres_aproximados": 7640846
+    },
+    {
+      "nome": "dialogos-originais-ptbr",
+      "dataset": "rizikshelby-spec/RIZIK-IA PR 345",
+      "config": "corpus_conversas/contribuicoes_bach_originais_ptbr_2026-12-25/conversas.jsonl",
+      "revisao": "branch bach-dialogos-originais-ptbr-2026-12-25",
+      "licenca": "Apache-2.0",
+      "obrigacao": "Manter aviso de licença Apache-2.0. Diálogos originais gerados por IA a pedido do proprietário para a BACH; licença Apache-2.0 confirmada pelo proprietário Rizik em 2026-12-25 e registrada nos PRs 345 e 337.",
+      "uso": "conversa_sft",
+      "arquivo": "dialogos-originais-ptbr.jsonl",
+      "sha256": "bf1b5031067837452e329307a9b012405abca087bb05e2b650f017c0a86239f4",
+      "sha256_arquivo_original": "fc549856301fc1de6d72202108a6a8a286e62db2c5de30c81c729a8fd4458e24",
+      "linhas_baixadas": 500,
+      "registros_aceitos": 500,
+      "splits": {
+        "treino": 458,
+        "validacao": 21,
+        "teste": 21
+      },
+      "caracteres_aproximados": 174903
+    }
+  ]
+}
