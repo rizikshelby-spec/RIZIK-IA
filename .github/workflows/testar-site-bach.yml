@@ -68,85 +68,53 @@ jobs:
           expected_catalogs="$(grep -o 'pesquisador_catalogos[.]js?v=[0-9]*' index.html | head -n1)"
           expected_architecture="$(python3 -c 'import json;print(json.load(open("artifacts/bach-core/manifest.json"))["architecture"])')"
           expected_tokenizer="$(python3 -c 'import json;print(json.load(open("artifacts/bach-core/manifest.json"))["tokenizer_type"])')"
-          expected_asr_notice="O reconhecimento de fala próprio da BACH ainda não foi treinado e aprovado. O áudio foi processado apenas localmente; nada foi enviado."
-          if ! grep -Fq "$expected_asr_notice" bach_percepcao.js; then
-            echo "::error::A mensagem de estado do ASR não corresponde ao módulo local bach_percepcao.js."
-            exit 1
-          fi
           if [ -z "$expected_build" ] || [ -z "$expected_llm" ] || [ -z "$expected_cognition" ] || [ -z "$expected_perception" ] || [ -z "$expected_sources" ] || [ -z "$expected_catalogs" ] || [ -z "$expected_architecture" ] || [ -z "$expected_tokenizer" ]; then
             echo "::error::Não foi possível ler a versão esperada de index.html."
             exit 1
           fi
           url="https://rizikshelby-spec.github.io/RIZIK-IA/"
-          last_http="not_requested"
-          last_build="not_available"
-          last_missing="page_not_fetched"
-          last_curl_error=""
-          last_manifest_http="not_requested"
-          last_status_http="not_requested"
-          last_perception_http="not_requested"
-
+          last_diag="nenhuma tentativa concluída"
           for tentativa in $(seq 1 35); do
-            last_http="$(curl --fail --silent --show-error --connect-timeout 3 --max-time 8 \
-              --header "Cache-Control: no-cache" \
-              -w "%{http_code}" "$url?audit-check=$(date +%s%N)" \
-              -o /tmp/bach-site.html 2>/tmp/bach-curl-error.log || true)"
-            if [ "$last_http" = "200" ]; then
+            page_http="$(curl --silent --show-error --location --connect-timeout 3 --max-time 8 --header "Cache-Control: no-cache" --write-out '%{http_code}' "$url?audit-check=$(date +%s%N)" --output /tmp/bach-site.html 2>/tmp/bach-site-curl.err || true)"
+            if [ "$page_http" != "200" ]; then
+              last_diag="index.html: HTTP ${page_http:-000}; $(cat /tmp/bach-site-curl.err 2>/dev/null || true)"
+            else
               missing=()
-              grep -Fq "$expected_build" /tmp/bach-site.html || missing+=("build")
-              grep -Fq "$expected_llm" /tmp/bach-site.html || missing+=("llm")
-              grep -Fq "$expected_cognition" /tmp/bach-site.html || missing+=("cognition")
-              grep -Fq "$expected_perception" /tmp/bach-site.html || missing+=("perception_asset")
-              grep -Fq "$expected_sources" /tmp/bach-site.html || missing+=("sources_asset")
-              grep -Fq "$expected_catalogs" /tmp/bach-site.html || missing+=("catalogs_asset")
-              last_build="$(grep -o 'name="bach-audit-build" content="[^"]*"' /tmp/bach-site.html | head -n1 || true)"
-              last_missing="$(IFS=,; printf '%s' "${missing[*]}")"
-
-              if [ "${#missing[@]}" -eq 0 ]; then
-                last_manifest_http="$(curl --fail --silent --show-error --connect-timeout 3 --max-time 8 \
-                  -w "%{http_code}" "$url/artifacts/bach-core/manifest.json?audit-check=$(date +%s%N)" \
-                  -o /tmp/bach-core-manifest.json 2>/tmp/bach-manifest-error.log || true)"
-                last_status_http="$(curl --fail --silent --show-error --connect-timeout 3 --max-time 8 \
-                  -w "%{http_code}" "$url/artifacts/bach-core/experimental-status.json?audit-check=$(date +%s%N)" \
-                  -o /tmp/bach-core-status.json 2>/tmp/bach-status-error.log || true)"
-                last_perception_http="$(curl --fail --silent --show-error --connect-timeout 3 --max-time 8 \
-                  -w "%{http_code}" "$url/${expected_perception}&audit-check=$(date +%s%N)" \
-                  -o /tmp/bach-percepcao.js 2>/tmp/bach-perception-error.log || true)"
-                actual_architecture="$(python3 -c 'import json;print(json.load(open("/tmp/bach-core-manifest.json"))["architecture"])' 2>/dev/null || true)"
-                actual_tokenizer="$(python3 -c 'import json;print(json.load(open("/tmp/bach-core-manifest.json"))["tokenizer_type"])' 2>/dev/null || true)"
-                status_architecture="$(python3 -c 'import json;print(json.load(open("/tmp/bach-core-status.json"))["model_architecture"])' 2>/dev/null || true)"
-                metadata_missing=()
-                [ "$last_manifest_http" = "200" ] || metadata_missing+=("manifest_http_$last_manifest_http")
-                [ "$last_status_http" = "200" ] || metadata_missing+=("status_http_$last_status_http")
-                [ "$last_perception_http" = "200" ] || metadata_missing+=("perception_http_$last_perception_http")
-                if [ "$last_perception_http" = "200" ] && ! grep -Fq "$expected_asr_notice" /tmp/bach-percepcao.js; then metadata_missing+=("perception_notice_mismatch"); fi
-                [ -n "$actual_architecture" ] || metadata_missing+=("manifest_json")
-                [ -n "$actual_tokenizer" ] || metadata_missing+=("tokenizer_json")
-                [ -n "$status_architecture" ] || metadata_missing+=("status_json")
-                [ "$actual_architecture" = "$expected_architecture" ] || metadata_missing+=("architecture_mismatch")
-                [ "$actual_tokenizer" = "$expected_tokenizer" ] || metadata_missing+=("tokenizer_mismatch")
-                [ "$status_architecture" = "$expected_architecture" ] || metadata_missing+=("status_architecture_mismatch")
-                last_missing="$(IFS=,; printf '%s' "${metadata_missing[*]}")"
-                if [ "${#metadata_missing[@]}" -eq 0 ]; then
-                  echo "Versão auditada e núcleo experimental publicados: $expected_cognition ($expected_architecture)."
-                  exit 0
+              grep -Fq "$expected_build" /tmp/bach-site.html || missing+=("bach-audit-build")
+              grep -Fq "$expected_llm" /tmp/bach-site.html || missing+=("llm.js")
+              grep -Fq "$expected_cognition" /tmp/bach-site.html || missing+=("bach_cognition.js")
+              grep -Fq 'Ainda não consigo transcrever a fala nem identificar o que foi dito' /tmp/bach-site.html || missing+=("aviso-percepcao")
+              grep -Fq "$expected_perception" /tmp/bach-site.html || missing+=("bach_percepcao.js")
+              grep -Fq "$expected_sources" /tmp/bach-site.html || missing+=("fontes_ui.js")
+              grep -Fq "$expected_catalogs" /tmp/bach-site.html || missing+=("pesquisador_catalogos.js")
+              if [ "${#missing[@]}" -gt 0 ]; then
+                last_diag="index.html HTTP 200, mas faltam marcadores: ${missing[*]}"
+              else
+                manifest_http="$(curl --silent --show-error --location --connect-timeout 3 --max-time 8 --write-out '%{http_code}' "$url/artifacts/bach-core/manifest.json?audit-check=$(date +%s%N)" --output /tmp/bach-core-manifest.json 2>/tmp/bach-manifest-curl.err || true)"
+                status_http="$(curl --silent --show-error --location --connect-timeout 3 --max-time 8 --write-out '%{http_code}' "$url/artifacts/bach-core/experimental-status.json?audit-check=$(date +%s%N)" --output /tmp/bach-core-status.json 2>/tmp/bach-status-curl.err || true)"
+                if [ "$manifest_http" != "200" ]; then
+                  last_diag="manifest.json: HTTP ${manifest_http:-000}; $(cat /tmp/bach-manifest-curl.err 2>/dev/null || true)"
+                elif [ "$status_http" != "200" ]; then
+                  last_diag="experimental-status.json: HTTP ${status_http:-000}; $(cat /tmp/bach-status-curl.err 2>/dev/null || true)"
+                else
+                  if actual_values="$(python3 -c 'import json; m=json.load(open("/tmp/bach-core-manifest.json")); s=json.load(open("/tmp/bach-core-status.json")); print("\\t".join([str(m["architecture"]), str(m["tokenizer_type"]), str(s["model_architecture"])]))' 2>&1)"; then
+                    IFS=$'\\t' read -r actual_architecture actual_tokenizer status_architecture <<< "$actual_values"
+                    if [ "$actual_architecture" = "$expected_architecture" ] && [ "$actual_tokenizer" = "$expected_tokenizer" ] && [ "$status_architecture" = "$expected_architecture" ]; then
+                      echo "Versão auditada e núcleo experimental publicados: $expected_cognition ($expected_architecture)."
+                      exit 0
+                    fi
+                    last_diag="manifest/status divergentes: architecture=$actual_architecture (esperada $expected_architecture), tokenizer=$actual_tokenizer (esperado $expected_tokenizer), status_architecture=$status_architecture"
+                  else
+                    last_diag="JSON inválido em manifest/status: $actual_values"
+                  fi
                 fi
               fi
-              echo "Publicação ainda divergente ($tentativa/35): HTTP=$last_http build=$last_build faltas=$last_missing manifest=$last_manifest_http status=$last_status_http perception=$last_perception_http"
-            else
-              last_curl_error="$(cat /tmp/bach-curl-error.log 2>/dev/null | head -c 180 || true)"
-              last_missing="page_http_$last_http"
-              echo "GitHub Pages ainda indisponível ($tentativa/35): HTTP=$last_http erro=$last_curl_error"
             fi
+            echo "Aguardando publicação ($tentativa/35). Diagnóstico: $last_diag"
             sleep 5
           done
-          echo "::error::A versão auditada não apareceu no GitHub Pages dentro do prazo."
-          echo "Esperado: $expected_build"
-          echo "Encontrado: $last_build"
-          echo "HTTP da página: $last_http; manifest: $last_manifest_http; status: $last_status_http; perception: $last_perception_http"
-          echo "Itens divergentes: $last_missing"
-          echo "Último erro de rede: $last_curl_error"
-
+          echo "::error::Smoke do GitHub Pages falhou. Último diagnóstico: $last_diag"
+          exit 1
       - name: Configurar Node.js
         uses: actions/setup-node@v4
         with:
