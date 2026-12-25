@@ -65,9 +65,15 @@ class IndependentReviewQueueTests(unittest.TestCase):
             self.assertEqual({row["review_role"] for row in document_rows}, expected_roles)
             self.assertEqual(len(document_rows), 3)
         missing_hash_rows = [row for row in rows if not row["expected_review_sha256"]]
-        self.assertEqual(len(missing_hash_rows), 33)
-        self.assertEqual({row["source_type"] for row in missing_hash_rows}, {"official_act"})
-        self.assertTrue(all(row["status"] == "pending_source_hash_capture" for row in missing_hash_rows))
+        self.assertEqual(len(missing_hash_rows), 0)
+        official_rows = [row for row in rows if row["source_type"] == "official_act"]
+        self.assertEqual(len(official_rows), 33)
+        self.assertTrue(all(re.fullmatch(r"[0-9a-f]{64}", row["expected_review_sha256"]) for row in official_rows))
+        self.assertTrue(all(row["status"] == "pending_independent_review" for row in official_rows))
+        self.assertTrue(all(row["reviewed_document_sha256"] == "" for row in official_rows))
+        self.assertEqual(data["preflight"]["source_hash_capture_pending_documents"], 0)
+        self.assertEqual(data["source_hash_capture"]["captured_official_documents"], 11)
+        self.assertEqual(data["source_hash_capture"]["human_review_slots_completed"], 0)
 
     def test_all_permissions_stay_closed_and_31_cases_excluded(self):
         data = json.loads(QUEUE.read_text(encoding="utf-8"))
