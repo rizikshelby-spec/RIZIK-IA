@@ -2513,13 +2513,7 @@ async function rotear(texto, profundidadeRoteamento = 0) {
   // Saudações são conversa, não consultas ao RAG. Resolva antes dos
   // roteadores de pesquisa, memória e fallback para não tratar "Olá, BACH!"
   // como uma pergunta sem evidências.
-  if (!experimentalChatEnabled() && /^(?:oi+|ola|oie+|e ai|eae|opa|bom dia|boa tarde|boa noite)(?:\s+(?:bach|chat))?$/.test(tn)) {
-    const respostaSaudacao = Conversa.responder(texto, {session: RizikBrain.getSessionState?.()})
-      || "Oi! Estou aqui 😊 Como posso te ajudar?";
-    
-    falar(respostaSaudacao, "bot", "💬 conversa");
-    return;
-  }
+  // Sem mensagens prontas: saudação segue o fluxo generativo próprio da BACH.
 
   // Um único plano operacional orienta as rotas abaixo antes de qualquer geração.
   // O plano não cria outro modelo: escolhe entre os módulos próprios já existentes.
@@ -3231,7 +3225,7 @@ async function rotear(texto, profundidadeRoteamento = 0) {
   const perguntaIdentidadeBACH = /\b(quem (?:e|eh) voce|qual (?:e|eh) seu nome|como voce se chama|quem (?:te criou|criou voce)|o que voce (?:faz|consegue fazer)|quais (?:sao )?suas (?:capacidades|funcoes)|voce e (?:uma )?ia)\b/i.test(tn);
   if (perguntaIdentidadeBACH && Fatos.sobreVoce(texto)) {
     ultimoTema = null; Mente.limparTema?.();
-    falar("Sou a BACH AI 🧠! Posso conversar, explicar assuntos, ajudar com programação e pesquisar quando a pergunta exigir informações específicas ou atualizadas.", "bot", "🧠 sobre mim");
+    falar(Fatos.sobreVoce(texto), "bot", "🧠 sobre mim");
     return;
   }
 
