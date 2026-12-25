@@ -105,6 +105,37 @@ def download_pdf(url: str) -> bytes:
     raise RuntimeError(f"Falha ao baixar PDF após três tentativas: {last_error}")
 
 
+def summarize_page_text(page_number: int, value: str) -> dict[str, Any]:
+    """Return non-content quality signals only; never emit page text."""
+    text = value or ""
+    visible = [char for char in text if not char.isspace()]
+    visible_count = len(visible)
+    alpha_count = sum(char.isalpha() for char in visible)
+    replacement_count = text.count("\\ufffd")
+    control_count = sum(
+        1 for char in text
+        if unicodedata.category(char) == "Cc" and char not in "\\n\\r\\t\\f"
+    )
+    suspicious = []
+    if len(text.strip()) < 80:
+        suspicious.append("LOW_OR_EMPTY_TEXT")
+    if visible_count and alpha_count / visible_count < 0.45:
+        suspicious.append("LOW_ALPHABETIC_RATIO")
+    if replacement_count:
+        suspicious.append("UNICODE_REPLACEMENT_CHARACTERS")
+    if control_count:
+        suspicious.append("UNEXPECTED_CONTROL_CHARACTERS")
+    return {
+        "page_number": page_number,
+        "characters": len(text),
+        "non_whitespace_characters": visible_count,
+        "alphabetic_characters": alpha_count,
+        "replacement_characters": replacement_count,
+        "unexpected_control_characters": control_count,
+        "suspicious_flags": suspicious,
+    }
+
+
 def inspect_pdf_bytes(record: dict[str, Any], data: bytes) -> dict[str, Any]:
     raw_sha256 = hashlib.sha256(data).hexdigest()
     reader = PdfReader(io.BytesIO(data), strict=False)
@@ -141,9 +172,10 @@ def inspect_pdf_bytes(record: dict[str, Any], data: bytes) -> dict[str, Any]:
         empty_password_status = "ACCEPTED"
 
     page_texts: list[str] = []
+    page_quality: list[dict[str, Any]] = []
     extraction_errors = 0
     pages_with_text = 0
-    for page in reader.pages:
+    for page_number, page in enumerate(reader.pages, start=1):
         try:
             page_text = page.extract_text() or ""
         except Exception:
@@ -152,6 +184,7 @@ def inspect_pdf_bytes(record: dict[str, Any], data: bytes) -> dict[str, Any]:
         if page_text.strip():
             pages_with_text += 1
         page_texts.append(page_text)
+        page_quality.append(summarize_page_text(page_number, page_text))
 
     extracted = "\n\f\n".join(page_texts)
     normalized = unicodedata.normalize("NFC", extracted.replace("\r\n", "\n").replace("\r", "\n"))
@@ -189,6 +222,10 @@ def inspect_pdf_bytes(record: dict[str, Any], data: bytes) -> dict[str, Any]:
         "pages_with_text": pages_with_text,
         "pages_without_text": len(reader.pages) - pages_with_text,
         "page_extraction_errors": extraction_errors,
+        "page_quality_diagnostics": page_quality,
+        "pages_flagged_for_visual_review": [
+            item["page_number"] for item in page_quality if item["suspicious_flags"]
+        ],
         "ocr_performed": False,
     }
 
