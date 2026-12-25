@@ -63,6 +63,16 @@ class SoloDataGateTests(unittest.TestCase):
             self.assertIn("licença apenas declarada ou sem comprovação verificável", report["blocked"][0]["reasons"])
 
 
+    def test_singular_obligation_field_is_accepted_for_solo_sft_source(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = make_source(root)
+            source.pop("obligations", None)
+            source["obligation"] = "Manter aviso Apache-2.0."
+            report = filter_manifest({"sources": [source]}, root)
+            self.assertEqual(report["allowed_count"], 1)
+            self.assertEqual(report["allowed"][0]["obligations"], ["Manter aviso Apache-2.0."])
+
     def test_pr350_manifest_fields_license_evidence_and_attribution_obligations(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
