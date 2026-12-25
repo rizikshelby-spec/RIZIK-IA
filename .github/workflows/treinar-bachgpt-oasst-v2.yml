@@ -26,7 +26,7 @@ concurrency:
 
 jobs:
   treinar-validar-ativar:
-    if: false # Desativado: o mesmo lote OASST não pode servir de pré-treino e depois de SFT.
+    if: ${{ false }} # Desativado: o mesmo lote OASST não pode servir de pré-treino e depois de SFT.
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
