@@ -123,5 +123,24 @@ class NeuralGeneralizationScoringTests(unittest.TestCase):
         self.assertNotIn("bachgpt-v2-oasst-candidate", workflow)
         self.assertIn("--candidate-unavailable", workflow)
 
+
+    def test_oasst_dependent_workflows_are_disabled_until_rights_approval(self):
+        root = Path(__file__).resolve().parents[1] / ".github" / "workflows"
+        jobs = {
+            "ativar-bachgpt-v2-experimental.yml": "ativar-base",
+            "diagnosticar-transformer-independente.yml": "diagnostic",
+            "avaliar-bachgpt-bpe-fixed-baseline.yml": "fixed-bpe-baseline",
+            "treinar-bachgpt-small-scale-ptbr.yml": "compare-small-models",
+            "treinar-bachgpt-oasst-v2.yml": "treinar-validar-ativar",
+        }
+        for filename, job in jobs.items():
+            with self.subTest(workflow=filename, job=job):
+                lines = (root / filename).read_text(encoding="utf-8").splitlines()
+                index = lines.index(f"  {job}:")
+                self.assertTrue(
+                    lines[index + 1].strip().startswith("if: false"),
+                    f"{filename}:{job} precisa permanecer bloqueado até aprovação.",
+                )
+
 if __name__ == "__main__":
     unittest.main()
