@@ -155,5 +155,26 @@ class NeuralGeneralizationScoringTests(unittest.TestCase):
                     f"{filename}:{job} precisa permanecer bloqueado até aprovação.",
                 )
 
+
+    def test_safe_pretraining_workflow_runs_strict_preflight_before_optimizer(self):
+        workflow = (
+            Path(__file__).resolve().parents[1]
+            / ".github"
+            / "workflows"
+            / "treinar-bachgpt-base.yml"
+        ).read_text(encoding="utf-8")
+        preflight = "python scripts/preflight_strict_pretraining.py --data-dir corpus"
+        training = "python motor_generativo.py --data-dir corpus"
+        self.assertIn(preflight, workflow)
+        self.assertIn(training, workflow)
+        self.assertLess(
+            workflow.index(preflight),
+            workflow.index(training),
+            "o preflight estrito precisa ser executado antes de qualquer passo do otimizador",
+        )
+        self.assertIn("assert report[\"status\"]==\"combined_candidate_pending_strict_preflight\"", workflow)
+        self.assertIn("assert report[\"training_started\"] is False", workflow)
+        self.assertIn("Preflight estrito — direitos independentes, escala e diversidade", workflow)
+
 if __name__ == "__main__":
     unittest.main()
