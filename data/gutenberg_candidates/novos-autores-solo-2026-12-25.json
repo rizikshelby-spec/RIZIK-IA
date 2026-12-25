@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "status": "bibliographic_candidates_only",
+  "policy": "Solo path: only item-level sources with verified provenance, exact edition, clear reuse terms and public-domain status can be considered. All permissions remain false until source snapshot and terms are verified.",
+  "candidates": [
+    {
+      "source_id": "PG-22044",
+      "title": "Indice chronologico dos factos mais notaveis da Historia do Brasil desde seu descobrimento em 1500 até 1849",
+      "author": "Agostinho Marques Perdigão Malheiro",
+      "author_death_year": 1881,
+      "edition": "Rio de Janeiro, Typographia de Francisco de Paula Brito, 1850",
+      "source_url": "https://www.gutenberg.org/ebooks/22044",
+      "death_evidence": "https://www.camara.leg.br/deputados/961/biografia",
+      "rights_status": "public_domain_candidate_source_hash_pending",
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "checkpoint_distribution_permission": false,
+      "hash_pinned": false
+    },
+    {
+      "source_id": "WIKISOURCE-A-MORENINHA-1860",
+      "title": "A Moreninha",
+      "author": "Joaquim Manuel de Macedo",
+      "author_death_year": 1882,
+      "edition": "4ª edição, Rio de Janeiro, Brandão e Irmão, 1860",
+      "source_url": "https://pt.wikisource.org/wiki/A_Moreninha_(1860)",
+      "death_evidence": "https://www.academia.org.br/academicos/joaquim-manuel-de-macedo/biografia",
+      "text_layer_license": "CC BY-SA 4.0 on Wikisource transcription",
+      "rights_status": "underlying_work_public_domain_candidate_transcription_license_review_required",
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "checkpoint_distribution_permission": false,
+      "hash_pinned": false
+    },
+    {
+      "source_id": "BBM-OS-SERTOES-1905",
+      "title": "Os Sertões",
+      "author": "Euclides da Cunha",
+      "author_death_year": 1909,
+      "edition": "3ª edição corrigida, Laemmert & C., Rio de Janeiro, 1905 (scan identificado como origem BBM Digital)",
+      "source_url": "https://pt.wikisource.org/wiki/Ficheiro:Os_sert%C3%B5es_1905.djvu",
+      "text_reference": "https://pt.wikisource.org/wiki/Os_Sert%C3%B5es_(1902)",
+      "death_evidence": "https://www.academia.org.br/academicos/euclides-da-cunha/biografia",
+      "text_layer_license": "CC BY-SA 4.0 on Wikisource transcription; scan/source terms require item-level confirmation",
+      "rights_status": "public_domain_candidate_scan_terms_and_ocr_review_required",
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "checkpoint_distribution_permission": false,
+      "hash_pinned": false
+    },
+    {
+      "source_id": "WIKISOURCE-LIRA-1862",
+      "title": "Lira dos Vinte Anos",
+      "author": "Álvares de Azevedo",
+      "author_death_year": 1852,
+      "edition": "Organização de Domingos Jaci Monteiro, 1862; não usar a composição editorial de 1942",
+      "source_url": "https://pt.wikisource.org/wiki/Lira_dos_Vinte_Anos",
+      "death_evidence": "https://www.academia.org.br/academicos/alvares-de-azevedo/biografia",
+      "text_layer_license": "CC BY-SA 4.0 on Wikisource transcription",
+      "rights_status": "underlying_work_public_domain_candidate_transcription_license_and_edition_review_required",
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "checkpoint_distribution_permission": false,
+      "hash_pinned": false
+    },
+    {
+      "source_id": "WIKISOURCE-ESPUMAS-FLUTUANTES-1913",
+      "title": "Espumas Flutuantes",
+      "author": "Castro Alves",
+      "author_death_year": 1871,
+      "edition": "3ª edição, 1913, Livraria Garnier",
+      "source_url": "https://pt.wikisource.org/wiki/Espumas_Flutuantes_(1913)",
+      "death_evidence": "https://www.academia.org.br/academicos/castro-alves/obras",
+      "text_layer_license": "CC BY-SA 4.0 on Wikisource transcription",
+      "rights_status": "hold_mixed_authorship_translations_third_party_poems_and_critical_material",
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "checkpoint_distribution_permission": false,
+      "hash_pinned": false
+    }
+  ]
+}
