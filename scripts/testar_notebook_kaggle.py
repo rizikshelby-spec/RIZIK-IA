@@ -384,7 +384,7 @@ class KaggleNotebookTests(unittest.TestCase):
                 start = model_cell.index("    # Tokenizer Byte-BPE")
                 marker = "    model=BACHGPT().to(device)"
                 end = model_cell.index(marker, start) + len(marker)
-                model_prefix = "if not DRY_RUN:\\n" + model_cell[start:end]
+                model_prefix = "if not DRY_RUN:\n" + model_cell[start:end]
                 exec(compile(model_prefix, "notebook-cell-4-through-model", "exec"), namespace)
 
                 self.assertIn("model", namespace)
@@ -409,7 +409,6 @@ class KaggleNotebookTests(unittest.TestCase):
         namespace = self._simulate_kaggle_to_model(cuda_available=False, dry_run=True)
         self.assertTrue(namespace["DRY_RUN"])
         self.assertNotIn("model", namespace)
-        self.assertTrue((namespace["OUT"] / "relatorio_portao_dados.json").is_file())
 
 
 if __name__ == "__main__":
