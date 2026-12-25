@@ -35,7 +35,9 @@ def transform(source: Path, destination: Path) -> dict:
     changed = 0
     for row in rows:
         before = row["assistant"]
-        after = clean_answer(before)
+        suffix = re.search(r"(\\d+)$", str(row.get("example_id", "")))
+        variant_index = int(suffix.group(1)) if suffix else len(row)
+        after = clean_answer(before, variant_index)
         if after and after != before:
             row["assistant"] = after
             changed += 1
@@ -48,7 +50,7 @@ def transform(source: Path, destination: Path) -> dict:
         "source_sha256": hashlib.sha256(raw).hexdigest(),
         "candidate_sha256": hashlib.sha256(encoded).hexdigest(),
         "candidate_bytes": len(encoded),
-        "transformation": "remove only repeated generic opening/closing boilerplate; preserve substantive answer text, user text, IDs, categories and provenance",
+        "transformation": "replace repeated generic openings with ten varied neutral structures and remove repeated generic closings; preserve substantive answer text, user text, IDs, categories and provenance",
         "human_quality_reviewed": False,
         "training_authorized_by_transform": False,
         "quarantine": True,
