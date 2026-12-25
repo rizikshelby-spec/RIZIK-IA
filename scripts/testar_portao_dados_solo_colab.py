@@ -136,6 +136,25 @@ class SoloDataGateTests(unittest.TestCase):
                     "independent_reviews_claimed": True,
                 }}, root)
 
+
+    def test_knowledge_only_source_is_not_used_for_training(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = make_source(root)
+            source["uses"] = ["knowledge_with_source"]
+            report = filter_manifest({"sources": [source]}, root)
+            self.assertEqual(report["blocked_count"], 1)
+            self.assertIn("conhecimento com fonte não é treino", report["blocked"][0]["reasons"])
+
+    def test_solo_owner_check_is_not_required_or_called_independent(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = make_source(root)
+            source["solo_check"] = {"performed_by": "project_owner", "decision": "checked"}
+            report = filter_manifest({"sources": [source]}, root)
+            self.assertEqual(report["allowed_count"], 1)
+            self.assertNotIn("independent_review", report["allowed"][0])
+
     def test_duplicate_source_id_is_blocked_without_blocking_other_source(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
