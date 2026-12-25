@@ -15,7 +15,7 @@ Fontes com versão ou hash ausentes continuam bloqueadas para ingestão. A palav
 | `mozilla_common_voice_pt_br_text` | Common Voice | Ingestão condicional via MDC | Apenas texto pt-BR, campo sentence; nunca tentar identificar falantes; não espelhar, republicar ou redistribuir o dataset fora do MDC. |
 | `dataseek_dou_do1_do1e` | Dataseek DOU | Quarentena | Cartão declara CC0, mas evidência oficial do snapshot exato não foi confirmada. Não ingerir até resolver licença/escopo e privacidade. |
 
-A licença CC0 dos dados estruturados do Wikidata cobre main, Property, Lexeme e EntitySchema; outros namespaces contêm texto sob CC BY-SA 4.0. O manifesto, portanto, restringe a extração aos namespaces estruturados CC0. Evidência: https://www.wikidata.org/wiki/Wikidata:Licensing
+A política CC0 do Wikidata cobre dados estruturados de itens, propriedades, lexemas e esquemas de entidade; texto em outros namespaces está sob CC BY-SA 4.0. O dump JSONL usado no perfil implementado só permite tipos item/property/lexeme; EntitySchema não é presumido nem coletado sem adaptador próprio. Evidência: https://www.wikidata.org/wiki/Wikidata:Licensing
 
 A licença Unicode License v3 aplica-se aos arquivos de dados elegíveis, não automaticamente à especificação/documentação CLDR. Usar somente o arquivo de dados indicado e preservar o aviso exato do release. Evidência: https://unicode.org/policies/licensing_policy.html e https://github.com/unicode-org/cldr/blob/release-49/LICENSE
 
