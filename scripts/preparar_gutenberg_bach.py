@@ -366,7 +366,7 @@ def prepare_corpus(
             encoding="utf-8",
         )
         report = {
-            "status": "AUTHORIZED_CORPUS_PREPARED",
+            "status": "OWNER_APPROVED_BATCH_PREPARED_PENDING_INDEPENDENT_REVIEWS",
             "authorization_evidence": approval_evidence,
             "source_commit": source_commit,
             "work_count": len(documents),
