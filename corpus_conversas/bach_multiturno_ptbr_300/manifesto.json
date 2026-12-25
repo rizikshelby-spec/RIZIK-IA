@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "dataset_id": "BACH-MULTITURNO-PTBR-300-2026-12-25",
+  "purpose": "training_candidate_quarantined",
+  "origin": "300 conversas originais geradas por IA especificamente para BACH nesta contribuição.",
+  "created_for": "BACH AI",
+  "license": "Apache-2.0",
+  "license_status": "owner_confirmed_by_project_owner_in_current_request",
+  "record_count": 300,
+  "category_counts": {
+    "saudacao": 30,
+    "apresentacao": 30,
+    "sentimentos": 30,
+    "estudo": 30,
+    "matematica": 30,
+    "receita": 30,
+    "brasil": 30,
+    "ciencia": 30,
+    "dia_a_dia": 30,
+    "capacidades_bach": 30
+  },
+  "conversation_turns_min": 3,
+  "conversation_turns_max": 6,
+  "messages_per_conversation": "varies_within_6_to_12",
+  "sha256": "5ddc10b4ccb219d3e1782b156e2b1f49d67fd0de47288639cc34a8c6834d905b",
+  "training_permission": false,
+  "commercial_use_enabled": false,
+  "checkpoint_distribution_enabled": false,
+  "quarantine": true,
+  "quarantine_reason": "Aguardar conferência do proprietário; não integrar automaticamente a treino, RAG, embeddings ou checkpoints.",
+  "independent_reviews_claimed": false,
+  "naturalness_revision": "2026-12-25: rewritten 300 conversations with varied colloquial openings, distinct category-specific advice, follow-up questions and response pacing; owner review remains pending"
+}
