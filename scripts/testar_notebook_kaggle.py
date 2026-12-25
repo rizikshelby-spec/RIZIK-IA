@@ -539,6 +539,14 @@ class KaggleNotebookTests(unittest.TestCase):
         self.assertNotIn("avaliacao_200", selector)
         self.assertIn("torch.multinomial", sft_source)
 
+    def test_eval_200_reuses_validation_selected_decoder_without_prompt_reimplementation(self):
+        evaluation_cell = "".join(self.nb["cells"][7]["source"])
+        self.assertIn("_sft_select_decoding(", "".join(self.nb["cells"][6]["source"]))
+        self.assertIn("decoding_config", evaluation_cell)
+        self.assertIn("return _sft_generate_one(", evaluation_cell)
+        self.assertNotIn("torch.argmax(scores)", evaluation_cell)
+        self.assertNotIn("prompt='Usuário:", evaluation_cell)
+
     def test_sft_mixture_balances_source_sizes_without_changing_eligibility(self):
         sft_source = "".join(self.nb["cells"][6]["source"])
         self.assertIn("median_source_count", sft_source)
