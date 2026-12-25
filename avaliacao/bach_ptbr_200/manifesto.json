@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "dataset_id": "BACH-EVAL-PTBR-200-2026-12-25",
+  "purpose": "evaluation_only",
+  "origin": "Perguntas e critérios originais gerados por IA especificamente para medir conversa PT-BR na BACH.",
+  "created_for": "BACH AI",
+  "license": "Apache-2.0",
+  "license_status": "owner_confirmed_by_project_owner_in_current_request",
+  "record_count": 200,
+  "category_counts": {
+    "saudacao": 20,
+    "apresentacao": 20,
+    "sentimentos": 20,
+    "estudo": 20,
+    "matematica": 20,
+    "receita": 20,
+    "brasil": 20,
+    "ciencia": 20,
+    "dia_a_dia": 20,
+    "capacidades_bach": 20
+  },
+  "sha256": "f8a3918893ec04fb9251102dee1b1a6aef4d7cb554f85aa80eafeabb03a22c57",
+  "training_permission": false,
+  "rag_permission": false,
+  "embedding_permission": false,
+  "quarantine": true,
+  "not_for_training": true,
+  "not_for_rag": true,
+  "not_for_embeddings": true,
+  "frozen_cases": "Os 31 casos congelados não foram acessados, copiados nem adaptados."
+}
