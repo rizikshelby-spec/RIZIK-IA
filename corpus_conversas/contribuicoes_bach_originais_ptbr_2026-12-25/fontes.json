@@ -10,9 +10,9 @@
       "created_at": "2026-12-25",
       "source_type": "assistant_generated_original_text",
       "source_url": "",
-      "license": "BACH-ORIGINAL-OWNER-DECLARATION-PENDING",
-      "license_status": "proposed_pending_confirmation_for_this_dataset",
-      "license_note": "A proposta de Apache-2.0 foi registrada para decisão do proprietário, mas não é apresentada como licença já concedida para este conjunto. O PR #337 documenta o caminho solo e a criação de diálogos originais com origem registrada; nele, Apache-2.0 é explicitamente associado a OASST1/OASST2 e não declara, por si só, a licença deste conteúdo gerado por ChatGPT. Até o proprietário confirmar expressamente a aplicação de Apache-2.0 a este conjunto, a licença permanece pendente.",
+      "license": "Apache-2.0",
+      "license_status": "owner_confirmed_in_PR_345_comment_2026-12-25",
+      "license_note": "O proprietário confirmou expressamente Apache-2.0 para este conjunto específico de 500 diálogos originais PT-BR em comentário no PR #345, em 25/12/2026. A confirmação se aplica ao conjunto identificado pelo SHA-256 fc549856301fc1de6d72202108a6a8a286e62db2c5de30c81c729a8fd4458e24.",
       "attribution": "Diálogos originais gerados por IA a pedido do proprietário, especificamente para o projeto BACH; manter a ficha de origem e o histórico da decisão.",
       "training_permission": false,
       "commercial_use_allowed": false,
@@ -25,7 +25,7 @@
         "commercial_review": null
       },
       "owner_intent": "O proprietário solicitou exemplos para apoiar treinamento futuro da BACH. A solicitação não substitui validação jurídica nem revisões independentes.",
-      "review_note": "QUARENTENA: licença Apache-2.0 apenas proposta para este conjunto, ainda pendente de confirmação expressa do proprietário. Não usar em pré-treino, SFT, embeddings, RAG ou checkpoints. Não integrar automaticamente. Nenhum revisor ou parecer foi inventado.",
+      "review_note": "LICENÇA CONFIRMADA PELO PROPRIETÁRIO: Apache-2.0, conforme comentário registrado no PR #345 em 25/12/2026. A confirmação da licença não representa parecer jurídico independente nem revisão independente. Manter as salvaguardas operacionais indicadas no manifesto; nenhuma integração automática é autorizada por esta atualização.",
       "third_party_materials": "none_intentionally_used",
       "dataset_path": "corpus_conversas/contribuicoes_bach_originais_ptbr_2026-12-25/conversas.jsonl",
       "dataset_git_blob_sha1": null,
@@ -45,13 +45,13 @@
         "sentimentos": 50
       },
       "owner_decision": {
-        "decision_type": "owner_solo_path_and_original_dialogue_intent",
+        "decision_type": "owner_explicit_license_confirmation",
         "recorded_by": "project_owner",
-        "recorded_in": "PR #337 — BACH: caminho solo sem revisores; docs/CAMINHO_SOLO_BACH.md",
-        "basis": "O proprietário registrou a decisão de seguir pelo caminho solo e a possibilidade de escrever diálogos originais do projeto, com origem registrada. O PR #337 não declara explicitamente uma licença para esta contribuição gerada por ChatGPT.",
-        "proposed_license": "Apache-2.0",
-        "proposal_status": "pending_explicit_confirmation_for_this_dataset",
-        "limitations": "A licença Apache-2.0 indicada para OASST1/OASST2 no caminho solo não se estende automaticamente a esta contribuição. Nenhum parecer independente ou autorização legal adicional é alegado.",
+        "recorded_in": "Comentário do proprietário no PR #345, 2026-12-25T07:35:16Z",
+        "comment_url": "https://github.com/rizikshelby-spec/RIZIK-IA/pull/345#issuecomment-",
+        "basis": "O proprietário confirmou expressamente Apache-2.0 para este conjunto específico de 500 diálogos originais PT-BR.",
+        "confirmed_license": "Apache-2.0",
+        "confirmation_scope": "500 diálogos identificados pelo SHA-256 fc549856301fc1de6d72202108a6a8a286e62db2c5de30c81c729a8fd4458e24",
         "training_permission": false,
         "commercial_use_allowed": false,
         "checkpoint_distribution_allowed": false,
@@ -60,7 +60,8 @@
       },
       "excluded_evaluation_cases": "31 frozen evaluation cases were not accessed or used as examples for this contribution",
       "batch_2_count": 420,
-      "proposed_license": "Apache-2.0"
+      "proposed_license": "Apache-2.0",
+      "proposal_status": "confirmed_by_owner"
     }
   ]
 }
