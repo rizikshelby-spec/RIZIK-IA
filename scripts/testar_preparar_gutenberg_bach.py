@@ -186,6 +186,15 @@ class PrepareBachGutenbergTests(unittest.TestCase):
 
         self.assertIs(provenance["whole_document_splits_preserved"], True)
         self.assertEqual(len(provenance["documents"]), len(manifest["works"]))
+        from scripts.preflight_strict_pretraining import audit_source_rights_before_tokenizer
+        report = audit_source_rights_before_tokenizer(output_dir, output_dir / "fontes.json")
+        self.assertEqual(report["status"], "blocked")
+        self.assertFalse(report["tokenizer_training_started"])
+        self.assertFalse(report["optimizer_started"])
+        self.assertTrue(any("não está aprovado" in item for item in report["blockers"]))
+        self.assertTrue(any("Autores literários distintos no treino" in item for item in report["blockers"]))
+        self.assertTrue(any("Validation sem autoria literária inédita" in item for item in report["blockers"]))
+        self.assertTrue(any("Test sem autoria literária inédita" in item for item in report["blockers"]))
         for document in provenance["documents"]:
             self.assertEqual(document["content_family"], "literature")
             self.assertTrue(document["author"])
