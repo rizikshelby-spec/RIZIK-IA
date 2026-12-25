@@ -111,10 +111,10 @@ def summarize_page_text(page_number: int, value: str) -> dict[str, Any]:
     visible = [char for char in text if not char.isspace()]
     visible_count = len(visible)
     alpha_count = sum(char.isalpha() for char in visible)
-    replacement_count = text.count("\\ufffd")
+    replacement_count = text.count("\ufffd")
     control_count = sum(
         1 for char in text
-        if unicodedata.category(char) == "Cc" and char not in "\\n\\r\\t\\f"
+        if unicodedata.category(char) == "Cc" and char not in "\n\r\t\f"
     )
     suspicious = []
     if len(text.strip()) < 80:
