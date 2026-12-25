@@ -104,6 +104,8 @@ def evaluate_source(source: dict, data_root: Path) -> tuple[bool, list[str], dic
     commercial = _first(source, "commercial_use_allowed", "commercial_use", "uso_comercial_permitido", "uso_comercial", default=None)
     if commercial is not True:
         reasons.append("uso comercial não autorizado ou não comprovado")
+    if source.get("training_permission") is False or source.get("permissao_treinamento") is False:
+        reasons.append("treinamento explicitamente não autorizado no manifesto")
 
     expected_hash = str(_first(source, "sha256", "hash_sha256", "hash", default="")).strip().lower()
     if not re.fullmatch(r"[0-9a-f]{64}", expected_hash):
