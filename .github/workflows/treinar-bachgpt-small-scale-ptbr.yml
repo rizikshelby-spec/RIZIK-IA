@@ -23,7 +23,7 @@ concurrency:
 
 jobs:
   compare-small-models:
-    if: false # preflight estrito pendente; OASST holdout em quarentena; nenhum pré-treino pode iniciar.
+    if: ${{ false }} # preflight estrito pendente; OASST holdout em quarentena; nenhum pré-treino pode iniciar.
     runs-on: ubuntu-latest
     timeout-minutes: 240
     env:
