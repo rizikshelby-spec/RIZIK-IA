@@ -69,6 +69,8 @@ class KaggleNotebookTests(unittest.TestCase):
         self.assertIn("PREFLIGHT CONCLUÍDO", self.code)
         self.assertIn("if not DRY_RUN:", self.code)
         self.assertIn("tok.train_from_iterator", self.code)
+        self.assertIn("if not torch.cuda.is_available() and not DRY_RUN:", self.code)
+        self.assertIn("o preflight pode rodar em CPU", self.code)
 
     def test_small_model_profile_is_sized_for_current_corpus(self):
         self.assertIn("'small_446k'", self.code)
