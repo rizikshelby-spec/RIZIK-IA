@@ -62,6 +62,19 @@ class SoloDataGateTests(unittest.TestCase):
             self.assertEqual(report["blocked_count"], 1)
             self.assertIn("licença apenas declarada ou sem comprovação verificável", report["blocked"][0]["reasons"])
 
+
+    def test_pr350_manifest_fields_license_evidence_and_attribution_obligations(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = make_source(root)
+            source["license"] = "Apache-2.0"
+            source["license_evidence_url"] = "https://www.apache.org/licenses/LICENSE-2.0"
+            source["legal_reviewed"] = True
+            source.pop("obligations")
+            source["attribution_obligations"] = ["Manter aviso Apache-2.0"]
+            report = filter_manifest({"sources": [source]}, root)
+            self.assertEqual(report["allowed_count"], 1)
+
     def test_noncommercial_source_is_blocked(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
