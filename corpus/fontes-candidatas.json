@@ -552,11 +552,11 @@
         "tokenizer_diagnostic_candidate"
       ],
       "status": "candidate_requires_cc0_snapshot_author_and_brazilian_variant_review",
-      "license_default": "CC0-1.0 (dedicated sentences_CC0 export only); general sentences export is CC-BY-2.0-France",
-      "license_claim": "A página oficial de downloads informa que os exports textuais gerais são CC-BY 2.0 France e que uma parte das frases está disponível separadamente sob CC0 1.0 no arquivo sentences_CC0. O arquivo CC0 contém ID, idioma, texto e data de modificação; para autoria e originalidade é necessário cruzar o ID com sentences_detailed (usuário/datas) e sentences_base (original ou tradução). As licenças de áudio são diferentes e não fazem parte desta candidatura.",
+      "license_default": "CC0-1.0 for sentence text in the dedicated sentences_CC0 export only; general textual exports and companion metadata use default CC-BY-2.0-France unless separately documented",
+      "license_claim": "A página oficial informa que os exports textuais gerais do Tatoeba são CC-BY 2.0 France e que parte das frases está disponível separadamente no arquivo sentences_CC0 sob CC0 1.0. A regra oficial do CC0 limita essa opção a frases originais criadas pelo próprio contribuinte; traduções e áudio não podem receber CC0. O arquivo sentences_CC0 contém ID, idioma, texto e data de modificação. sentences_detailed fornece username e datas; sentences_base identifica original versus tradução. Como os exports auxiliares não são identificados como parte do subconjunto CC0, tratá-los sob o padrão CC-BY 2.0 France e preservar a atribuição do Tatoeba/contribuidor.",
       "reported_scope": "A lista oficial de idiomas do export sentences_CC0 inclui Portuguese, mas o código por não distingue português brasileiro de português europeu ou outras variantes. A quantidade de frases originais realmente brasileiras e a distribuição de autores ainda não foram medidas. O índice público lista os exports semanais de 19/12/2026. Nenhum arquivo foi baixado.",
       "authors": "Contribuidores identificados por sentença; preservar autor, ID da frase, licença e proveniência no manifesto de cada registro.",
-      "acceptance_rule": "Usar inicialmente somente o arquivo dedicado sentences_CC0, não o export textual geral CC-BY. Fixar snapshot, data e SHA-256. Cruzar sentence_id com sentences_detailed para obter usuário/autor e datas, e com sentences_base para reter somente frases originais (base=0), excluindo traduções e base desconhecida. Filtrar language=por, mas confirmar variante pt-BR por revisão linguística/proveniência humana; não inferir Brasil apenas pelo código por. Preservar sentence_id, autor, datas, licença CC0 e hash no manifesto; revisar PII, conteúdo de terceiros e qualidade. Não usar áudio nem converter frases em diálogo user/assistant. Manter em quarentena até revisão humana, diversidade por autor e inclusão formal no manifesto autorizado.",
+      "acceptance_rule": "Usar somente o texto do arquivo dedicado sentences_CC0 e reter apenas sentenças originais (base=0), excluindo traduções e base desconhecida, pois o CC0 do Tatoeba só se aplica a frases originais do próprio contribuidor; não usar áudio. Fixar snapshot, data e SHA-256. Cruzar sentence_id com sentences_detailed para obter username/autor e datas, e com sentences_base para confirmar originalidade. Tratar sentences_detailed e sentences_base como exports auxiliares CC-BY 2.0 France até que exista prova específica em contrário; preservar atribuição ao Tatoeba e contributor/username conforme aplicável, além de IDs e datas. Filtrar language=por, mas confirmar variante pt-BR por revisão linguística/proveniência humana; não inferir Brasil apenas pelo código por. Preservar sentence_id, autor, datas, licença e hash no manifesto; revisar PII, conteúdo de terceiros e qualidade. Não converter frases em diálogo user/assistant. Manter em quarentena até revisão humana, diversidade por autor e inclusão formal no manifesto autorizado.",
       "exclusions": [
         "export geral CC-BY 2.0 France sem processo separado de atribuição",
         "traduções e frases com base desconhecida",
@@ -564,13 +564,15 @@
         "frases não identificadas como português brasileiro por revisão",
         "áudio e metadados de voz",
         "frases com PII, qualidade inadequada ou proveniência de terceiros não resolvida",
-        "qualquer uso como SFT conversacional user/assistant"
+        "qualquer uso como SFT conversacional user/assistant",
+        "não presumir que sentences_detailed ou sentences_base herdem CC0; tratar exports auxiliares sob CC-BY 2.0 France e preservar atribuição"
       ],
       "training_permission": false,
       "commercial_use_allowed": false,
       "legal_reviewed": false,
       "checkpoint_distribution_permission": false,
-      "note": "Candidato lexical preferencial pela subcoleção CC0 1.0. O CC0 reduz a restrição autoral, mas não elimina revisão de privacidade, proveniência, qualidade, variantes, concentração de autores e integridade. Não baixar, importar ou treinar até revisão humana."
+      "note": "Candidato lexical baseado somente no texto CC0 de frases originais. Metadados auxiliares devem manter atribuição CC-BY 2.0 France; traduções e áudio ficam excluídos. CC0 não elimina revisão de privacidade, proveniência, qualidade, variantes, concentração de autores e integridade. Não baixar, importar ou treinar até revisão humana.",
+      "metadata_license": "Treat sentences_detailed and sentences_base as CC-BY-2.0-France companion exports unless Tatoeba documents an item-specific CC0 exception; preserve Tatoeba and contributor attribution when using their metadata"
     },
     {
       "id": "PIRA-PTBR-QA-LICENSE-SCOPE-CONFLICT",
