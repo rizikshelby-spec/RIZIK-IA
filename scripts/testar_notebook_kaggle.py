@@ -386,7 +386,7 @@ class KaggleNotebookTests(unittest.TestCase):
                     },
                     "obligations": ["Manter os avisos de licença."],
                     "commercial_use_allowed": True,
-                    "uses": ["sft"],
+                    "uses": ["pretraining"],
                     "status": "approved",
                     "quality_status": "approved",
                     "quarantine": False,
