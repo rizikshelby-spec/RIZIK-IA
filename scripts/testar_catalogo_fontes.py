@@ -228,7 +228,7 @@ class TestCatalogoFontes(unittest.TestCase):
         data = json.loads(CATALOG.read_text(encoding="utf-8"))
         source = next(x for x in data["candidates"] if x["id"] == "BRATAO-CORPUS-PTBR-V1-UPSTREAM-RIGHTS-UNRESOLVED")
         self.assertEqual(source["status"], "quarantined_source_level_rights_and_upstream_provenance_unresolved")
-        self.assertEqual(source["license_claim"].split("ODC-By")[1].split(" ")[0], "1.0")
+        self.assertIn("ODC-By 1.0", source["license_claim"])
         self.assertIn("Madras1/corpus-ptbr-v1", source["upstream_dataset_reference"])
         self.assertIn("1.586.155", source["reported_scope"])
         self.assertIn("c4_pt", source["acceptance_rule"])
