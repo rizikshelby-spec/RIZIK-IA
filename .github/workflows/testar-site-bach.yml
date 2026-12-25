@@ -97,8 +97,8 @@ jobs:
                 elif [ "$status_http" != "200" ]; then
                   last_diag="experimental-status.json: HTTP ${status_http:-000}; $(cat /tmp/bach-status-curl.err 2>/dev/null || true)"
                 else
-                  if actual_values="$(python3 -c 'import json; m=json.load(open("/tmp/bach-core-manifest.json")); s=json.load(open("/tmp/bach-core-status.json")); print("\\t".join([str(m["architecture"]), str(m["tokenizer_type"]), str(s["model_architecture"])]))' 2>&1)"; then
-                    IFS=$'\\t' read -r actual_architecture actual_tokenizer status_architecture <<< "$actual_values"
+                  if actual_values="$(python3 -c 'import json; m=json.load(open("/tmp/bach-core-manifest.json")); s=json.load(open("/tmp/bach-core-status.json")); print("|".join([str(m["architecture"]), str(m["tokenizer_type"]), str(s["model_architecture"])]))' 2>&1)"; then
+                    IFS='|' read -r actual_architecture actual_tokenizer status_architecture <<< "$actual_values"
                     if [ "$actual_architecture" = "$expected_architecture" ] && [ "$actual_tokenizer" = "$expected_tokenizer" ] && [ "$status_architecture" = "$expected_architecture" ]; then
                       echo "Versão auditada e núcleo experimental publicados: $expected_cognition ($expected_architecture)."
                       exit 0
