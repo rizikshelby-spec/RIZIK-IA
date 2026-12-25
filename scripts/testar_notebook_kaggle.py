@@ -283,6 +283,12 @@ class KaggleNotebookTests(unittest.TestCase):
         self.assertIn("MIN_TOKENS_PER_PARAMETER = 20", self.code)
 
 
+    def test_pretraining_and_sft_sources_are_separated(self):
+        self.assertIn('pretraining_records = [r for r in records if normalized_uses(r) & {"pretraining", "pre_treino"}]', self.code)
+        self.assertIn('sft_records = [r for r in records if normalized_uses(r) & {"sft", "conversa_sft"}]', self.code)
+        self.assertIn('train_records = [r for r in pretraining_records if r["split"] == "train"]', self.code)
+        self.assertIn("Fontes SFT não podem completar esse orçamento", self.code)
+
     def test_intermediate_profile_fits_real_token_budget(self):
         parameters = 2048*144 + 256*144 + 4*(8*144*144 + 13*144) + 2*144
         self.assertEqual(parameters, 1_003_104)
