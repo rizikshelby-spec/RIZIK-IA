@@ -1,0 +1,13 @@
+import fs from "node:fs";
+import crypto from "node:crypto";
+const path = process.argv[2] ?? "data/quarentena/bach_ptbr_2000.jsonl";
+const rows = fs.readFileSync(path,"utf8").trim().split(/\r?\n/).map((s)=>JSON.parse(s));
+const norm=s=>s.normalize("NFKC").toLocaleLowerCase("pt-BR").replace(/\s+/g," ").trim();
+const q=rows.map(x=>norm(x.question)), a=rows.map(x=>norm(x.answer));
+const dupQ=q.length-new Set(q).size, dupA=a.length-new Set(a).size;
+const categories=Object.groupBy(rows,x=>x.category);
+const bad=rows.filter(x=>!x.id||!x.question||!x.answer||x.question.length<12||x.answer.length<35||x.answer.length>500||x.status!=="quarentena"||x.split!=="nao_avaliacao"||x.provenance!=="gerado_por_IA"||x.license!=="Apache-2.0");
+const hash=crypto.createHash("sha256").update(fs.readFileSync(path)).digest("hex");
+const report={count:rows.length,category_counts:Object.fromEntries(Object.entries(categories).map(([k,v])=>[k,v.length])),duplicate_questions:dupQ,duplicate_answers:dupA,invalid_records:bad.length,sha256:hash,quarantine_only:rows.every(x=>x.status==="quarentena"),evaluation_split_excluded:rows.every(x=>x.split==="nao_avaliacao")};
+console.log(JSON.stringify(report,null,2));
+if(rows.length!==2000||dupQ||dupA||bad.length||!report.quarantine_only||!report.evaluation_split_excluded)process.exit(1);
