@@ -54,6 +54,30 @@ class KaggleNotebookTests(unittest.TestCase):
         self.assertIn("casos_congelados", self.code)
         self.assertIn("benchmark_200", self.code)
 
+    def test_load_source_text_is_defined_before_use(self):
+        self.assertIn("def load_source_text(path):", self.code)
+        self.assertIn("load_source_text(r['_path'])", self.code)
+        self.assertIn("jsonl", self.code)
+
+    def test_gate_file_and_report_use_detected_environment_output(self):
+        self.assertIn('GATE_FILE = OUT / "portao_dados_solo_colab.py"', self.code)
+        self.assertIn('OUT / "relatorio_portao_dados.json"', self.code)
+        self.assertIn("sys.path.insert(0, str(OUT))", self.code)
+
+    def test_dry_run_stops_before_tokenizer_and_model_floor(self):
+        self.assertIn("if DRY_RUN:", self.code)
+        self.assertIn("PREFLIGHT CONCLUÍDO", self.code)
+        self.assertIn("if not DRY_RUN:", self.code)
+        self.assertIn("tok.train_from_iterator", self.code)
+
+    def test_small_model_profile_is_sized_for_current_corpus(self):
+        self.assertIn("'small_446k'", self.code)
+        self.assertIn("'full_23m'", self.code)
+        self.assertIn("TRAIN_CHARACTERS_ESTIMATE = 59_500_000", self.code)
+        self.assertIn("ESTIMATED_TRAIN_TOKENS", self.code)
+        self.assertIn("ESTIMATED_TOKEN_FLOOR", self.code)
+        self.assertIn("MIN_TOKENS_PER_PARAMETER = 20", self.code)
+
 
 if __name__ == "__main__":
     unittest.main()
