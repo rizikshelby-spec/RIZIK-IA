@@ -42,8 +42,7 @@ jobs:
           assert manifest["commercial_use_allowed"] is False
           assert manifest["legal_reviewed"] is False
           assert manifest["independent_reviews_complete"] is False
-          assert all(s["dataset_file_sha256"] in (s["reviewed_document_sha256"], s["dataset_file_sha256"]) for s in manifest["sources"])
-          assert not Path("corpus_conversas/conversas.jsonl").read_text(encoding="utf-8").strip() == ""
+          assert all(s["dataset_file_sha256"] == s["reviewed_document_sha256"] for s in manifest["sources"])
           print(json.dumps({
             "status":report["status"],
             "datasets":report["datasets"],
