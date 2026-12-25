@@ -539,6 +539,19 @@ class KaggleNotebookTests(unittest.TestCase):
         from types import SimpleNamespace
 
         helpers = self._load_sft_helpers()
+        repeated_rows = [
+            {"_source_id":"fixture-repeticao","messages":[
+                {"role":"assistant","content":"Olá, vamos conversar com calma. Depois explico o caso " + str(index) + " com detalhes."}
+            ]}
+            for index in range(5)
+        ]
+        capped_rows, capped_report = helpers["_sft_filter_repetition"](
+            repeated_rows, max_opening_rate=1.0, max_fourgram_rate=1.0
+        )
+        self.assertEqual(len(capped_rows), 3)
+        self.assertEqual(capped_report["removed_examples"], 2)
+        self.assertEqual(capped_report["removed_by_source"]["fixture-repeticao"], 2)
+
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             sources = []
