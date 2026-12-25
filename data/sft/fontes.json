@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "policy": "caminho_solo",
+  "history": {
+    "independent_review_documents": 44,
+    "independent_review_slots": 132,
+    "completed_independent_reviews": 0,
+    "statement": "Histórico preservado; revisões independentes não são requisito do SFT solo."
+  },
+  "sources": [
+    {
+      "id": "GIGAVERBO-V3-GENERAL-2026-12-25",
+      "title": "GigaVerbo v3 general-no-reasoning",
+      "dataset": "Polygl0t/gigaverbo-v3-sft",
+      "config": "general-no-reasoning",
+      "revision": "ef89c537554c59325974e2a73767fe5cb1460564",
+      "path": "gigaverbo-v3-sft-general.jsonl",
+      "sha256": "69151aa975ac50fb456e1c7cf60209b05fa6cdd32608b7422c992c6861823dcb",
+      "license": "Apache-2.0",
+      "license_verified": true,
+      "license_status": "manifesto-solo-dados.json",
+      "license_evidence_url": "https://huggingface.co/datasets/Polygl0t/gigaverbo-v3-sft/tree/ef89c537554c59325974e2a73767fe5cb1460564",
+      "obligation": "Manter aviso de licença Apache-2.0. Dados sintéticos gerados por modelo; origem registrada.",
+      "source_origin": "Respostas sintéticas geradas por modelo, conforme manifesto do caminho solo; não ocultar essa proveniência.",
+      "uses": [
+        "sft"
+      ],
+      "status": "approved",
+      "quality_status": "approved",
+      "quarantine": false,
+      "rejected": false,
+      "training_permission": true,
+      "commercial_use_allowed": true,
+      "split": "train",
+      "category": "conversa_geral",
+      "max_assistant_words": 70,
+      "owner_authorization": {
+        "basis": "Autorização expressa do proprietário nesta solicitação de 25/12/2026, limitada a general-no-reasoning e respostas curtas."
+      }
+    },
+    {
+      "id": "GIGAVERBO-V3-INSTRUCT-2026-12-25",
+      "title": "GigaVerbo v3 instruct-no-reasoning",
+      "dataset": "Polygl0t/gigaverbo-v3-sft",
+      "config": "instruct-no-reasoning",
+      "revision": "ef89c537554c59325974e2a73767fe5cb1460564",
+      "path": "gigaverbo-v3-sft-instruct.jsonl",
+      "sha256": "4e2dc2b189f7ecbbc1a4b792a5a904616a53c2b31d72b61939f3500049f243ce",
+      "license": "Apache-2.0",
+      "license_verified": true,
+      "license_status": "manifesto-solo-dados.json",
+      "license_evidence_url": "https://huggingface.co/datasets/Polygl0t/gigaverbo-v3-sft/tree/ef89c537554c59325974e2a73767fe5cb1460564",
+      "obligation": "Manter aviso de licença Apache-2.0. Dados sintéticos gerados por modelo; origem registrada.",
+      "source_origin": "Respostas sintéticas geradas por modelo, conforme manifesto do caminho solo; não ocultar essa proveniência.",
+      "uses": [
+        "sft"
+      ],
+      "status": "approved",
+      "quality_status": "approved",
+      "quarantine": false,
+      "rejected": false,
+      "training_permission": true,
+      "commercial_use_allowed": true,
+      "split": "train",
+      "category": "instrucoes",
+      "max_assistant_words": 70,
+      "owner_authorization": {
+        "basis": "Autorização expressa do proprietário nesta solicitação de 25/12/2026, limitada a instruct-no-reasoning e respostas curtas."
+      }
+    },
+    {
+      "id": "BACH-ORIGINAL-PTBR-2026-12-25-001",
+      "title": "500 diálogos originais PT-BR do projeto BACH",
+      "dataset": "rizikshelby-spec/RIZIK-IA PR 345",
+      "revision": "bach-dialogos-originais-ptbr-2026-12-25",
+      "path": "dialogos-originais-ptbr.jsonl",
+      "sha256": "fc549856301fc1de6d72202108a6a8a286e62db2c5de30c81c729a8fd4458e24",
+      "license": "Apache-2.0",
+      "license_verified": true,
+      "license_status": "proprietário confirmou no PR #345 em 25/12/2026",
+      "license_evidence_url": "https://github.com/rizikshelby-spec/RIZIK-IA/pull/345#issuecomment-8059866450",
+      "obligation": "Manter aviso Apache-2.0 e ficha de origem dos diálogos originais do projeto BACH.",
+      "source_origin": "500 diálogos originais gerados por IA a pedido do proprietário; licença Apache-2.0 confirmada pelo proprietário.",
+      "uses": [
+        "sft"
+      ],
+      "status": "approved",
+      "quality_status": "approved",
+      "quarantine": false,
+      "rejected": false,
+      "training_permission": true,
+      "commercial_use_allowed": true,
+      "split": "train",
+      "max_assistant_words": 90,
+      "owner_authorization": {
+        "basis": "Autorização expressa do proprietário nesta solicitação de 25/12/2026 para uso no SFT; licença confirmada no PR #345."
+      }
+    },
+    {
+      "id": "BACH-CANDIDATO-CORRIGIDO-PENDENTE",
+      "title": "Candidato corrigido — aguarda hash e auditoria de aberturas",
+      "status": "pending_audit",
+      "quality_status": "pending",
+      "quarantine": true,
+      "rejected": false,
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "uses": [
+        "sft"
+      ],
+      "exclusion_reason": "Não há nesta branch arquivo final, hash e resultado verificável da auditoria de aberturas. Só promover após todos esses itens passarem."
+    }
+  ]
+}
