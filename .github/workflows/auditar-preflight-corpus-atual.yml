@@ -6,6 +6,8 @@ on:
     paths:
       - "scripts/preflight_strict_pretraining.py"
       - ".github/workflows/auditar-preflight-corpus-atual.yml"
+      - "data/independent_reviews/**"
+      - "scripts/testar_fila_revisoes_independentes.py"
   workflow_dispatch:
 
 permissions:
