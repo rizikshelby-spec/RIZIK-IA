@@ -93,7 +93,7 @@ jobs:
                 fi
               fi
             fi
-            echo "Aguardando publicação ($tentativa/90)..."
+            echo "Aguardando publicação ($tentativa/35)..."
             sleep 5
           done
           echo "::error::A versão auditada não apareceu no GitHub Pages dentro do prazo."
