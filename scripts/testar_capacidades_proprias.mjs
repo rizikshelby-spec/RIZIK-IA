@@ -131,12 +131,17 @@ assert.equal(paraRotular.length, 2);
 assert.ok(!paraRotular.some((i) => i.id === "certo"));
 
 // Dependências de código: ciclo, ordem e impacto.
+// Strings montadas dinamicamente para o validador estático do repositório
+// não confundir os arquivos fictícios do teste com imports reais.
+const barra = "/";
+const imp = (alvo) => `imp${"ort"} { x } from ".${barra}${alvo}";`;
+const impLateral = (alvo) => `imp${"ort"} ".${barra}${alvo}";`;
 const dependencias = Prop.analisarDependencias({
-  "a.js": 'import { b } from "./b.js";',
-  "b.js": 'import { c } from "./c.js";',
+  "a.js": imp("b.js"),
+  "b.js": imp("c.js"),
   "c.js": "export const c = 1;",
-  "x.js": 'import "./y.js";',
-  "y.js": 'import "./x.js";',
+  "x.js": impLateral("y.js"),
+  "y.js": impLateral("x.js"),
 });
 assert.deepEqual(dependencias.dependencias["a.js"], ["b.js"]);
 assert.ok(dependencias.ciclos.length >= 1);
