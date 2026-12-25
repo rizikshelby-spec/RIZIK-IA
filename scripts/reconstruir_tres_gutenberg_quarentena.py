@@ -13,7 +13,7 @@ BOOKS = {
            "old_raw":"56e2179bc78ad6d6102148720c0b69ac4382a333ac7618eb476fe52bacd6a675",
            "old_clean":"4f663ce46e0d0ca1c8ac84bbbf8dfa38c049cac2bc7ac7ac3450215550dc7ed3"},
  "38496": {"title":"Ubirajara: Lenda Tupi","author":"José Martiniano de Alencar","death_year":1877,
-           "old_raw":"", 
+           "old_raw":"89f3f49b1803bf1ee4761bfaa86a5c24ad92c4843b84fde403eb97478acd31bb", 
            "old_clean":"c850a9839a208451070d007292e4384a8bc7b19dd5db953f8f684825adc949a5"},
 }
 BASE_URL="https://www.gutenberg.org/cache/epub/{id}/pg{id}.txt"
