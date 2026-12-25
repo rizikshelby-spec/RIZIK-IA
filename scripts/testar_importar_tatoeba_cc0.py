@@ -11,6 +11,8 @@ from scripts.importar_tatoeba_cc0 import (
     CC0_LICENSE,
     SOURCE_ID,
     author_family,
+    download_archives,
+    validate_official_redirect,
     prepare_rows,
     read_archive_rows,
     sha256_file,
@@ -181,6 +183,27 @@ class TatoebaCC0QuarantineTests(unittest.TestCase):
             with self.assertRaisesRegex(FileExistsError, "não sobrescrevendo"):
                 write_candidate(output, records, report)
             self.assertEqual(list(output.iterdir()), [])
+
+    def test_downloader_rejects_preexisting_directory_before_network_access(self):
+        with tempfile.TemporaryDirectory() as td:
+            target = Path(td) / "existing"
+            target.mkdir()
+            with self.assertRaisesRegex(FileExistsError, "diretório novo"):
+                download_archives(target)
+            self.assertEqual(list(target.iterdir()), [])
+
+    def test_download_redirect_must_remain_on_exact_official_host_and_path(self):
+        validate_official_redirect(
+            "https://downloads.tatoeba.org/exports/sentences_CC0.tar.bz2",
+            "sentences_CC0.tar.bz2",
+        )
+        for url in (
+            "http://downloads.tatoeba.org/exports/sentences_CC0.tar.bz2",
+            "https://example.com/exports/sentences_CC0.tar.bz2",
+            "https://downloads.tatoeba.org/other/sentences_CC0.tar.bz2",
+        ):
+            with self.assertRaisesRegex(ValueError, "origem não oficial"):
+                validate_official_redirect(url, "sentences_CC0.tar.bz2")
 
 if __name__ == "__main__":
     unittest.main()
