@@ -1,0 +1,769 @@
+{
+  "schema_version": 1,
+  "purpose": "Fila de pesquisa para diversificar o corpus literário da BACHGPT; não autoriza coleta, preparação, tokenizer, pré-treino ou SFT.",
+  "status": "QUARANTINE_PENDING_DOCUMENT_LEVEL_REVIEW",
+  "created_at": "2026-12-24",
+  "legal_basis_reference": "Lei 9.610/1998, art. 41: prazo patrimonial de 70 anos contado de 1º de janeiro do ano seguinte ao falecimento; verificar sucessores, coautoria, edição e componentes de terceiros para cada obra.",
+  "candidates": [
+    {
+      "candidate_id": "gutenberg-69187",
+      "title": "O Cortiço",
+      "author": "Aluísio Azevedo",
+      "author_death_year": 1913,
+      "estimated_brazilian_public_domain_start": "1984-01-01",
+      "project_gutenberg_ebook_id": "69187",
+      "source_url": "https://www.gutenberg.org/ebooks/69187",
+      "edition_note": "Original publication listed as Brazil: H. Garnier, 1897; Gutenberg credits image material from Gallica. Text-only extraction must exclude images and independently verify transcription/edition.",
+      "rights_status": "UNVERIFIED_FOR_BACH",
+      "review_status": "0_OF_3_INDEPENDENT_REVIEWS",
+      "training_permission": false,
+      "commercial_use_permission": false,
+      "checkpoint_distribution_permission": false,
+      "split": null
+    },
+    {
+      "candidate_id": "gutenberg-68541",
+      "title": "O Atheneu (chronica de saudades)",
+      "author": "Raul Pompéia",
+      "author_death_year": 1895,
+      "estimated_brazilian_public_domain_start": "1966-01-01",
+      "project_gutenberg_ebook_id": "68541",
+      "source_url": "https://www.gutenberg.org/ebooks/68541",
+      "edition_note": "Original publication listed as Brazil: Livraria Francisco Alves, 1888; Gutenberg credits Biblioteca Brasiliana USP Digital illustrations. Text-only extraction and edition/transcription review required.",
+      "rights_status": "UNVERIFIED_FOR_BACH",
+      "review_status": "0_OF_3_INDEPENDENT_REVIEWS",
+      "training_permission": false,
+      "commercial_use_permission": false,
+      "checkpoint_distribution_permission": false,
+      "split": null
+    },
+    {
+      "candidate_id": "gutenberg-67724-67725",
+      "title": "O Guarany: romance brazileiro (volumes 1 e 2)",
+      "author": "José Martiniano de Alencar",
+      "author_death_year": 1877,
+      "estimated_brazilian_public_domain_start": "1948-01-01",
+      "project_gutenberg_ebook_ids": [
+        "67724",
+        "67725"
+      ],
+      "source_urls": [
+        "https://www.gutenberg.org/ebooks/67724",
+        "https://www.gutenberg.org/ebooks/67725"
+      ],
+      "edition_note": "Both volumes form one work and must remain in the same split. Original publication listed as Brazil: B. L. Garnier, 1883; Gutenberg credits Hathi Trust image material. Text-only extraction and edition/transcription review required.",
+      "rights_status": "UNVERIFIED_FOR_BACH",
+      "review_status": "0_OF_3_INDEPENDENT_REVIEWS",
+      "training_permission": false,
+      "commercial_use_permission": false,
+      "checkpoint_distribution_permission": false,
+      "split": null
+    }
+  ],
+  "mandatory_gates": [
+    "Confirm Brazilian term and succession/coauthorship status with primary evidence.",
+    "Inspect exact source files and edition provenance; exclude images, wrappers, platform marks and third-party material unless separately cleared.",
+    "Compute SHA-256 of the exact normalized document and bind every review to that hash.",
+    "Obtain three distinct independent reviewers: content/edition, Brazilian rights, commercial use and checkpoint distribution.",
+    "Require explicit approval for training, adaptation, commercial use and checkpoint distribution.",
+    "Only then consider adding the work to a reviewed manifest and assign a whole-work split without family leakage."
+  ],
+  "sources": [
+    "https://www.planalto.gov.br/ccivil_03/leis/l9610.htm",
+    "https://www2.camara.leg.br/legin/fed/lei/1998/lei-9610-19-fevereiro-1998-365399-normaatualizada-pl.html"
+  ],
+  "research_update_2026_12_24": {
+    "status": "BIBLIOGRAPHIC_FACTS_CROSSCHECKED_RIGHTS_STILL_UNVERIFIED_FOR_BACH",
+    "legal_rule": "Lei 9.610/1998 arts. 41 e 42: 70 anos a partir de 1º de janeiro do ano seguinte à morte; coautoria indivisível conta da morte do último coautor sobrevivente.",
+    "candidates": [
+      {
+        "candidate_id": "gutenberg-69187",
+        "author_death_date": "1913-01-21",
+        "estimated_term_end": "1983-12-31",
+        "estimated_public_domain_start": "1984-01-01",
+        "primary_biography": "https://www.academia.org.br/academicos/aluisio-azevedo/biografia",
+        "catalog_record": "https://www.gutenberg.org/ebooks/69187",
+        "catalog_confirms": "Autor 1857–1913; original publication Brazil H. Garnier 1897; imagens creditadas à Gallica."
+      },
+      {
+        "candidate_id": "gutenberg-68541",
+        "author_death_date": "1895-12-25",
+        "estimated_term_end": "1965-12-31",
+        "estimated_public_domain_start": "1966-01-01",
+        "primary_biography": "https://www.academia.org.br/academicos/raul-pompeia/biografia",
+        "catalog_record": "https://www.gutenberg.org/ebooks/68541",
+        "catalog_confirms": "Autor 1863–1895; original publication Brazil Livraria Francisco Alves 1888; obra ilustrada pelo autor e imagens creditadas à Biblioteca Brasiliana USP Digital."
+      },
+      {
+        "candidate_id": "gutenberg-67724-67725",
+        "author_death_date": "1877-12-12",
+        "estimated_term_end": "1947-12-31",
+        "estimated_public_domain_start": "1948-01-01",
+        "primary_biography": "https://www.academia.org.br/academicos/jose-de-alencar/biografia",
+        "catalog_records": [
+          "https://www.gutenberg.org/ebooks/67724",
+          "https://www.gutenberg.org/ebooks/67725"
+        ],
+        "catalog_confirms": "Volumes 1 e 2; original publication Brazil B. L. Garnier 1883; imagens creditadas a Hathi Trust. Tratar os dois volumes como uma unidade para split."
+      }
+    ],
+    "caveats": [
+      "Datas de entrada estimadas pela regra geral e biografias institucionais; não equivalem a parecer jurídico nem a aprovação do arquivo digital específico.",
+      "Project Gutenberg declara domínio público nos EUA; isso não decide automaticamente a situação brasileira.",
+      "A obra O Atheneu é descrita como ilustrada pelo próprio autor; ilustrações precisam de análise separada e devem ser excluídas do corpus textual enquanto não forem liberadas.",
+      "A ficha do O Cortiço indica crédito de imagens Gallica; excluir imagens e confirmar que o texto transcrito corresponde à edição sem material protegido de terceiros.",
+      "A ficha do Guarany credita imagens Hathi Trust; excluir imagens e manter os dois volumes no mesmo grupo de origem/estrutura.",
+      "Ainda não foram baixados nem hasheados os arquivos digitais exatos; os três revisores independentes por documento continuam ausentes."
+    ]
+  },
+  "source_file_inspection_2026_12_24": {
+    "status": "BROWSER_TEXT_INSPECTED_HASH_NOT_COMPUTED",
+    "inspected_at": "2026-12-24",
+    "method": "Leitura dos endpoints plain-text oficiais do Project Gutenberg via navegador; não equivale a download binário local nem permite declarar SHA-256.",
+    "records": [
+      {
+        "candidate_id": "gutenberg-69187",
+        "url": "https://www.gutenberg.org/cache/epub/69187/pg69187.txt",
+        "evidence": [
+          "Cabeçalho informa O Cortiço, Aluísio Azevedo, eBook 69187, português, publicação original Brazil: H. Garnier, 1897.",
+          "O corpo inicia após marcador START; folha de rosto identifica QUARTA EDIÇÃO e H. Garnier, livreiro-editor.",
+          "Crédito de imagens Gallica aparece no cabeçalho."
+        ],
+        "risk": "A quarta edição e o arquivo digital específico precisam de revisão de edição/transcrição; imagens Gallica devem ser excluídas.",
+        "browser_lines": "0-27, 38-53"
+      },
+      {
+        "candidate_id": "gutenberg-68541",
+        "url": "https://www.gutenberg.org/cache/epub/68541/pg68541.txt",
+        "evidence": [
+          "Cabeçalho informa O Atheneu, Raul Pompéia, eBook 68541, publicação original Brazil: Livraria Francisco Alves, 1888.",
+          "Folha de rosto identifica 2ª edição definitiva conforme originais e desenhos deixados pelo autor.",
+          "Texto declara literalmente: Propriedade litteraria e artistica dos editores.",
+          "O corpo contém marcadores [Figura 01] e créditos de imagens Biblioteca Brasiliana USP Digital."
+        ],
+        "risk": "Bloquear este candidato até resolver especificamente a declaração de propriedade dos editores e direitos da edição definitiva; excluir desenhos/imagens enquanto não houver autorização.",
+        "browser_lines": "0-26, 43-78, 100-108"
+      },
+      {
+        "candidate_id": "gutenberg-67724",
+        "url": "https://www.gutenberg.org/cache/epub/67724/pg67724.txt",
+        "evidence": [
+          "Cabeçalho informa O Guarany, volume 1 de 2, José Martiniano de Alencar, publicação original Brazil: B. L. Garnier, 1883.",
+          "Folha de rosto identifica quinta edição e tomo primeiro.",
+          "Texto declara literalmente: Ficão reservados os direitos de propriedade.",
+          "Crédito de imagens Hathi Trust Digital Library."
+        ],
+        "risk": "Bloquear a edição digital até esclarecer a reserva de direitos da edição de 1883 e a cadeia de direitos; excluir imagens.",
+        "browser_lines": "0-26, 28-52"
+      },
+      {
+        "candidate_id": "gutenberg-67725",
+        "url": "https://www.gutenberg.org/cache/epub/67725/pg67725.txt",
+        "evidence": [
+          "Cabeçalho confirma volume 2 de 2, mesma autoria e publicação original Brazil: B. L. Garnier, 1883.",
+          "Folha de rosto identifica quinta edição e tomo segundo.",
+          "Texto declara literalmente: Ficão reservados os direitos de propriedade.",
+          "Crédito de imagens Hathi Trust Digital Library."
+        ],
+        "risk": "Mesma reserva de direitos editorial do volume 1; manter volumes 1 e 2 como uma unidade e não atribuir splits distintos.",
+        "browser_lines": "0-26, 43-63"
+      }
+    ],
+    "hash_status": {
+      "source_raw_sha256": null,
+      "normalized_body_sha256": null,
+      "clean_text_sha256": null,
+      "reason": "O ambiente de auditoria não conseguiu obter os bytes integrais para cálculo local; a leitura web parcial não é uma fonte aceitável para hash criptográfico.",
+      "next_action": "Obter os arquivos originais em runner com acesso de rede e calcular hashes dos bytes brutos e do texto limpo; revisar os textos integrais vinculando as três revisões independentes ao clean_text_sha256."
+    },
+    "rights_decision": "ALL_CANDIDATES_REMAIN_QUARANTINED",
+    "training_permission": false,
+    "commercial_use_permission": false,
+    "checkpoint_distribution_permission": false,
+    "independent_reviews": "0_OF_3",
+    "corpus_imported": false,
+    "splits_assigned": false,
+    "tokenizer_training_started": false,
+    "pretraining_started": false,
+    "sft_started": false,
+    "checkpoint_modified": false
+  },
+  "research_update_bbm_2026_12_24": {
+    "status": "BIBLIOGRAPHIC_CANDIDATES_IDENTIFIED_RIGHTS_AND_DIGITAL_FILES_STILL_UNVERIFIED_FOR_BACH",
+    "legal_rule": "Lei 9.610/1998, art. 41: 70 anos contados de 1º de janeiro do ano seguinte ao falecimento; art. 43 trata de obras anônimas/pseudônimas, ressalvada a aplicação do art. 41 quando o autor se der a conhecer antes do prazo.",
+    "candidates": [
+      {
+        "candidate_id": "bbm-4000",
+        "title": "A Moreninha",
+        "author": "Joaquim Manuel de Macedo",
+        "author_death_date": "1882-04-11",
+        "estimated_public_domain_start_under_art_41": "1953-01-01",
+        "source_institution": "Biblioteca Brasiliana Guita e José Mindlin / USP",
+        "catalog_record": "https://digital.bbm.usp.br/handle/bbm/4000",
+        "edition": "1ª edição",
+        "publication": "Rio de Janeiro: Typographia Franceza, 1844",
+        "digital_file": "010670_COMPLETO.pdf (14.5 MB)",
+        "catalog_rights_label": "Domínio público",
+        "evidence": [
+          "Registro institucional identifica autor, primeira edição, editor, ano, idioma e classifica o exemplar como domínio público.",
+          "A ABL confirma falecimento em 11/04/1882 e publicação da obra em 1844."
+        ],
+        "risks_and_next_checks": [
+          "O catálogo descreve o objeto digital como PDF escaneado; a extração textual ainda não foi inspecionada.",
+          "Verificar se há estampas, legendas, elementos de terceiros ou contribuição editorial na digitalização; não importar imagens.",
+          "Obter os bytes integrais, gerar hash do arquivo bruto e do texto limpo, revisar OCR/transcrição e origem antes de qualquer uso."
+        ],
+        "rights_status": "UNVERIFIED_FOR_BACH",
+        "review_status": "0_OF_3_INDEPENDENT_REVIEWS",
+        "training_permission": false,
+        "commercial_use_permission": false,
+        "checkpoint_distribution_permission": false,
+        "split": null,
+        "source_url": "https://digital.bbm.usp.br/bitstream/bbm/4000/1/010670_COMPLETO.pdf",
+        "source_pdf_inspection": {
+          "status": "CATALOG_FILE_LINK_RESOLVED_PDF_CONTENT_NOT_INSPECTED",
+          "pages": null,
+          "observations": [
+            "A ficha informa primeira edição, 1844, 252 páginas e domínio público.",
+            "A tentativa de abrir o PDF nesta sessão retornou erro interno do visualizador; não foi feita inspeção visual nem extração do arquivo."
+          ]
+        },
+        "source_pdf_audit": {
+          "workflow_name": "Auditar PDFs Brasiliana em quarentena",
+          "workflow_run_id": 51707996088,
+          "workflow_run_head_sha": "0b80c5d77899768ff35da2be347dddb7363d1692",
+          "workflow_run_conclusion": "success",
+          "artifact_id": 17817826917,
+          "artifact_sha256": "e6a6e652f2b68819330d3152dbc082320cf7a1e674d34a29aaec010469ca08c5",
+          "extractor": "pypdf/7.4.2",
+          "method": "Download dos PDFs oficiais em memória no runner; somente senha vazia tentada uma vez; extração de texto com pypdf sem OCR; nenhum PDF ou texto extraído foi persistido.",
+          "status": "RAW_AND_EXTRACTED_TEXT_HASHES_COMPUTED_EXTRACTION_REQUIRES_MANUAL_QA",
+          "clean_text_sha256": null,
+          "reviewer_binding_status": "NO_REVIEWERS_ASSIGNED_OR_COMPLETED; future reviews must bind to the exact corrected clean-text hash, not assume the extraction hash is already clean.",
+          "permissions": {
+            "training_permission": false,
+            "commercial_use_permission": false,
+            "checkpoint_distribution_permission": false,
+            "independent_reviews_complete": false
+          },
+          "side_effects": {
+            "source_pdf_committed": false,
+            "source_text_committed": false,
+            "corpus_imported": false,
+            "splits_assigned": false,
+            "tokenizer_training_started": false,
+            "pretraining_started": false,
+            "sft_started": false,
+            "checkpoint_modified": false
+          },
+          "raw_pdf_sha256": "6e1a51110bd3e9feb7ac76e6eec3d610cfd45e6d976f9fb681c18ea324b56df1",
+          "raw_bytes": 14845988,
+          "pdf_pages": 263,
+          "empty_password_attempt": "ACCEPTED",
+          "text_extraction_status": "TEXT_EXTRACTION_AVAILABLE_REQUIRES_MANUAL_QA",
+          "extracted_text_sha256": "e5d602b836588bca9fb234cbb3cf06916e370c0c3f74612d72441aa8bce1dd53",
+          "normalized_extraction_sha256": "e5d602b836588bca9fb234cbb3cf06916e370c0c3f74612d72441aa8bce1dd53",
+          "extracted_text_chars": 292277,
+          "pages_with_text": 255,
+          "pages_without_text": 8,
+          "page_extraction_errors": 0,
+          "ocr_performed": false,
+          "page_quality_summary": {
+            "status": "HEURISTIC_FLAGS_FOR_MANUAL_VISUAL_REVIEW_ONLY",
+            "total_pages": 263,
+            "extracted_characters": 292277,
+            "flagged_page_count": 11,
+            "flagged_page_numbers": [
+              1,
+              2,
+              4,
+              6,
+              254,
+              255,
+              256,
+              257,
+              258,
+              259,
+              260
+            ],
+            "page_text_persisted": false,
+            "interpretation": "Flags indicate low/empty text, low alphabetic ratio, replacement characters, or unexpected controls. They are not proof of corruption and do not approve or reject a page. Human visual comparison against the source scan is required."
+          }
+        }
+      },
+      {
+        "candidate_id": "bbm-4846",
+        "title": "Memórias de um sargento de milícias",
+        "author": "Manuel Antônio de Almeida",
+        "author_death_date": "1861-11-28",
+        "estimated_public_domain_start_under_art_41": "1932-01-01",
+        "source_institution": "Biblioteca Brasiliana Guita e José Mindlin / USP",
+        "catalog_record": "https://digital.bbm.usp.br/handle/bbm/4846",
+        "edition": "Edição original em dois tomos encadernados juntos",
+        "publication": "Tomo 1 publicado em 1854; tomo 2 publicado em 1855; Rio de Janeiro: Typographia Brasiliense de Maximiano Gomes Ribeiro",
+        "digital_file": "000284_COMPLETO.pdf (6.43 MB)",
+        "catalog_rights_label": "Domínio público",
+        "evidence": [
+          "Registro institucional descreve os dois tomos juntos e identifica o autor, a tipografia, os anos de publicação e a classificação de domínio público.",
+          "A ABL confirma que os folhetins foram reunidos em livro em 1854 e 1855, originalmente sob o pseudônimo Um Brasileiro; o nome do autor aparece na 3ª edição póstuma de 1863."
+        ],
+        "risks_and_next_checks": [
+          "Tratar os dois tomos como uma única unidade indivisível para revisão e split.",
+          "O nome autoral foi revelado na 3ª edição póstuma; verificar a documentação da edição digital exata e excluir eventual introdução ou material editorial não liberado.",
+          "Obter os bytes integrais, gerar hashes e revisar texto, OCR/transcrição e proveniência."
+        ],
+        "rights_status": "UNVERIFIED_FOR_BACH",
+        "review_status": "0_OF_3_INDEPENDENT_REVIEWS",
+        "training_permission": false,
+        "commercial_use_permission": false,
+        "checkpoint_distribution_permission": false,
+        "split": null,
+        "source_url": "https://digital.bbm.usp.br/bitstream/bbm/4846/1/000284_COMPLETO.pdf",
+        "source_pdf_inspection": {
+          "status": "PDF_OPENED_BROWSER_TEXT_EXTRACTED_NOT_HASHED",
+          "pages": 309,
+          "observations": [
+            "O PDF apresenta os dois tomos encadernados juntos; a folha de rosto extraída identifica Tomo 1, Por Um Brasileiro, Typographia Brasiliense de Maximiano Gomes Ribeiro, 1854.",
+            "A extração de texto do navegador contém caracteres trocados e palavras fragmentadas; requer revisão linha a linha.",
+            "Não assumir que o texto extraído pelo navegador é transcrição confiável nem que suas linhas fornecem hash criptográfico."
+          ]
+        },
+        "source_pdf_audit": {
+          "workflow_name": "Auditar PDFs Brasiliana em quarentena",
+          "workflow_run_id": 51707996088,
+          "workflow_run_head_sha": "0b80c5d77899768ff35da2be347dddb7363d1692",
+          "workflow_run_conclusion": "success",
+          "artifact_id": 17817826917,
+          "artifact_sha256": "e6a6e652f2b68819330d3152dbc082320cf7a1e674d34a29aaec010469ca08c5",
+          "extractor": "pypdf/7.4.2",
+          "method": "Download dos PDFs oficiais em memória no runner; somente senha vazia tentada uma vez; extração de texto com pypdf sem OCR; nenhum PDF ou texto extraído foi persistido.",
+          "status": "RAW_AND_EXTRACTED_TEXT_HASHES_COMPUTED_EXTRACTION_REQUIRES_MANUAL_QA",
+          "clean_text_sha256": null,
+          "reviewer_binding_status": "NO_REVIEWERS_ASSIGNED_OR_COMPLETED; future reviews must bind to the exact corrected clean-text hash, not assume the extraction hash is already clean.",
+          "permissions": {
+            "training_permission": false,
+            "commercial_use_permission": false,
+            "checkpoint_distribution_permission": false,
+            "independent_reviews_complete": false
+          },
+          "side_effects": {
+            "source_pdf_committed": false,
+            "source_text_committed": false,
+            "corpus_imported": false,
+            "splits_assigned": false,
+            "tokenizer_training_started": false,
+            "pretraining_started": false,
+            "sft_started": false,
+            "checkpoint_modified": false
+          },
+          "raw_pdf_sha256": "6e6b7dea5494f21212ca8907b296c523e4c6adfc7b853ba02a55f52a70003c1c",
+          "raw_bytes": 6580697,
+          "pdf_pages": 309,
+          "empty_password_attempt": "ACCEPTED",
+          "text_extraction_status": "TEXT_EXTRACTION_AVAILABLE_REQUIRES_MANUAL_QA",
+          "extracted_text_sha256": "7fef08669c3f8f458b0d327bae338ef0bb0d13462e6655951ffd8525b80326e2",
+          "normalized_extraction_sha256": "7fef08669c3f8f458b0d327bae338ef0bb0d13462e6655951ffd8525b80326e2",
+          "extracted_text_chars": 361027,
+          "pages_with_text": 276,
+          "pages_without_text": 33,
+          "page_extraction_errors": 0,
+          "ocr_performed": false,
+          "page_quality_summary": {
+            "status": "HEURISTIC_FLAGS_FOR_MANUAL_VISUAL_REVIEW_ONLY",
+            "total_pages": 309,
+            "extracted_characters": 361027,
+            "flagged_page_count": 36,
+            "flagged_page_numbers": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              8,
+              24,
+              40,
+              52,
+              62,
+              70,
+              82,
+              96,
+              104,
+              118,
+              132,
+              138,
+              147,
+              148,
+              150,
+              174,
+              182,
+              194,
+              200,
+              212,
+              220,
+              232,
+              240,
+              248,
+              256,
+              264,
+              272,
+              280,
+              288,
+              296
+            ],
+            "page_text_persisted": false,
+            "interpretation": "Flags indicate low/empty text, low alphabetic ratio, replacement characters, or unexpected controls. They are not proof of corruption and do not approve or reject a page. Human visual comparison against the source scan is required."
+          }
+        }
+      },
+      {
+        "candidate_id": "bbm-4865",
+        "title": "Inocência (catalogada como Innocencia)",
+        "author": "Alfredo d'Escragnolle Taunay (Visconde de Taunay)",
+        "author_death_date": "1899-01-25",
+        "estimated_public_domain_start_under_art_41": "1970-01-01",
+        "source_institution": "Biblioteca Brasiliana Guita e José Mindlin / USP",
+        "catalog_record": "https://digital.bbm.usp.br/handle/bbm/4865",
+        "edition": "Edição rara",
+        "publication": "Rio de Janeiro: Typographia Nacional, 1872",
+        "digital_file": "018974_COMPLETO.pdf (6.6 MB)",
+        "catalog_rights_label": "Domínio público",
+        "edition_pseudonym": "Sylvio Dinarte",
+        "evidence": [
+          "Registro institucional identifica a obra, o pseudônimo, o autor atribuído, a edição de 1872 e classifica o objeto como domínio público.",
+          "A ABL confirma a identidade de Taunay, falecimento em 25/01/1899 e uso do pseudônimo Sílvio Dinarte em suas obras de ficção."
+        ],
+        "risks_and_next_checks": [
+          "Confirmar a cadeia documental que liga o pseudônimo Sylvio Dinarte ao autor e a edição específica.",
+          "Inspecionar a digitalização para contribuições editoriais, notas, imagens e componentes de terceiros; excluir elementos não liberados.",
+          "Obter os bytes integrais, gerar hashes e revisar transcrição/proveniência antes de qualquer ingestão."
+        ],
+        "rights_status": "UNVERIFIED_FOR_BACH",
+        "review_status": "0_OF_3_INDEPENDENT_REVIEWS",
+        "training_permission": false,
+        "commercial_use_permission": false,
+        "checkpoint_distribution_permission": false,
+        "split": null,
+        "source_url": "https://digital.bbm.usp.br/bitstream/bbm/4865/1/018974_COMPLETO.pdf",
+        "source_pdf_inspection": {
+          "status": "PDF_OPENED_BROWSER_TEXT_EXTRACTED_NOT_HASHED",
+          "pages": 303,
+          "observations": [
+            "A folha de rosto extraída identifica Innocencia, Por Sylvio Dinarte, Typographia Nacional, 1872.",
+            "A extração textual apresenta erros de reconhecimento em nomes e caracteres; requer revisão integral.",
+            "O front matter contém marca Ex Libris José Mindlin; excluir marcas de proveniência/posse e elementos não autorais do texto de treinamento."
+          ]
+        },
+        "related_candidate_ids": [
+          "PG-68635"
+        ],
+        "family_key": "taunay:inocencia",
+        "same_author_same_work_family": true,
+        "adds_new_author_diversity": false,
+        "related_candidate_note": "A edição Gutenberg PG-68635 é outra edição da mesma obra/autor (N. Falcone, 1906); esta edição BBM é Typographia Nacional, 1872. Devem compartilhar a mesma família de origem/autoria e jamais ser contadas como duas obras independentes nem receber splits diferentes.",
+        "source_pdf_audit": {
+          "workflow_name": "Auditar PDFs Brasiliana em quarentena",
+          "workflow_run_id": 51707996088,
+          "workflow_run_head_sha": "0b80c5d77899768ff35da2be347dddb7363d1692",
+          "workflow_run_conclusion": "success",
+          "artifact_id": 17817826917,
+          "artifact_sha256": "e6a6e652f2b68819330d3152dbc082320cf7a1e674d34a29aaec010469ca08c5",
+          "extractor": "pypdf/7.4.2",
+          "method": "Download dos PDFs oficiais em memória no runner; somente senha vazia tentada uma vez; extração de texto com pypdf sem OCR; nenhum PDF ou texto extraído foi persistido.",
+          "status": "RAW_AND_EXTRACTED_TEXT_HASHES_COMPUTED_EXTRACTION_REQUIRES_MANUAL_QA",
+          "clean_text_sha256": null,
+          "reviewer_binding_status": "NO_REVIEWERS_ASSIGNED_OR_COMPLETED; future reviews must bind to the exact corrected clean-text hash, not assume the extraction hash is already clean.",
+          "permissions": {
+            "training_permission": false,
+            "commercial_use_permission": false,
+            "checkpoint_distribution_permission": false,
+            "independent_reviews_complete": false
+          },
+          "side_effects": {
+            "source_pdf_committed": false,
+            "source_text_committed": false,
+            "corpus_imported": false,
+            "splits_assigned": false,
+            "tokenizer_training_started": false,
+            "pretraining_started": false,
+            "sft_started": false,
+            "checkpoint_modified": false
+          },
+          "raw_pdf_sha256": "9f82cd886bf7356985eb2e82e7b836bfe86795ed0011a9322f22764354200c9c",
+          "raw_bytes": 6753385,
+          "pdf_pages": 303,
+          "empty_password_attempt": "ACCEPTED",
+          "text_extraction_status": "TEXT_EXTRACTION_AVAILABLE_REQUIRES_MANUAL_QA",
+          "extracted_text_sha256": "c0b45fe235d6bedc723c6a7f3fa13b342620b2ab9c2783c24580d6e22f1ec35c",
+          "normalized_extraction_sha256": "c0b45fe235d6bedc723c6a7f3fa13b342620b2ab9c2783c24580d6e22f1ec35c",
+          "extracted_text_chars": 319612,
+          "pages_with_text": 278,
+          "pages_without_text": 25,
+          "page_extraction_errors": 0,
+          "ocr_performed": false,
+          "page_quality_summary": {
+            "status": "HEURISTIC_FLAGS_FOR_MANUAL_VISUAL_REVIEW_ONLY",
+            "total_pages": 303,
+            "extracted_characters": 319612,
+            "flagged_page_count": 29,
+            "flagged_page_numbers": [
+              2,
+              3,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              44,
+              52,
+              62,
+              70,
+              80,
+              86,
+              96,
+              116,
+              124,
+              174,
+              192,
+              200,
+              212,
+              232,
+              254,
+              262,
+              270,
+              278,
+              286,
+              294,
+              302
+            ],
+            "page_text_persisted": false,
+            "interpretation": "Flags indicate low/empty text, low alphabetic ratio, replacement characters, or unexpected controls. They are not proof of corruption and do not approve or reject a page. Human visual comparison against the source scan is required."
+          }
+        }
+      },
+      {
+        "candidate_id": "bbm-4167",
+        "title": "Poesias",
+        "author": "Domingos José Gonçalves de Magalhães (Visconde de Araguaia)",
+        "author_death_date": "1882-07-10",
+        "estimated_public_domain_start_under_art_41": "1953-01-01",
+        "source_institution": "Biblioteca Brasiliana Guita e José Mindlin / USP",
+        "catalog_record": "https://digital.bbm.usp.br/handle/bbm/4167",
+        "edition": "1ª edição",
+        "publication": "Rio de Janeiro: Typ. de R. Ogier, 1832",
+        "digital_file": "010886_COMPLETO.pdf (5.69 MB)",
+        "catalog_rights_label": "Domínio público",
+        "genre": "Poesia",
+        "evidence": [
+          "Registro institucional identifica autoria, primeira edição, tipografia, ano, idioma e classifica o exemplar como domínio público.",
+          "A ABL confirma falecimento em 10/07/1882 e publicação de Poesias em 1832."
+        ],
+        "risks_and_next_checks": [
+          "A edição é descrita como raríssima e contém assinaturas históricas; inspecionar páginas para separar o texto autoral de dedicatórias, assinaturas, notas e componentes de terceiros.",
+          "A camada textual/OCR não foi inspecionada; avaliar acentuação histórica, caracteres e qualidade de transcrição.",
+          "Obter os bytes integrais, gerar hashes e revisar proveniência/edição antes de qualquer ingestão."
+        ],
+        "rights_status": "UNVERIFIED_FOR_BACH",
+        "review_status": "0_OF_3_INDEPENDENT_REVIEWS",
+        "training_permission": false,
+        "commercial_use_permission": false,
+        "checkpoint_distribution_permission": false,
+        "split": null,
+        "source_url": "https://digital.bbm.usp.br/bitstream/bbm/4167/1/010886_COMPLETO.pdf",
+        "source_pdf_inspection": {
+          "status": "PDF_OPENED_BROWSER_TEXT_EXTRACTED_NOT_HASHED",
+          "pages": 279,
+          "observations": [
+            "A folha de rosto extraída identifica Poesias, D. J. G. de Magalhães, tipografia R. Ogier e 1832.",
+            "A extração textual contém ruído em letras e palavras; requer revisão humana da grafia e da transcrição.",
+            "O front matter contém inscrições manuscritas/assinaturas; não misturar essas marcas de proveniência com texto autoral."
+          ]
+        },
+        "source_pdf_audit": {
+          "workflow_name": "Auditar PDFs Brasiliana em quarentena",
+          "workflow_run_id": 51707996088,
+          "workflow_run_head_sha": "0b80c5d77899768ff35da2be347dddb7363d1692",
+          "workflow_run_conclusion": "success",
+          "artifact_id": 17817826917,
+          "artifact_sha256": "e6a6e652f2b68819330d3152dbc082320cf7a1e674d34a29aaec010469ca08c5",
+          "extractor": "pypdf/7.4.2",
+          "method": "Download dos PDFs oficiais em memória no runner; somente senha vazia tentada uma vez; extração de texto com pypdf sem OCR; nenhum PDF ou texto extraído foi persistido.",
+          "status": "RAW_AND_EXTRACTED_TEXT_HASHES_COMPUTED_EXTRACTION_REQUIRES_MANUAL_QA",
+          "clean_text_sha256": null,
+          "reviewer_binding_status": "NO_REVIEWERS_ASSIGNED_OR_COMPLETED; future reviews must bind to the exact corrected clean-text hash, not assume the extraction hash is already clean.",
+          "permissions": {
+            "training_permission": false,
+            "commercial_use_permission": false,
+            "checkpoint_distribution_permission": false,
+            "independent_reviews_complete": false
+          },
+          "side_effects": {
+            "source_pdf_committed": false,
+            "source_text_committed": false,
+            "corpus_imported": false,
+            "splits_assigned": false,
+            "tokenizer_training_started": false,
+            "pretraining_started": false,
+            "sft_started": false,
+            "checkpoint_modified": false
+          },
+          "raw_pdf_sha256": "6c8b631fc2522fbf5ef9fdf76b9b09dbeb2ad83febac23ccb0d39e515abbab21",
+          "raw_bytes": 5827053,
+          "pdf_pages": 279,
+          "empty_password_attempt": "ACCEPTED",
+          "text_extraction_status": "TEXT_EXTRACTION_AVAILABLE_REQUIRES_MANUAL_QA",
+          "extracted_text_sha256": "35a6102aea9e71ee270dfcdefc51f08fa50ba7007fcc54d485bf389c5791cb7f",
+          "normalized_extraction_sha256": "35a6102aea9e71ee270dfcdefc51f08fa50ba7007fcc54d485bf389c5791cb7f",
+          "extracted_text_chars": 170020,
+          "pages_with_text": 268,
+          "pages_without_text": 11,
+          "page_extraction_errors": 0,
+          "ocr_performed": false,
+          "page_quality_summary": {
+            "status": "HEURISTIC_FLAGS_FOR_MANUAL_VISUAL_REVIEW_ONLY",
+            "total_pages": 279,
+            "extracted_characters": 170020,
+            "flagged_page_count": 19,
+            "flagged_page_numbers": [
+              1,
+              2,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              12,
+              219,
+              220,
+              258,
+              273,
+              274,
+              275,
+              276,
+              277,
+              278
+            ],
+            "page_text_persisted": false,
+            "interpretation": "Flags indicate low/empty text, low alphabetic ratio, replacement characters, or unexpected controls. They are not proof of corruption and do not approve or reject a page. Human visual comparison against the source scan is required."
+          }
+        }
+      }
+    ],
+    "sources": [
+      "https://digital.bbm.usp.br/handle/bbm/4000",
+      "https://digital.bbm.usp.br/handle/bbm/4846",
+      "https://digital.bbm.usp.br/handle/bbm/4865",
+      "https://www.academia.org.br/academicos/joaquim-manuel-de-macedo/biografia",
+      "https://www.academia.org.br/academicos/manuel-antonio-de-almeida/biografia",
+      "https://www.academia.org.br/academicos/visconde-de-taunay/biografia",
+      "https://www.planalto.gov.br/ccivil_03/leis/l9610.htm",
+      "https://digital.bbm.usp.br/handle/bbm/4167",
+      "https://www.academia.org.br/academicos/goncalves-de-magalhaes/biografia"
+    ],
+    "integrity_and_training_gates": {
+      "exact_source_bytes_downloaded": false,
+      "source_raw_sha256": null,
+      "normalized_body_sha256": null,
+      "clean_text_sha256": null,
+      "independent_reviews": "0_OF_3_FOR_EACH_CANDIDATE",
+      "training_permission": false,
+      "commercial_use_permission": false,
+      "checkpoint_distribution_permission": false,
+      "corpus_imported": false,
+      "splits_assigned": false,
+      "tokenizer_training_started": false,
+      "pretraining_started": false,
+      "sft_started": false,
+      "checkpoint_modified": false
+    },
+    "next_actions": [
+      "Baixar os arquivos originais por uma rota autorizada de runner e calcular hashes dos bytes exatos.",
+      "Examinar as páginas e a camada textual/OCR, delimitando texto autoral de introduções, notas, estampas e materiais de terceiros.",
+      "Obter três revisões humanas distintas por obra, cada uma assinada em relação ao hash exato do texto limpo.",
+      "Manter cada item em quarentena até aprovação explícita de direitos para treinamento, uso comercial e distribuição de checkpoints."
+    ],
+    "source_file_status": {
+      "status": "ALL_FOUR_PDFS_HASHED_AND_TEXT_EXTRACTED_BY_PYPDF_PENDING_MANUAL_TRANSCRIPTION_QA",
+      "workflow_run_id": 51707996088,
+      "workflow_run_head_sha": "0b80c5d77899768ff35da2be347dddb7363d1692",
+      "artifact_id": 17817826917,
+      "artifact_sha256": "e6a6e652f2b68819330d3152dbc082320cf7a1e674d34a29aaec010469ca08c5",
+      "extractor": "pypdf/7.4.2",
+      "method": "A senha vazia foi tentada uma vez e aceita em cada PDF; nenhum outro password foi tentado. Extração textual pypdf sem OCR, sem persistir os PDFs ou textos.",
+      "exact_source_pdf_sha256_computed": true,
+      "extracted_text_sha256_computed": true,
+      "clean_text_sha256_computed": false,
+      "all_four_records_audited": true,
+      "failures": [],
+      "reviewer_state": "0_OF_3_INDEPENDENT_REVIEWS_PER_DOCUMENT",
+      "rights_state": "UNVERIFIED_FOR_BACH",
+      "permissions": {
+        "training_permission": false,
+        "commercial_use_permission": false,
+        "checkpoint_distribution_permission": false
+      },
+      "corpus_imported": false,
+      "splits_assigned": false,
+      "tokenizer_training_started": false,
+      "pretraining_started": false,
+      "sft_started": false,
+      "checkpoint_modified": false,
+      "next_action": "Revisar visualmente/transcrição página a página, separar conteúdo autoral de front matter, marcas de posse, notas e outros elementos; gerar novo hash de texto limpo depois da correção e obter três revisões independentes vinculadas exatamente a esse hash.",
+      "workflow_run_conclusion": "success",
+      "manual_text_review_completed": false,
+      "page_quality_audit": {
+        "status": "COMPLETED_HEURISTIC_PAGE_DIAGNOSTICS_MANUAL_VISUAL_REVIEW_PENDING",
+        "workflow_run_id": 51709806303,
+        "workflow_run_head_sha": "d642a87ead7188f40cc04cabc764517f5c9e6e3f",
+        "artifact_id": 17818119848,
+        "artifact_sha256": "5d5535620348cb1628d68a72b065019653b61528bdc3542ba59de3915cab71dc",
+        "records_audited": 4,
+        "total_pages": 1154,
+        "total_flagged_pages": 95,
+        "thresholds": [
+          "fewer than 80 extracted characters",
+          "alphabetic ratio below 0.45",
+          "Unicode replacement characters",
+          "unexpected control characters"
+        ],
+        "page_text_persisted": false,
+        "visual_review_completed": false,
+        "clean_text_sha256_computed": false
+      }
+    },
+    "overlap_audit": {
+      "status": "CROSS_QUEUE_OVERLAP_RECORDED_NO_DUPLICATE_AUTHOR_CREDIT",
+      "comparison_basis": "data/gutenberg_candidates/expansao-diversidade-hold-2026-12-23.json from main, compared against the four BBM candidates in this PR branch",
+      "existing_queue_record_count": 19,
+      "existing_queue_source": "14 candidates plus 5 additional_discoveries_quarantined",
+      "existing_approved_manifest_work_count": 12,
+      "approved_manifest_unique_authors": [
+        "Machado de Assis",
+        "Lima Barreto"
+      ],
+      "bbm_candidate_count": 4,
+      "bbm_new_author_families_vs_existing_19_candidate_queue": [
+        "Joaquim Manuel de Macedo",
+        "Manuel Antônio de Almeida",
+        "Domingos José Gonçalves de Magalhães"
+      ],
+      "same_work_author_overlap": [
+        {
+          "bbm_candidate_id": "bbm-4865",
+          "related_candidate_id": "PG-68635",
+          "title": "Inocência / Innocencia",
+          "author": "Visconde de Taunay",
+          "bbm_edition": "Rio de Janeiro: Typographia Nacional, 1872",
+          "gutenberg_edition": "Brazil: N. Falcone, 1906",
+          "rule": "Same author/work family; do not count as a new author or independent work; keep all editions in the same partition and deduplicate only after exact document review."
+        }
+      ],
+      "diversity_interpretation": "The four BBM records represent three new author families relative to the 19 existing quarantine candidates, not four. The three author families are also absent from the two-author approved manifest.",
+      "no_training_permission_granted": true,
+      "no_split_assignment": true
+    }
+  }
+}
