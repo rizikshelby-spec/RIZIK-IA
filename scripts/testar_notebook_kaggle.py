@@ -524,6 +524,16 @@ class KaggleNotebookTests(unittest.TestCase):
         exec(compile(isolated, "notebook-sft-helpers", "exec"), namespace)
         return namespace
 
+    def test_sft_family_mixture_is_explicit_and_excludes_unapproved_sources(self):
+        cell = "".join(self.nb["cells"][6]["source"])
+        self.assertIn('"bach_original_dialogues": 0.40', cell)
+        self.assertIn('"gigaverbo_general": 0.30', cell)
+        self.assertIn('"gigaverbo_instruct": 0.30', cell)
+        self.assertIn('"expected_sampling_share": expected_share', cell)
+        self.assertIn('sft_data["mixture"][item["source_id"]]["expected_sampling_share"]', cell)
+        self.assertIn('blocked_sources=sft_gate_exclusions', cell)
+        self.assertIn('if blockers:', cell)
+
     def test_decoding_selection_is_validation_only_and_never_reads_eval_200(self):
         cell = "".join(self.nb["cells"][6]["source"])
         self.assertIn("_sft_select_decoding_on_validation(", cell)
