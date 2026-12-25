@@ -662,6 +662,35 @@
       "legal_reviewed": false,
       "checkpoint_distribution_permission": false,
       "note": "Boa fonte estruturada para convenções pt-BR e símbolos, não para aumentar em escala o corpus narrativo. A permissão aparente da licença não substitui revisão humana dos caminhos, avisos e termos adicionais. Nenhum dado foi baixado."
+    },
+    {
+      "id": "BRATAO-CORPUS-PTBR-V1-UPSTREAM-RIGHTS-UNRESOLVED",
+      "name": "Corpus PT-BR v1 — C4/FineWeb2 real + subset sintético",
+      "url": "https://huggingface.co/datasets/bratao/corpus-ptbr-v1",
+      "upstream_dataset_reference": "https://huggingface.co/datasets/Madras1/corpus-ptbr-v1",
+      "recommended_for": [
+        "pretraining_text_candidate",
+        "audit_only_candidate"
+      ],
+      "status": "quarantined_source_level_rights_and_upstream_provenance_unresolved",
+      "license_claim": "A ficha do dataset declara ODC-By 1.0 para o pacote e para o subset real C4/FineWeb2, sujeito também aos termos do Common Crawl. A própria ficha diz que o subset synthetic pode estar sujeito às licenças/termos dos modelos que o geraram. O rótulo ODC-By da compilação não foi tratado como prova suficiente da autorização de cada texto subjacente nem da distribuição de checkpoints BACH.",
+      "reported_scope": "A ficha informa 8.399.857 documentos, aproximadamente 4,84 bilhões de palavras e 6,29 bilhões de tokens estimados. Subset real: 6.813.702 documentos (C4 PT: 3.070.868; FineWeb2 PT: 3.742.834), cerca de 5,33 bilhões de tokens estimados. Subset synthetic: 1.586.155 documentos, cerca de 961 milhões de tokens estimados. O schema publicado expõe text, source, subset, word_count, char_count e language, sem URL/autoria individual por documento. A página do repositório bratao usa, no exemplo de carregamento, o caminho Madras1/corpus-ptbr-v1; a relação e a revisão imutável exata precisam ser resolvidas.",
+      "authors": "Autor indicado na ficha: Gabriel Yogi (MadrasLe). Os documentos reais têm origem declarada em Common Crawl/C4 e FineWeb2, sem autor ou URL original individual no schema descrito. O subset synthetic declara geração por múltiplos LLMs; não é conteúdo humano original.",
+      "acceptance_rule": "Não baixar, importar, indexar ou treinar enquanto a identidade entre o repositório bratao e a referência Madras1, a revisão imutável e a proveniência por registro não forem verificadas. Para uma eventual triagem futura, considerar somente subset=real e source exatamente c4_pt ou fineweb2_pt; exigir evidência verificável da licença/direitos de cada upstream e dos termos aplicáveis do Common Crawl/FineWeb2, proveniência por documento (URL ou identificador rastreável), atribuição, integridade e revisão de PII/conteúdo de terceiros. Demonstrar que os direitos cobrem treinamento comercial da BACH e os derivados pretendidos, inclusive checkpoint distribution, antes de alterar qualquer permissão. Excluir integralmente subset=synthetic. Fazer hash-pinning, deduplicação e divisão por origem/família antes de calcular tokens BPE e executar preflight.",
+      "exclusions": [
+        "todos os 1.586.155 documentos do subset synthetic e qualquer texto gerado/completado por LLM",
+        "registros sem origem identificável além do rótulo agregado C4/FineWeb2",
+        "conteúdo C4 sem comprovação dos direitos/termos upstream aplicáveis e das obrigações do Common Crawl",
+        "conteúdo FineWeb2 sem revisão da licença e proveniência original por registro",
+        "conteúdo com PII, dados sensíveis, material de terceiros ou direitos não resolvidos",
+        "uso como SFT humano, diálogo original ou avaliação independente"
+      ],
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "legal_reviewed": false,
+      "checkpoint_distribution_permission": false,
+      "sft_eligible": false,
+      "note": "Triagem documental do cartão público apenas. Nenhum Parquet foi baixado, nenhum registro foi importado e nenhuma permissão foi concedida. O corpus continua integralmente fora do treino até a resolução da proveniência e dos direitos por fonte/documento."
     }
   ],
   "training_gate": {
