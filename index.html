@@ -342,7 +342,7 @@ const [
   mBrain, mSaber, mProg, mArq, mMente, mFatos,
   mConv, mDic, mHist, mBase, mReg, mLLM,
   mAuto, mRev, mEd, mErros, mVoz, mExec, mNeural, mNLU, mFusao, mUniv,
-  mDST, mRes, mInstr, mReparo, mRac, mEvol, mMidia, mAgente, mCogn, mMem, mPerc, mSources, mCatalogos, mEspecialistas, mTasks
+  mDST, mRes, mInstr, mReparo, mRac, mEvol, mMidia, mAgente, mCogn, mMem, mPerc, mSources, mCatalogos, mEspecialistas, mTasks, mCapacidades
 ] = await Promise.all([
   loadMod("brain.js", "./brain.js?v=79"),
   loadMod("saber.js", "./saber.js?v=90"),
@@ -382,6 +382,9 @@ const [
   loadMod("pesquisador_catalogos.js", "./pesquisador_catalogos.js?v=3", true),
   loadMod("especialistas.js", "./especialistas.js?v=1", false),
   loadMod("solucionador_tarefas.js", "./solucionador_tarefas.js?v=1", false),
+  // Capacidades próprias da BACH (ampliadas/avançadas/próprias/profundas via ponte).
+  // Opcional: se falhar, o site segue normal sem derrubar nenhum outro módulo.
+  loadMod("bach_capacidades.js", "./bach_capacidades.js?v=1", true),
 ]);
 
 const RizikBrain = mBrain.RizikBrain || { think: () => ({ handled: false }), learn: () => {}, remember: () => {}, recall: () => null, logTopic: () => {}, getRecentTopics: () => [], getProfile: () => ({}), getStats: () => ({ examples: 0, synonyms: 0, facts: 0, notes: 0 }), searchMemory: () => [], updateTone: () => ({ mood: "neutro", score: 0 }), getMood: () => ({ mood: "neutro", score: 0, humorAllowed: false }), getSessionState: () => ({}), updateSessionState: () => ({}), resetSessionState: () => {} };
@@ -426,6 +429,8 @@ try {
 const BACHMemory = mMem.BACHMemory || { buildContext: () => "" };
 const Especialistas = mEspecialistas.Especialistas || { plan: () => ({ version: 1, primary: "geral", primaryName: "Conhecimento geral", areas: [], matches: [], trainingAllowed: false, candidateStatus: "not_created" }) };
 const SolucionadorTarefas = mTasks.SolucionadorTarefas || { responder: () => null };
+const BACHCapacidades = mCapacidades.BACHCapacidades || { responder: () => null, status: () => ({ ok: false, camadas: [] }) };
+window.BACHCapacidades = BACHCapacidades;
 const AgenteCognitivo = mAgente.AgenteCognitivo || { plan: q => ({ query: q }), assess: r => ({ confidence: r?.conf || "baixa", needsCaution: true }), trace: () => {}, stats: () => ({ runs: 0 }) };
 const AutoCorretor = mAuto.AutoCorretor || { ehReclamacao: () => false, tratarExclamacao: () => null, processarSeguimentoDeCorrecao: () => null, registrarFalhaPublica: () => {}, analisarEPreparar: () => null, formatarChat: h => JSON.stringify(h), auditarChat: () => "Módulo autocorretor.js não carregado." };
 const Revisor = mRev.Revisor || { detectarPedidoDireto: () => null, avaliarSite: async () => "revisor.js não carregado.", revisarCodigoFiel: () => null, revisarPortugues: () => null };
@@ -2547,6 +2552,17 @@ async function rotear(texto, profundidadeRoteamento = 0) {
   });
   if (tarefaDeterministica?.texto) {
     falar(tarefaDeterministica.texto, "bot", tarefaDeterministica.origem || "🧩 solucionador determinístico");
+    return;
+  }
+
+  // Capacidades próprias da BACH: só intenções explícitas (data relativa,
+  // descoberta de regra, plano, memória pedida, análise de código, /capacidades).
+  // Retorna null para conversa comum, que segue o fluxo normal abaixo.
+  const respostaCapacidades = BACHCapacidades.responder(texto, {
+    history: historicoParaInterpretacao
+  });
+  if (respostaCapacidades?.texto) {
+    falar(respostaCapacidades.texto, "bot", respostaCapacidades.origem || "🧠 capacidades próprias");
     return;
   }
 

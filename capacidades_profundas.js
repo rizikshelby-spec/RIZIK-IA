@@ -387,7 +387,8 @@ export function sintetizarPrograma(exemplos = [], { tamanhoMaximo = 7 } = {}) {
 }
 
 function avaliarExpressao(texto, x, y) {
-  const tokens = texto.match(/\(|\)|[+\-*]|-?\d+|[xy]/g) || [];
+  // Constantes negativas antes dos operadores: "(x - -1)" precisa ler -1 inteiro.
+  const tokens = texto.match(/\(|\)|-?\d+(?:\.\d+)?|[+\-*]|[xy]/g) || [];
   let posicao = 0;
   const primario = () => {
     const token = tokens[posicao++];
