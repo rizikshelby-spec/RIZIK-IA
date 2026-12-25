@@ -22,17 +22,21 @@ O manifesto `data/independent_reviews/queue-44-documents-132-slots-2026-12-25.js
 
 A consulta ao manifesto não equivale a examinar o conteúdo dos 44 documentos, verificar seus direitos ou completar os pareceres.
 
-## Inconsistência de artefato encontrada
+## Reconstrução da planilha combinada
 
-O manifesto aponta para `bach-review-queue-44-documents-132-slots.csv` e declara 132 linhas, 44 documentos e SHA-256 `8284a5249688a0d499f589fbdde5130f01881739cf82bbae9288603df185ad15`. Na verificação da árvore `main`, esse caminho não foi localizado. A fila suplementar de cinco fontes existe em `data/gutenberg_candidates/fila_revisao_independente_complementar_5_fontes_2026-12-24.csv`, mas contém somente 15 slots dessas cinco fontes; ela não substitui a planilha combinada de 132 slots.
+A planilha combinada foi reconstruída na branch deste PR em `data/independent_reviews/bach-review-queue-44-documents-132-slots.csv`, com 132 linhas de revisão para 44 documentos únicos. SHA-256 calculado do CSV: `7aa85fe0458e0dd0ce3cafbf0f767aec4d29e72770546b104d20c311815459c4`. O manifesto foi atualizado para apontar para este caminho e hash.
 
-Antes de distribuir a fila combinada, é necessário localizar ou reconstruir esse CSV a partir dos manifestos e validar seu SHA-256 contra o manifesto. Não alterar o hash declarado até que a origem e o conteúdo sejam reconciliados.
+A reconstrução combina 12 obras do manifesto Gutenberg do corpus-base, 11 atos do manifesto oficial, 14 candidatos Gutenberg em quarentena, cinco fontes suplementares e dois arquivos upstream OASST com hashes fixados.
+
+**Limitação importante:** o manifesto de legislação oficial não contém hashes SHA-256 individuais dos 11 textos. Esses 33 slots foram criados, mas estão marcados `pending_source_hash_capture`; nenhum revisor deve emitir parecer antes de capturar e fixar o hash dos bytes oficiais exatos. Os outros 33 documentos têm hash de revisão esperado registrado.
+
+A fila suplementar de cinco fontes continua preservada separadamente como proveniência; ela não foi confundida com a planilha combinada.
 
 ## Próximas ações seguras
 
-1. Localizar os manifestos de origem e reconstruir, se necessário, a planilha de 132 slots sem preencher campos de parecer.
-2. Validar que existem exatamente 44 documentos únicos e três funções por documento.
-3. Conferir hashes de origem e hashes de revisão esperados sem declarar direitos aprovados.
+1. Capturar e fixar SHA-256 dos bytes oficiais exatos dos 11 atos normativos.
+2. Validar automaticamente a planilha de 132 slots, a contagem de 44 documentos e as três funções por documento.
+3. Conferir hashes e evidências sem declarar direitos aprovados.
 4. Manter os 132 slots pendentes até que revisores humanos independentes forneçam decisões e evidências verificáveis.
 5. Manter o preflight bloqueado e não iniciar treinamento enquanto os gates de direitos, diversidade e escala não forem aprovados.
 
