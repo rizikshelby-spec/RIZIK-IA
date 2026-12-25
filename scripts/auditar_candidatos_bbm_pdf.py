@@ -11,6 +11,7 @@ import argparse
 import hashlib
 import io
 import json
+import re
 import time
 import unicodedata
 import urllib.error
@@ -36,8 +37,7 @@ def validate_source_url(value: str) -> str:
         or parsed.port not in (None, 443)
         or parsed.query
         or parsed.fragment
-        or not parsed.path.startswith("/bitstream/bbm/")
-        or not parsed.path.endswith(".pdf")
+        or not re.fullmatch(r"/bitstream/bbm/[0-9]+/1/[A-Za-z0-9._-]+\.pdf", parsed.path)
     ):
         raise ValueError("URL fora da allowlist de PDFs Brasiliana/USP")
     return value
