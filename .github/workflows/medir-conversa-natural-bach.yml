@@ -33,12 +33,15 @@ jobs:
           npm install --no-save playwright
           npx playwright install --with-deps chromium
       - name: Recuperar baseline e avaliação isolada do PR 346
+        id: revisions
         shell: bash
         run: |
           set -euo pipefail
           eval_branch="bach-avaliacao-200-multiturno-300-2026-12-25"
           git fetch origin main:refs/remotes/origin/main "$eval_branch:refs/remotes/origin/$eval_branch"
           git worktree add --detach /tmp/bach-before refs/remotes/origin/main
+          echo "baseline_sha=$(git rev-parse refs/remotes/origin/main)" >> "$GITHUB_OUTPUT"
+          echo "after_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           mkdir -p /tmp/bach-evaluation
           git show "refs/remotes/origin/$eval_branch:avaliacao/bach_ptbr_200/perguntas.jsonl" > /tmp/bach-evaluation/perguntas.jsonl
           echo "Avaliação recuperada temporariamente; nenhum arquivo foi copiado para o repositório de código."
@@ -62,6 +65,8 @@ jobs:
           BACH_AFTER_URL: http://127.0.0.1:4173/
           BACH_EVAL_FILE: /tmp/bach-evaluation/perguntas.jsonl
           BACH_MEASURE_OUTPUT: /tmp/bach-conversa-natural-medicao
+          BACH_BASELINE_SHA: ${{ steps.revisions.outputs.baseline_sha }}
+          BACH_AFTER_SHA: ${{ steps.revisions.outputs.after_sha }}
         run: node scripts/medir_conversa_natural_bach.mjs
       - name: Publicar respostas literais e resumo da medição
         uses: actions/upload-artifact@v4
