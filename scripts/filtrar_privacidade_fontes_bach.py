@@ -90,15 +90,21 @@ def _strip_cv_metadata(value: Any) -> Any:
 def filter_record(record: dict, profile: str) -> tuple[dict | None, list[str]]:
     reasons: list[str] = []
     if profile == "wikidata_non_person_entities":
+        if record.get("type") not in {"item", "property", "lexeme"}:
+            reasons.append("wikidata_type_not_allowlisted")
         if _claims_has_human(record.get("claims")):
             reasons.append("wikidata_human_entity")
         record = _remove_wikidata_personal_props(record)
     elif profile == "common_voice_text_only":
-        record = _strip_cv_metadata(record)
-        if not isinstance(record.get("sentence"), str) or not record["sentence"].strip():
+        sentence = record.get("sentence")
+        locale = str(record.get("locale", "")).replace("_", "-").casefold()
+        if locale and locale != "pt-br":
+            reasons.append("wrong_locale")
+        if not isinstance(sentence, str) or not sentence.strip():
             reasons.append("missing_sentence_text")
-        if any(k.casefold() in {"audio", "audio_path", "clip", "recording"} for k in record):
-            reasons.append("non_text_media_present")
+        # Strict projection: do not carry through speaker, voting, demographic,
+        # file path, audio, or other metadata fields.
+        record = {"sentence": sentence} if isinstance(sentence, str) else {}
     elif profile != "generic_text_scan":
         raise ValueError(f"Perfil desconhecido: {profile}")
     reasons.extend(detectors_for(record))
