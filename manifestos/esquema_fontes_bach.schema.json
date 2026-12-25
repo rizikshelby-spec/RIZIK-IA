@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://example.invalid/bach/source-manifest.schema.json",
+  "$id": "urn:bach:source-manifest.schema.v1",
   "title": "BACH controlled source manifest",
   "type": "object",
   "required": ["schema_version", "manifest_id", "training_authorized", "automatic_download_authorized", "sources", "global_gates"],
