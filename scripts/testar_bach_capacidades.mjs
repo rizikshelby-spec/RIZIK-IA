@@ -6,6 +6,13 @@ import { auditarSemIAExterna } from "../capacidades_avancadas.js";
 // A ponte também segue a regra: só a BACH, nenhuma IA externa.
 const fonte = readFileSync(new URL("../bach_capacidades.js", import.meta.url), "utf8");
 assert.equal(auditarSemIAExterna(fonte).ok, true);
+const site = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+assert.match(site, /BACH_NATURAL_CHAT_KEY = "bach_natural_chat_v1"/);
+assert.match(site, /localStorage\.getItem\(BACH_NATURAL_CHAT_KEY\) !== "disabled"/);
+assert.match(site, /if \(naturalConversationTurn && proprioTentado\)/);
+assert.match(site, /Não vou substituir essa falha por uma frase pronta/);
+assert.doesNotMatch(site, /if \(experimentalConversationTurn && proprioTentado\)/);
+
 
 // Diagnóstico interno existe, mas não é uma forma de conversar.
 const status = BACHCapacidades.status();
