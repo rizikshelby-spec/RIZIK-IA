@@ -77,7 +77,7 @@
       "sha256": "fc549856301fc1de6d72202108a6a8a286e62db2c5de30c81c729a8fd4458e24",
       "license": "Apache-2.0",
       "license_verified": true,
-      "license_status": "proprietário confirmou no PR #345 em 25/12/2026",
+      "license_status": "owner_confirmed_in_PR_345_comment_2026-12-25",
       "license_evidence_url": "https://github.com/rizikshelby-spec/RIZIK-IA/pull/345#issuecomment-8059866450",
       "obligation": "Manter aviso Apache-2.0 e ficha de origem dos diálogos originais do projeto BACH.",
       "source_origin": "500 diálogos originais gerados por IA a pedido do proprietário; licença Apache-2.0 confirmada pelo proprietário.",
