@@ -27,7 +27,8 @@ class IndependentReviewQueueTests(unittest.TestCase):
             "current_pretraining_corpus": 23,
             "gutenberg_candidate_14": 14,
             "gutenberg_supplemental_5": 5,
-            "oasst_upstream_archives": 2,\n            "bbm_quarantine_candidates": 4,
+            "oasst_upstream_archives": 2,
+            "bbm_quarantine_candidates": 4,
         })
 
     def test_three_roles_and_exact_hash_binding_are_required(self):
