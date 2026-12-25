@@ -15,7 +15,7 @@ FROZEN_MARKERS = (
     "avaliacao/casos.jsonl", "casos_frozen",
 )
 EVAL_MARKERS = ("avaliacao_200", "perguntas_200", "benchmark_200")
-ALLOWED_USES = {"pretraining", "sft", "knowledge_with_source", "pre_treino", "conversa_sft", "conhecimento_com_fonte"}
+TRAINING_USES = {"pretraining", "sft", "pre_treino", "conversa_sft"}
 
 
 def sha256_file(path: Path) -> str:
@@ -119,8 +119,8 @@ def evaluate_source(source: dict, data_root: Path) -> tuple[bool, list[str], dic
     uses = _first(source, "uses", "allowed_uses", "uso", "usos", default=[])
     if isinstance(uses, str):
         uses = [uses]
-    if not isinstance(uses, list) or not any(str(x).casefold() in ALLOWED_USES for x in uses):
-        reasons.append("uso de treinamento não registrado no manifesto")
+    if not isinstance(uses, list) or not any(str(x).casefold() in TRAINING_USES for x in uses):
+        reasons.append("uso de pré-treino/SFT não autorizado no manifesto; conhecimento com fonte não é treino")
 
     report = {
         "source_id": source_id,
