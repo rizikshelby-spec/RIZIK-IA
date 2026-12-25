@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - "bach-colab-gpu-30m"
+      - "bach-escala-intermediaria-1m"
   pull_request:
     paths:
       - "scripts/portao_dados_solo_colab.py"
