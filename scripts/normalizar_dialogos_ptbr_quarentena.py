@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+"""Remove boilerplate repetition from BACH PT-BR candidate dialogs without inventing content."""
+from __future__ import annotations
+import argparse, hashlib, json, re
+from pathlib import Path
+
+PREFIXES = (
+    r"^claro\s*[!,.…:]\s*",
+    r"^vamos por partes\s*[.!…:]\s*",
+    r"^uma forma simples de entender(?: é esta)?\s*:\s*",
+)
+SUFFIXES = (
+    r"\s*se quiser, posso detalhar um exemplo\s*[.!…]?\s*$",
+    r"\s*o importante é adaptar isso à situação concreta\s*[.!…]?\s*$",
+)
+def clean_answer(value: str) -> str:
+    text = value.strip()
+    changed = True
+    while changed:
+        before = text
+        for pattern in PREFIXES:
+            text = re.sub(pattern, "", text, count=1, flags=re.IGNORECASE)
+        for pattern in SUFFIXES:
+            text = re.sub(pattern, "", text, count=1, flags=re.IGNORECASE)
+        changed = text != before
+    return re.sub(r"\s+", " ", text).strip()
+
+def transform(source: Path, destination: Path) -> dict:
+    raw = source.read_bytes()
+    rows = [json.loads(line) for line in raw.decode("utf-8").splitlines() if line.strip()]
+    changed = 0
+    for row in rows:
+        before = row["assistant"]
+        after = clean_answer(before)
+        if after and after != before:
+            row["assistant"] = after
+            changed += 1
+    encoded = "".join(json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "\n" for row in rows).encode("utf-8")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_bytes(encoded)
+    return {
+        "records": len(rows),
+        "changed_answers": changed,
+        "source_sha256": hashlib.sha256(raw).hexdigest(),
+        "candidate_sha256": hashlib.sha256(encoded).hexdigest(),
+        "candidate_bytes": len(encoded),
+        "transformation": "remove only repeated generic opening/closing boilerplate; preserve substantive answer text, user text, IDs, categories and provenance",
+        "human_quality_reviewed": False,
+        "training_authorized_by_transform": False,
+        "quarantine": True,
+    }
+
+def main():
+    p=argparse.ArgumentParser()
+    p.add_argument("input", type=Path)
+    p.add_argument("output", type=Path)
+    p.add_argument("--report", type=Path, required=True)
+    a=p.parse_args()
+    report=transform(a.input,a.output)
+    a.report.parent.mkdir(parents=True,exist_ok=True)
+    a.report.write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    print(json.dumps(report,ensure_ascii=False,indent=2))
+if __name__ == "__main__": main()
