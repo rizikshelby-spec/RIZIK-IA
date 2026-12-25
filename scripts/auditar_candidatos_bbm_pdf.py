@@ -127,14 +127,14 @@ def inspect_pdf_bytes(record: dict[str, Any], data: bytes) -> dict[str, Any]:
                 "raw_pdf_sha256": raw_sha256,
                 "raw_bytes": len(data),
                 "pdf_status": "ENCRYPTED_PDF_EMPTY_PASSWORD_REJECTED",
-                "pdf_pages": len(reader.pages),
+                "pdf_pages": None,
                 "empty_password_attempt": "REJECTED_NO_OTHER_PASSWORDS_ATTEMPTED",
                 "text_extraction_status": "NOT_ATTEMPTED_ENCRYPTED",
                 "extracted_text_sha256": None,
                 "normalized_extraction_sha256": None,
                 "extracted_text_chars": 0,
-                "pages_with_text": 0,
-                "pages_without_text": len(reader.pages),
+                "pages_with_text": None,
+                "pages_without_text": None,
                 "ocr_performed": False,
             }
         empty_password_status = "ACCEPTED"
