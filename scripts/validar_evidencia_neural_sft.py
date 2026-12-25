@@ -76,9 +76,12 @@ def validate(candidate_dir: str | Path) -> dict[str, Any]:
     base_tokenizer_sha = _require_hash(update.get("base_tokenizer_sha256"), "base_tokenizer_sha256")
     candidate_checkpoint_sha = _require_hash(update.get("checkpoint_sha256"), "checkpoint_sha256")
     candidate_tokenizer_sha = _require_hash(update.get("tokenizer_sha256"), "tokenizer_sha256")
+    base_state_sha = _require_hash(update.get("base_state_dict_sha256"), "base_state_dict_sha256")
     initial_state_sha = _require_hash(update.get("initial_state_dict_sha256"), "initial_state_dict_sha256")
     candidate_state_sha = _require_hash(update.get("candidate_state_dict_sha256"), "candidate_state_dict_sha256")
 
+    if base_state_sha != initial_state_sha:
+        raise ValueError("Hash do state_dict inicial diverge do state_dict carregado da base.")
     if candidate_checkpoint_sha != checkpoint_sha or candidate_tokenizer_sha != tokenizer_sha:
         raise ValueError("Hashes registrados pela evidência neural não correspondem aos arquivos do candidato.")
     if base_checkpoint_sha != integrity.get("base_checkpoint_sha256"):
