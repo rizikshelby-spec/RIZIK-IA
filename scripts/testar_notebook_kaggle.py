@@ -701,6 +701,7 @@ class KaggleNotebookTests(unittest.TestCase):
             (root / "good.jsonl").write_bytes(payload)
             good = {
                 "id": "good-source", "status": "approved", "quality_status": "approved",
+                "dataset": "Polygl0t/gigaverbo-v3-sft", "config": "general-no-reasoning",
                 "license": {"name": "Apache-2.0", "verified": True, "evidence_url": "https://www.apache.org/licenses/LICENSE-2.0"},
                 "obligation": "Manter aviso Apache-2.0.", "sha256": hashlib.sha256(payload).hexdigest(),
                 "uses": ["sft"], "training_permission": True, "commercial_use_allowed": True,
