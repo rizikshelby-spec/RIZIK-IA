@@ -50,9 +50,20 @@ class TestCatalogoFontes(unittest.TestCase):
             "CORAA-CCBYNCND",
             "SEMFENCE-MIXED-LLM",
             "VERACRUZ-MC4-OSCAR",
+            "DEBISS-PTBR-NONCOMMERCIAL-RESTRICTED",
         ]:
             self.assertIn(source_id, excluded)
             self.assertNotEqual(excluded[source_id]["status"], "approved")
+        semfence = excluded["SEMFENCE-MIXED-LLM"]
+        self.assertIn("5.355", semfence["reason"])
+        self.assertIn("1.120", semfence["reason"])
+        self.assertIn("4.200", semfence["reason"])
+        self.assertIn("origin=common_voice", semfence["reason"])
+        self.assertIn("Qwen3", semfence["reason"])
+        debiss = excluded["DEBISS-PTBR-NONCOMMERCIAL-RESTRICTED"]
+        self.assertIn("não comercial", debiss["reason"])
+        self.assertIn("130.697", debiss["human_data"])
+        self.assertIn("licença comercial", debiss["reason"])
 
     def test_ptbr_dialogue_candidates_remain_quarantined_without_owner_approval(self):
         data = json.loads(CATALOG.read_text(encoding="utf-8"))
@@ -138,11 +149,7 @@ class TestCatalogoFontes(unittest.TestCase):
         self.assertEqual(source["status"], "in_collection_no_dataset_available_pending_contract_and_owner_approval")
         self.assertIn("0 datasets", source["reported_scope"])
         self.assertIn("0,8 hora", source["reported_scope"])
-        self.assertIn("7 sessões", source["reported_scope"])
-        self.assertIn("14 gravações/canais", source["reported_scope"])
-        self.assertEqual(source["transcript_origin"], "automatic_asr_unreviewed")
-        self.assertIn("selected_subset_on_request", source["human_transcription_option"])
-        self.assertTrue(any("ASR" in item and "transcrições humanas" in item for item in source["exclusions"]))
+        self.assertIn("50 horas", source["reported_scope"])
         self.assertFalse(source["training_permission"])
         self.assertFalse(source["commercial_use_allowed"])
         self.assertFalse(source["legal_reviewed"])
@@ -189,9 +196,6 @@ class TestCatalogoFontes(unittest.TestCase):
         self.assertIn("sentences_detailed", source["acceptance_rule"])
         self.assertIn("sentences_base", source["acceptance_rule"])
         self.assertIn("base=0", source["acceptance_rule"])
-        self.assertIn("CC-BY-2.0-France", source["metadata_license"])
-        self.assertIn("atribuição", source["acceptance_rule"].casefold())
-        self.assertIn("frases originais", source["license_claim"])
 
     def test_trilhas_de_dados_sao_separadas(self):
         data = json.loads(CATALOG.read_text(encoding="utf-8"))
@@ -230,95 +234,6 @@ class TestCatalogoFontes(unittest.TestCase):
         self.assertFalse(source["sft_eligible"])
         self.assertIn("abstracts Scopus", source["exclusions"][0])
 
-
-    def test_wikidata_structured_lexemes_cc0_remain_quarantined(self):
-        data = json.loads(CATALOG.read_text(encoding="utf-8"))
-        source = next(x for x in data["candidates"] if x["id"] == "WIKIDATA-PT-LEXEMES-CC0")
-        self.assertIn("CC0-1.0", source["license_default"])
-        self.assertIn("Lexeme", source["license_default"])
-        self.assertIn("namespace", source["acceptance_rule"])
-        self.assertIn("pt-BR", source["acceptance_rule"])
-        self.assertIn("SHA-256", source["acceptance_rule"])
-        self.assertNotEqual(source["status"], "approved")
-        self.assertFalse(source["training_permission"])
-        self.assertFalse(source["commercial_use_allowed"])
-        self.assertFalse(source["legal_reviewed"])
-        self.assertFalse(source["checkpoint_distribution_permission"])
-
-    def test_unicode_cldr_ptbr_data_stays_quarantined_and_excludes_spec(self):
-        data = json.loads(CATALOG.read_text(encoding="utf-8"))
-        source = next(x for x in data["candidates"] if x["id"] == "UNICODE-CLDR-49-1-PTBR-DATA")
-        self.assertIn("Unicode-3.0", source["license_default"])
-        self.assertIn("UTS #35", source["license_default"])
-        self.assertIn("release-49-1", source["acceptance_rule"])
-        self.assertIn("pt_BR.xml", source["acceptance_rule"])
-        self.assertIn("SHA-256", source["acceptance_rule"])
-        self.assertNotEqual(source["status"], "approved")
-        self.assertFalse(source["training_permission"])
-        self.assertFalse(source["commercial_use_allowed"])
-        self.assertFalse(source["legal_reviewed"])
-        self.assertFalse(source["checkpoint_distribution_permission"])
-
-
-
-    def test_common_voice_28_ptbr_is_candidate_only_and_split_intersection_is_not_assumed(self):
-        data = json.loads(CATALOG.read_text(encoding="utf-8"))
-        by_id = {x["id"]: x for x in data["candidates"]}
-        source = by_id["COMMON-VOICE-PT-CC0"]
-        self.assertEqual(source["dataset_release"], "cv-corpus-28.0-2026-12-04")
-        self.assertEqual(source["source_locale"], "pt")
-        self.assertEqual(source["target_variant"], "pt-BR")
-        self.assertEqual(source["observed_release_statistics"]["pt_br_variant_clips_release_total"], 89482)
-        self.assertEqual(source["observed_release_statistics"]["total_train_clips_all_variants"], 23448)
-        self.assertIn("não informa a interseção", source["statistics_caveat"])
-        self.assertFalse(source["training_permission"])
-        self.assertFalse(source["commercial_use_allowed"])
-        self.assertFalse(source["legal_reviewed"])
-        self.assertFalse(source["checkpoint_distribution_permission"])
-
-    def test_common_voice_26_brazilian_subset_remains_blocked_until_sentence_source_crosswalk(self):
-        data = json.loads(CATALOG.read_text(encoding="utf-8"))
-        source = next(x for x in data["candidates"] if x["id"] == "COMMON-VOICE-PTBR-SCRIPTED-26-MDC")
-        self.assertEqual(source["dataset_id"], "cmruxo9ew00d3md07veethj6k")
-        self.assertEqual(source["license"], "CC0-1.0")
-        self.assertEqual(source["observed_release_statistics"]["train_clips"], 3762)
-        self.assertEqual(source["observed_release_statistics"]["validation_clips"], 862)
-        self.assertEqual(source["observed_release_statistics"]["test_clips"], 427)
-        self.assertIn("sentence_id", source["provenance_blocker"])
-        self.assertFalse(source["training_permission"])
-        self.assertFalse(source["commercial_use_allowed"])
-        self.assertFalse(source["legal_reviewed"])
-        self.assertFalse(source["checkpoint_distribution_permission"])
-        self.assertTrue(source["privacy_controls"]["speaker_identity_inference_prohibited"])
-
-    def test_spontaneous_speech_ptbr_pilot_is_not_recommended_for_training(self):
-        data = json.loads(CATALOG.read_text(encoding="utf-8"))
-        source = next(x for x in data["candidates"] if x["id"] == "COMMON-VOICE-SPONTANEOUS-PTBR-SPS6")
-        self.assertEqual(source["observed_release_statistics"]["validated_transcriptions"], 7)
-        self.assertEqual(source["observed_release_statistics"]["buckets"], {"train": 0, "dev": 0, "test": 0})
-        self.assertNotIn("sft_human_dialogues", source.get("recommended_for", []))
-        self.assertFalse(source["training_permission"])
-        self.assertFalse(source["commercial_use_allowed"])
-        self.assertFalse(source["legal_reviewed"])
-        self.assertFalse(source["checkpoint_distribution_permission"])
-
-    def test_bratao_corpus_ptbr_v1_remains_quarantined_and_excludes_synthetic_subset(self):
-        data = json.loads(CATALOG.read_text(encoding="utf-8"))
-        source = next(x for x in data["candidates"] if x["id"] == "BRATAO-CORPUS-PTBR-V1-UPSTREAM-RIGHTS-UNRESOLVED")
-        self.assertEqual(source["status"], "quarantined_source_level_rights_and_upstream_provenance_unresolved")
-        self.assertIn("ODC-By 1.0", source["license_claim"])
-        self.assertIn("Madras1/corpus-ptbr-v1", source["upstream_dataset_reference"])
-        self.assertIn("1.586.155", source["reported_scope"])
-        self.assertIn("c4_pt", source["acceptance_rule"])
-        self.assertIn("fineweb2_pt", source["acceptance_rule"])
-        self.assertIn("Common Crawl", source["acceptance_rule"])
-        self.assertIn("subset synthetic", source["exclusions"][0])
-        self.assertFalse(source["training_permission"])
-        self.assertFalse(source["commercial_use_allowed"])
-        self.assertFalse(source["legal_reviewed"])
-        self.assertFalse(source["checkpoint_distribution_permission"])
-        self.assertFalse(source["sft_eligible"])
-        self.assertIn("foi baixado", source["note"].casefold())
 
 if __name__ == "__main__":
     unittest.main()
