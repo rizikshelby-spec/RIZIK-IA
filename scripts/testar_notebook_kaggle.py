@@ -505,6 +505,7 @@ class KaggleNotebookTests(unittest.TestCase):
         function_names = {
             "_sft_normalize", "_sft_source_kind", "_sft_source_blockers",
             "_sft_parse_text_blocks", "_sft_encode_row", "_sft_repetition_metrics", "_sft_filter_repetition", "audit_sft_corpus", "sft_train_one_step", "_sft_source_policy",
+            "_sft_generate_one", "_sft_select_decoding", "_sft_generate_examples",
             "_sft_resume_compatibility_reasons"
         }
         for node in ast.walk(tree):
@@ -523,6 +524,30 @@ class KaggleNotebookTests(unittest.TestCase):
         }
         exec(compile(isolated, "notebook-sft-helpers", "exec"), namespace)
         return namespace
+
+    def test_sft_decoding_is_selected_only_on_validation_and_logged(self):
+        sft_source = "".join(self.nb["cells"][6]["source"])
+        self.assertIn("def _sft_select_decoding(", sft_source)
+        self.assertIn('"validation_rows"', sft_source)
+        self.assertIn('"decoding_comparisons":decoding_comparisons', sft_source)
+        self.assertIn('"selected_decoding_config":decoding_config', sft_source)
+        self.assertIn('"decoding_selection_split":"validation_only"', sft_source)
+        self.assertIn('"sample_t065_k20_96"', sft_source)
+        self.assertIn('"sample_t080_k40_128"', sft_source)
+        selector = sft_source.split("def _sft_select_decoding(", 1)[1].split("\ndef _sft_generate_examples", 1)[0]
+        self.assertNotIn("EVAL_PATH", selector)
+        self.assertNotIn("avaliacao_200", selector)
+        self.assertIn("torch.multinomial", sft_source)
+
+    def test_sft_mixture_balances_source_sizes_without_changing_eligibility(self):
+        sft_source = "".join(self.nb["cells"][6]["source"])
+        self.assertIn("median_source_count", sft_source)
+        self.assertIn("balance_factor", sft_source)
+        self.assertIn("configured_weight", sft_source)
+        self.assertIn("source_train_counts", sft_source)
+        self.assertIn("blocked_sources=sft_gate_exclusions", sft_source)
+        self.assertIn("max_opening_frequency=3", sft_source)
+        self.assertIn("max_fourgram_frequency=8", sft_source)
 
     def test_sft_uses_only_main_solo_manifest_and_has_no_human_review_gate(self):
         self.assertIn("audit_sft_corpus(\n        sft_records, DATA_ROOT", self.code)
