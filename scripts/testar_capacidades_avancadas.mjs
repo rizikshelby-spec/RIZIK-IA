@@ -216,7 +216,23 @@ assert.equal(fusao.confianca, 1);
 assert.ok(fusao.limites.length === 2);
 assert.match(fusao.resumo, /Imagem 36×24/);
 
+// Regra do mantenedor: só a BACH, nenhuma outra IA.
+assert.equal(Av.auditarSemIAExterna("function somar(a, b) { return a + b; }").ok, true);
+const auditoriaSuja = Av.auditarSemIAExterna(
+  'const r = await fetch("https://api.openai.com/v1/chat/completions");'
+);
+assert.equal(auditoriaSuja.ok, false);
+assert.ok(auditoriaSuja.violacoes.length >= 1);
+const { readFileSync } = await import("node:fs");
+for (const arquivo of ["../capacidades_ampliadas.js", "../capacidades_avancadas.js"]) {
+  const fonte = readFileSync(new URL(arquivo, import.meta.url), "utf8");
+  const auditoria = Av.auditarSemIAExterna(fonte);
+  assert.equal(auditoria.ok, true,
+    `${arquivo} deveria passar na auditoria sem IA externa: ${JSON.stringify(auditoria.violacoes)}`);
+}
+
 console.log(
   "Capacidades avançadas: busca híbrida, grafo, memória em camadas, reflexão, " +
-  "planejamento, guardrails, diálogo, áudio, imagem, avaliação e fusão validados."
+  "planejamento, guardrails, diálogo, áudio, imagem, avaliação, fusão e " +
+  "auditoria sem IA externa validados."
 );

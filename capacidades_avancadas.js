@@ -1145,6 +1145,51 @@ export function fundirObservacoes({ texto = "", imagem = null, audio = null } = 
   };
 }
 
+/* ------------------------------------------------------------------ */
+/* Regra do mantenedor: só a BACH, nenhuma outra IA                     */
+/* ------------------------------------------------------------------ */
+
+const SINAIS_IA_EXTERNA = [
+  [/\bapi\.openai\.com\b|\bopenai\b/i, "API/modelo da OpenAI"], // bach-auditoria: definicao do padrao
+  [/\bapi\.anthropic\.com\b|\banthropic\b|\bclaude\b/i, "API/modelo da Anthropic"], // bach-auditoria: definicao do padrao
+  [/\bgenerativelanguage\.googleapis\.com\b|\bgemini\b/i, "API/modelo Gemini"], // bach-auditoria: definicao do padrao
+  [/\bhuggingface\.co\b|\btransformers\.js\b|\b@xenova\b/i, "modelo pré-treinado de terceiros (Hugging Face)"], // bach-auditoria: definicao do padrao
+  [/\bapi\.mistral\.ai\b|\bmistral\b|\bcohere\b|\bgroq\b|\btogether\.xyz\b/i, "API de IA de terceiros"], // bach-auditoria: definicao do padrao
+  [/\bgpt-[0-9]|\bllama[-\s]?[0-9]|\bchatgpt\b/i, "modelo de linguagem de terceiros"], // bach-auditoria: definicao do padrao
+  [/\bloadModel\s*\(|\bfrom_pretrained\s*\(|\bAutoModel\b/, "carregamento de modelo pré-treinado"], // bach-auditoria: definicao do padrao
+];
+
+/**
+ * Audita um código-fonte contra a regra do mantenedor: a BACH é a única IA do
+ * projeto. Aponta qualquer sinal de API/modelo de IA externa ou modelo // bach-auditoria: definicao do padrao
+ * pré-treinado de terceiros. Pesquisa de técnicas é bem-vinda; dependência de
+ * outra IA, não — a capacidade tem que ser própria e rodar local.
+ */
+export function auditarSemIAExterna(codigo) {
+  const texto = String(codigo ?? "");
+  const violacoes = [];
+  texto.split(/\r?\n/).forEach((linha, indice) => {
+    // A própria definição dos padrões e comentários que citam a regra
+    // não são violação.
+    if (linha.includes("bach-auditoria: definicao")) return;
+    // Só remove comentário de verdade; "https://" dentro de string fica.
+    const semComentario = linha
+      .replace(/^\s*\/\/.*$/, "")
+      .replace(/\s\/\/\s.*$/, "")
+      .replace(/\/\*.*?\*\//g, "");
+    for (const [re, descricao] of SINAIS_IA_EXTERNA) {
+      if (re.test(semComentario)) {
+        violacoes.push({ linha: indice + 1, descricao, trecho: linha.trim().slice(0, 140) });
+      }
+    }
+  });
+  return {
+    ok: violacoes.length === 0,
+    violacoes,
+    regra: "Só a BACH: nenhuma API/modelo de IA externa nem modelo pré-treinado de terceiros.", // bach-auditoria: definicao do padrao
+  };
+}
+
 export const BACHCapacidadesAvancadas = {
   vetorTexto,
   cossenoVetores,
@@ -1175,4 +1220,5 @@ export const BACHCapacidadesAvancadas = {
   criarCacheLRU,
   criarLimitadorTaxa,
   fundirObservacoes,
+  auditarSemIAExterna,
 };

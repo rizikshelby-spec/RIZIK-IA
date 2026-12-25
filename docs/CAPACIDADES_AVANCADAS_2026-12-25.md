@@ -39,6 +39,14 @@ procedimental, com um crítico que avalia a saída antes de entregar.
 | Infra | Cache LRU com TTL e limitador de taxa (token bucket) para ferramentas |
 | Multimodal | Fusão texto+imagem+áudio com confiança por completude e limites declarados |
 
+## Regra do mantenedor: só a BACH
+
+Nada de outras IAs no projeto: nenhuma API/modelo de IA externa e nenhum
+modelo pré-treinado de terceiros. Pesquisa de técnicas é bem-vinda; a
+capacidade implementada tem que ser própria da BACH e rodar local.
+`auditarSemIAExterna(codigo)` verifica um fonte contra essa regra, e o teste
+deste módulo audita os dois arquivos de capacidades a cada execução.
+
 ## Limites honestos
 
 - O vetor é **hashing local**, não um modelo neural de embeddings: captura
@@ -79,9 +87,10 @@ node scripts/testar_capacidades_ampliadas.mjs
 
 ## Próximos candidatos (pesquisa contínua)
 
-- Embeddings neurais locais aprovados substituindo/complementando o hashing.
+- Embeddings neurais **próprios da BACH** (treinados pelo projeto, sem modelo
+  de terceiros) substituindo/complementando o hashing.
 - Reranker aprendido quando houver pares pergunta/documento rotulados.
-- OCR e ASR próprios já previstos no plano de modalidades do repositório.
+- OCR e ASR próprios da BACH já previstos no plano de modalidades do repositório.
 - Avaliação contínua no CI com os casos de `avaliacao/` e comparação de
   regressão a cada PR.
 - Fiação no `index.html` coordenada com quem mantém os arquivos
