@@ -601,6 +601,67 @@
       "checkpoint_distribution_permission": false,
       "sft_eligible": false,
       "note": "Candidato apenas para auditoria documental/QA. Nenhum arquivo foi baixado pelo pipeline da BACH, importado ou usado em treino. O importador experimental da PR #157 mantém a saída em quarentena e usa somente pergunta original em português e resposta validada; esse filtro técnico não resolve direitos nem autoria."
+    },
+    {
+      "id": "WIKIDATA-PT-LEXEMES-CC0",
+      "name": "Wikidata — dados estruturados e lexemas em português",
+      "url": "https://www.wikidata.org/wiki/Wikidata:Database_download/pt-br",
+      "dataset_url": "https://dumps.wikimedia.org/wikidatawiki/entities/",
+      "recommended_for": [
+        "lexical_coverage_candidate",
+        "vocabulary_semantics_candidate",
+        "pretraining_text_candidate"
+      ],
+      "status": "candidate_requires_portuguese_variant_snapshot_and_content_review",
+      "license_default": "CC0-1.0 for structured data in the main, Property, Lexeme and EntitySchema namespaces; other namespaces and media have separate terms",
+      "license_claim": "A documentação oficial informa que os dados estruturados dos namespaces main, Property, Lexeme e EntitySchema são CC0-1.0 e podem ser usados comercialmente. Os dumps JSON/RDF são distribuídos separadamente; os dumps RDF do namespace Lexeme usam o sufixo lexemes. Texto de outros namespaces e arquivos de mídia seguem condições diferentes e ficam fora desta candidatura.",
+      "reported_scope": "Wikidata contém rótulos, aliases, descrições multilíngues, declarações estruturadas e lexemas. A documentação consultada confirma dumps semanais JSON e dumps RDF específicos de lexemas. A quantidade de lexemas em português brasileiro, a proporção de variantes PT-BR/PT-PT e a distribuição/qualidade dos sentidos ainda não foram medidas.",
+      "authors": "Dados colaborativos do Wikidata. Preservar QID/Lexeme ID, idioma, revisão ou snapshot, propriedade/sentido, URL de origem e hash do arquivo; não inferir autoria individual a partir do dump sem trilha de revisão específica.",
+      "acceptance_rule": "Usar somente os dados estruturados cobertos por CC0 dos namespaces main, Property, Lexeme e EntitySchema; preferir o dump específico de Lexemes para formas, lemas e sentidos, e extrair rótulos/aliases em português dos itens quando necessário. Fixar snapshot, data, formato e SHA-256. Filtrar language=pt, mas confirmar variante pt-BR por revisão linguística e proveniência humana, pois o código pt não distingue português brasileiro de português europeu. Preservar IDs, idioma, relações e proveniência; revisar PII, dados pessoais, ambiguidades, duplicatas e qualidade dos sentidos. Excluir conteúdo de outros namespaces e mídia com termos separados. Candidato lexical/semântico, nunca diálogo humano nem SFT user/assistant.",
+      "exclusions": [
+        "texto de namespaces diferentes de main, Property, Lexeme e EntitySchema",
+        "mídia, imagens e arquivos com licenças próprias",
+        "não inferir pt-BR apenas a partir do código pt",
+        "itens com PII, dados sensíveis, sentidos ambíguos ou proveniência não resolvida",
+        "não converter definições ou lexemas em conversas user/assistant",
+        "não usar como evidência de diálogo humano ou de qualidade conversacional"
+      ],
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "legal_reviewed": false,
+      "checkpoint_distribution_permission": false,
+      "note": "A licença CC0 da estrutura é uma oportunidade forte para léxico e relações semânticas; a candidatura continua em quarentena até snapshot, variante brasileira, privacidade e qualidade serem auditados. Nenhum dump foi baixado."
+    },
+    {
+      "id": "UNICODE-CLDR-49-1-PTBR-DATA",
+      "name": "Unicode CLDR 49.1 — dados de localização em português e símbolos",
+      "url": "https://cldr.unicode.org/downloads/cldr-49",
+      "dataset_url": "https://github.com/unicode-org/cldr/tree/release-49-1/common",
+      "recommended_for": [
+        "lexical_coverage_candidate",
+        "symbol_and_locale_reference",
+        "tokenizer_diagnostic_candidate",
+        "rag_reference_candidate"
+      ],
+      "status": "candidate_requires_pinned_release_file_scope_hash_and_notice_review",
+      "license_default": "Unicode License V3 (SPDX Unicode-3.0) for CLDR data files and software; UTS #35 specification has separate terms",
+      "license_claim": "O repositório oficial CLDR declara que os Data Files e Software, exceto materiais cobertos por termos adicionais, usam Unicode License V3. A licença permite usar, copiar, modificar, mesclar, publicar, distribuir e vender cópias, desde que o aviso de copyright/permissão acompanhe as cópias ou a documentação associada. A especificação Unicode Technical Standard #35 é coberta por termos adicionais e não está incluída nesta candidatura.",
+      "reported_scope": "CLDR 49.1 é uma versão estável publicada em 22/10/2026. Os dados incluem nomes localizados de idiomas/regiões, padrões de números e datas, moedas, unidades, calendários e outras convenções de localidade. O arquivo common/main/pt_BR.xml define a identidade pt-BR e herda conteúdo de common/main/pt.xml; a resolução correta exige as regras LDML e dados suplementares selecionados. Nenhum arquivo foi baixado.",
+      "authors": "Unicode CLDR / Unicode, Inc., com contribuições do projeto. Preservar o aviso Unicode-3.0, tag release-49-1, caminho de cada arquivo, revisão, hash e metadados de origem.",
+      "acceptance_rule": "Fixar a versão estável release-49-1 e uma allowlist de arquivos. Considerar somente dados XML efetivos, por exemplo common/main/pt.xml, common/main/pt_BR.xml e arquivos pontuais de common/supplemental necessários à resolução de localidade, após revisão por arquivo. Preservar o aviso Unicode-3.0 em todas as cópias ou documentação associada e calcular SHA-256 de cada arquivo. Resolver herança pt/pt_BR segundo LDML; não tratar pt_BR.xml isolado como um corpus completo. Excluir o texto da especificação UTS #35, documentação normativa, ferramentas/dependências com licença separada e dados não necessários. Usar principalmente como referência de localização, grafia de símbolos, formatos numéricos, moedas, unidades e datas; não como diálogo nem fonte suficiente de pré-treinamento.",
+      "exclusions": [
+        "UTS #35 e documentação normativa sob termos adicionais, sem autorização própria",
+        "ferramentas, bibliotecas e dependências com licenças independentes",
+        "arquivos fora da allowlist e versões não fixadas",
+        "não usar pt_BR.xml isolado sem resolver herança pt e dados suplementares",
+        "não usar como corpus de diálogos humanos ou SFT user/assistant",
+        "não alegar que dados de formatação ensinam raciocínio matemático ou semântica geral"
+      ],
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "legal_reviewed": false,
+      "checkpoint_distribution_permission": false,
+      "note": "Boa fonte estruturada para convenções pt-BR e símbolos, não para aumentar em escala o corpus narrativo. A permissão aparente da licença não substitui revisão humana dos caminhos, avisos e termos adicionais. Nenhum dado foi baixado."
     }
   ],
   "training_gate": {
