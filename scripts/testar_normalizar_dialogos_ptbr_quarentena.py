@@ -12,7 +12,7 @@ class NormalizeDialogsTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             root=Path(td); src=root/"in.jsonl"; dst=root/"out.jsonl"
             row={"user":"Como faço?","assistant":"Claro! Faça assim: misture os ingredientes.","example_id":"BACH-PTBR-001","category":"receita"}
-            raw=(json.dumps(row,ensure_ascii=False)+"\\n").encode()
+            raw=(json.dumps(row,ensure_ascii=False)+"\n").encode()
             src.write_bytes(raw)
             report=transform(src,dst)
             got=json.loads(dst.read_text(encoding="utf-8"))
