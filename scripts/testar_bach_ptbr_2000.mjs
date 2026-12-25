@@ -21,6 +21,7 @@ const categories = rows.reduce((acc, x) => { (acc[x.category] ??= []).push(x); r
 const bad = rows.filter((x) => !x.id || !x.question || !x.answer || x.question.length < 12 || x.answer.length < 35 || x.answer.length > 500 || x.status !== "quarentena" || x.split !== "nao_avaliacao" || x.provenance !== "gerado_por_IA" || x.license !== "Apache-2.0");
 const grammarFlags = rows.filter((x) => /\b(?:é (?:defina|observe|compare|anote|peça|explique|faça|comece|combine|procure|escolha|confira|guarde|reduza|registre|teste)|costuma ser faça)\b/i.test(x.answer)).length;
 const hash = crypto.createHash("sha256").update(raw).digest("hex");
+const expectedHash = "e77af6bf5dda6ade75c0a3e17bfb9d317811677fae1ee30422c0a6691da75b59";
 const report = {
   count: rows.length,
   category_counts: Object.fromEntries(Object.entries(categories).map(([k, v]) => [k, v.length])),
@@ -39,8 +40,9 @@ const report = {
   top_sentences: sentenceCounts.slice(0, 10),
   grammar_pattern_flags: grammarFlags,
   sha256: hash,
+  sha256_matches_manifest: hash === expectedHash,
   quarantine_only: rows.every((x) => x.status === "quarentena"),
   evaluation_split_excluded: rows.every((x) => x.split === "nao_avaliacao")
 };
 console.log(JSON.stringify(report, null, 2));
-if (rows.length !== 2000 || dupQ || dupA || bad.length || !report.quarantine_only || !report.evaluation_split_excluded) process.exit(1);
+if (rows.length !== 2000 || dupQ || dupA || bad.length || !report.quarantine_only || !report.evaluation_split_excluded || hash !== expectedHash) process.exit(1);
