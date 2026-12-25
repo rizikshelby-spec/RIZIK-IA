@@ -27,7 +27,7 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Baixar o corpus-base candidato imutável usado na última auditoria
+      - name: Validar integridade da fila de revisões humanas\n        run: python -m unittest scripts.testar_fila_revisoes_independentes -v\n\n      - name: Baixar o corpus-base candidato imutável usado na última auditoria
         uses: actions/download-artifact@v4
         with:
           name: bach-approved-pretraining-corpus-candidate
