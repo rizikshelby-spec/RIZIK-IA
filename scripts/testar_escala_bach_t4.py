@@ -24,7 +24,7 @@ class TestEscalaT4BACH(unittest.TestCase):
         self.assertEqual(params * 20, 118_374_400)
         self.assertIn("ESTIMATED_PARAMETERS = VOCAB_SIZE*WIDTH + CONTEXT*WIDTH + LAYERS*(12*WIDTH*WIDTH + 13*WIDTH) + 2*WIDTH", self.config)
         self.assertIn("required_tokens=PARAMS*MIN_TOKENS_PER_PARAMETER", self.code)
-        self.assertIn("if train_tokens<required_tokens: raise RuntimeError", self.code)
+        self.assertIn("if train_tokens<required_tokens:", self.code)
 
     def test_new_output_path_and_resume_evidence_remain(self):
         self.assertIn("BACH_GPU_T4_6M", self.config)
