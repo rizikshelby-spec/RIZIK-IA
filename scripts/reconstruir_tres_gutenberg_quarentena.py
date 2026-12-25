@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Rebuild three missing Gutenberg texts in quarantine and preserve historical hashes."""
+# Trigger a fresh push-based quarantine snapshot run after removing PGDP credit lines.
 from __future__ import annotations
 import argparse, hashlib, json, tempfile, urllib.request
 from pathlib import Path
