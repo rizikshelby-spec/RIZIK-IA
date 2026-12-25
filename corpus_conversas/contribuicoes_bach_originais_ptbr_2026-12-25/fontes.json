@@ -10,8 +10,8 @@
       "created_at": "2026-12-25",
       "source_type": "assistant_generated_original_text",
       "source_url": "",
-      "license": "BACH-ORIGINAL-PENDING-2026-12-25",
-      "license_status": "pending_human_rights_review",
+      "license": "BACH-OWNER-DECLARATION-PENDING-RECORD",
+      "license_status": "owner_declaration_recorded_in_manifest; legal_and_independent_review_not_claimed",
       "license_note": "Identificador interno de pendência, não licença pública. O conteúdo foi criado especificamente para o projeto, mas não se declara CC0, domínio público ou autorização comercial sem validação dos direitos aplicáveis.",
       "attribution": "Registrar a origem como conteúdo original gerado por ChatGPT especificamente para o projeto BACH; preservar este manifesto em redistribuições.",
       "training_permission": false,
@@ -25,12 +25,39 @@
         "commercial_review": null
       },
       "owner_intent": "O proprietário solicitou exemplos para apoiar treinamento futuro da BACH. A solicitação não substitui validação jurídica nem revisões independentes.",
-      "review_note": "QUARENTENA: não usar em pré-treino, SFT, embeddings, RAG ou checkpoints até validação dos direitos e aprovações exigidas. Nenhum parecer foi inventado. As três revisões devem ser independentes e vinculadas ao SHA-256 do arquivo exato.",
+      "review_note": "QUARENTENA: owner intent is recorded, but no public license or legal clearance is asserted. Keep out of pre-training, SFT, embeddings, RAG and checkpoints until a valid license/rights decision is documented. No independent reviewer or opinion is claimed.",
       "third_party_materials": "none_intentionally_used",
       "dataset_path": "corpus_conversas/contribuicoes_bach_originais_ptbr_2026-12-25/conversas.jsonl",
-      "dataset_git_blob_sha1": "d50c4b7b7abcc24c450e7b2f3dc8167031fc0a57",
+      "dataset_git_blob_sha1": null,
       "dataset_sha256": null,
-      "dataset_sha256_status": "not_yet_computed; compute over exact JSONL bytes before independent review"
+      "dataset_sha256_status": "to be filled after exact bytes are committed",
+      "record_count": 500,
+      "category_counts": {
+        "saudacao": 50,
+        "apresentacao": 50,
+        "sentimentos": 50,
+        "estudo": 50,
+        "matematica": 50,
+        "receita": 50,
+        "brasil": 50,
+        "ciencia": 50,
+        "dia_a_dia": 50,
+        "capacidades_bach": 50
+      },
+      "owner_decision": {
+        "decision_type": "owner_intent_and_project_use_declaration",
+        "recorded_by": "project_owner_at_request",
+        "basis": "The project owner requested original AI-generated dialogue examples specifically for BACH and requested their provenance and intended project use be recorded.",
+        "scope": "project BACH repository contribution",
+        "limits": "This records the owner's request and intended project use only. It does not establish copyright ownership, waive third-party rights, create an open-source license, or prove commercial-use authorization.",
+        "training_permission": false,
+        "commercial_use_allowed": false,
+        "checkpoint_distribution_allowed": false,
+        "independent_review_claimed": false,
+        "reviewer_identity": null
+      },
+      "excluded_evaluation_cases": "31 frozen evaluation cases were not accessed or used as examples for this contribution",
+      "batch_2_count": 420
     }
   ]
 }
