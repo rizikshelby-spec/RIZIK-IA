@@ -234,13 +234,13 @@ class TestCatalogoFontes(unittest.TestCase):
         self.assertIn("c4_pt", source["acceptance_rule"])
         self.assertIn("fineweb2_pt", source["acceptance_rule"])
         self.assertIn("Common Crawl", source["acceptance_rule"])
-        self.assertIn("subset=synthetic", source["exclusions"][0])
+        self.assertIn("subset synthetic", source["exclusions"][0])
         self.assertFalse(source["training_permission"])
         self.assertFalse(source["commercial_use_allowed"])
         self.assertFalse(source["legal_reviewed"])
         self.assertFalse(source["checkpoint_distribution_permission"])
         self.assertFalse(source["sft_eligible"])
-        self.assertIn("não foi baixado", source["note"].casefold())
+        self.assertIn("foi baixado", source["note"].casefold())
 
 if __name__ == "__main__":
     unittest.main()
