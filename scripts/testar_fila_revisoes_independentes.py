@@ -1,0 +1,61 @@
+import json
+import re
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+QUEUE = ROOT / "data" / "independent_reviews" / "queue-44-documents-132-slots-2026-12-25.json"
+
+class IndependentReviewQueueTests(unittest.TestCase):
+    def test_queue_has_44_documents_and_132_pending_slots(self):
+        data = json.loads(QUEUE.read_text(encoding="utf-8"))
+        self.assertEqual(data["status"], "pending_human_review_not_training_authorized")
+        self.assertEqual(data["document_count"], 44)
+        self.assertEqual(data["review_roles_per_document"], 3)
+        self.assertEqual(data["review_slot_count"], 132)
+        self.assertEqual(data["completed_review_slots"], 0)
+        self.assertEqual(data["pending_review_slots"], 132)
+        self.assertEqual(sum(data["source_counts"].values()), 44)
+        self.assertEqual(data["source_counts"], {
+            "current_pretraining_corpus": 23,
+            "gutenberg_candidate_14": 14,
+            "gutenberg_supplemental_5": 5,
+            "oasst_upstream_archives": 2,
+        })
+
+    def test_three_roles_and_exact_hash_binding_are_required(self):
+        data = json.loads(QUEUE.read_text(encoding="utf-8"))
+        roles = {item["id"] for item in data["review_roles"]}
+        self.assertEqual(roles, {"content_review", "independent_rights_review", "commercial_review"})
+        self.assertTrue(data["policy"]["three_distinct_reviewers_per_document"])
+        self.assertTrue(data["policy"]["independent_from_project_owner_required"])
+        self.assertTrue(data["policy"]["reviewed_document_sha256_must_equal_expected_review_sha256"])
+        handoff = data["review_queue_handoff"]
+        self.assertEqual(handoff["rows"], 132)
+        self.assertEqual(handoff["unique_documents"], 44)
+        self.assertRegex(handoff["sha256"], r"^[0-9a-f]{64}$")
+
+    def test_all_permissions_stay_closed_and_31_cases_excluded(self):
+        data = json.loads(QUEUE.read_text(encoding="utf-8"))
+        for key in ("training_permission", "commercial_use_allowed", "checkpoint_distribution_permission"):
+            self.assertIs(data["policy"][key], False)
+        self.assertFalse(data["policy"]["pretraining_started"])
+        self.assertFalse(data["policy"]["sft_started"])
+        self.assertFalse(data["policy"]["checkpoint_modified"])
+        self.assertTrue(data["policy"]["benchmark_31_excluded"])
+
+    def test_strict_preflight_is_not_misrepresented_as_passed(self):
+        data = json.loads(QUEUE.read_text(encoding="utf-8"))
+        preflight = data["preflight"]
+        self.assertEqual(preflight["status"], "blocked_pending_independent_reviews_scale_author_diversity")
+        self.assertEqual(preflight["current_training_tokens"], 1676586)
+        self.assertEqual(preflight["current_parameter_count"], 2215296)
+        self.assertEqual(preflight["minimum_tokens_per_parameter"], 20.0)
+        self.assertEqual(preflight["required_training_tokens"], 44305920)
+        self.assertEqual(preflight["training_authors_currently"], 2)
+        self.assertEqual(preflight["minimum_training_authors"], 4)
+        self.assertTrue(preflight["unseen_author_validation_required"])
+        self.assertTrue(preflight["unseen_author_test_required"])
+
+if __name__ == "__main__":
+    unittest.main()
