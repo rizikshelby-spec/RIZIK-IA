@@ -273,9 +273,9 @@ class KaggleNotebookTests(unittest.TestCase):
         self.assertIn("o preflight pode rodar em CPU", self.code)
 
     def test_small_model_profile_is_sized_for_current_corpus(self):
-        self.assertIn("'intermediate_1m'", self.code)
-        self.assertIn("'width': 144", self.code)
-        self.assertIn("MODEL_PROFILE = 'intermediate_1m'", self.code)
+        self.assertIn("'intermediate_985k'", self.code)
+        self.assertIn("'width': 136", self.code)
+        self.assertIn("MODEL_PROFILE = 'intermediate_985k'", self.code)
         self.assertIn("'full_23m'", self.code)
         self.assertIn("TRAIN_CHARACTERS_ESTIMATE = 59_500_000", self.code)
         self.assertIn("ESTIMATED_TRAIN_TOKENS", self.code)
@@ -290,10 +290,10 @@ class KaggleNotebookTests(unittest.TestCase):
         self.assertIn("Fontes SFT não podem completar esse orçamento", self.code)
 
     def test_intermediate_profile_fits_real_token_budget(self):
-        parameters = 2048*144 + 256*144 + 4*(8*144*144 + 13*144) + 2*144
-        self.assertEqual(parameters, 1_003_104)
+        parameters = 2048*136 + 256*136 + 3*(12*136*136 + 13*136) + 2*136
+        self.assertEqual(parameters, 984_776)
         self.assertLessEqual(parameters * 20, 20_688_291)
-        self.assertEqual(parameters * 20, 20_062_080)
+        self.assertEqual(parameters * 20, 19_695_520)
 
     def test_executes_one_real_training_step_helper_with_simulated_runtime(self):
         # Compila e executa a função real extraída do notebook; os objetos são doubles
@@ -440,7 +440,7 @@ class KaggleNotebookTests(unittest.TestCase):
 
                 # Célula 2: configuração Kaggle e seleção real de cuda/cpu.
                 exec(compile(self.cells[1][1], "notebook-cell-2", "exec"), namespace)
-                self.assertEqual(namespace["MODEL_PROFILE"], "intermediate_1m")
+                self.assertEqual(namespace["MODEL_PROFILE"], "intermediate_985k")
                 expected_device = "cuda" if cuda_available else "cpu"
                 self.assertEqual(namespace["device"].type, expected_device)
                 self.assertIs(namespace["DEVICE"], namespace["device"])
@@ -476,12 +476,12 @@ class KaggleNotebookTests(unittest.TestCase):
     def test_executes_kaggle_preflight_tokenizer_and_model_on_cuda(self):
         namespace = self._simulate_kaggle_to_model(cuda_available=True)
         self.assertEqual(namespace["model"].device.type, "cuda")
-        self.assertEqual(namespace["MODEL_PROFILE"], "intermediate_1m")
+        self.assertEqual(namespace["MODEL_PROFILE"], "intermediate_985k")
 
     def test_executes_kaggle_preflight_tokenizer_and_model_on_cpu(self):
         namespace = self._simulate_kaggle_to_model(cuda_available=False)
         self.assertEqual(namespace["model"].device.type, "cpu")
-        self.assertEqual(namespace["MODEL_PROFILE"], "intermediate_1m")
+        self.assertEqual(namespace["MODEL_PROFILE"], "intermediate_985k")
 
     def test_cpu_dry_run_stops_after_solo_gate_without_model(self):
         namespace = self._simulate_kaggle_to_model(cuda_available=False, dry_run=True)
