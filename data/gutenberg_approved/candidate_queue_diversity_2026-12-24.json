@@ -304,7 +304,14 @@
             "A extração textual apresenta erros de reconhecimento em nomes e caracteres; requer revisão integral.",
             "O front matter contém marca Ex Libris José Mindlin; excluir marcas de proveniência/posse e elementos não autorais do texto de treinamento."
           ]
-        }
+        },
+        "related_candidate_ids": [
+          "PG-68635"
+        ],
+        "family_key": "taunay:inocencia",
+        "same_author_same_work_family": true,
+        "adds_new_author_diversity": false,
+        "related_candidate_note": "A edição Gutenberg PG-68635 é outra edição da mesma obra/autor (N. Falcone, 1906); esta edição BBM é Typographia Nacional, 1872. Devem compartilhar a mesma família de origem/autoria e jamais ser contadas como duas obras independentes nem receber splits diferentes."
       },
       {
         "candidate_id": "bbm-4167",
@@ -389,6 +396,37 @@
         "normalized_text_sha256": null
       },
       "next_action": "Executar o workflow isolado de auditoria PDF em runner GitHub para baixar bytes integrais e calcular hashes do PDF e da extração pypdf, sem OCR e sem persistir fonte/texto."
+    },
+    "overlap_audit": {
+      "status": "CROSS_QUEUE_OVERLAP_RECORDED_NO_DUPLICATE_AUTHOR_CREDIT",
+      "comparison_basis": "data/gutenberg_candidates/expansao-diversidade-hold-2026-12-23.json from main, compared against the four BBM candidates in this PR branch",
+      "existing_queue_record_count": 19,
+      "existing_queue_source": "14 candidates plus 5 additional_discoveries_quarantined",
+      "existing_approved_manifest_work_count": 12,
+      "approved_manifest_unique_authors": [
+        "Machado de Assis",
+        "Lima Barreto"
+      ],
+      "bbm_candidate_count": 4,
+      "bbm_new_author_families_vs_existing_19_candidate_queue": [
+        "Joaquim Manuel de Macedo",
+        "Manuel Antônio de Almeida",
+        "Domingos José Gonçalves de Magalhães"
+      ],
+      "same_work_author_overlap": [
+        {
+          "bbm_candidate_id": "bbm-4865",
+          "related_candidate_id": "PG-68635",
+          "title": "Inocência / Innocencia",
+          "author": "Visconde de Taunay",
+          "bbm_edition": "Rio de Janeiro: Typographia Nacional, 1872",
+          "gutenberg_edition": "Brazil: N. Falcone, 1906",
+          "rule": "Same author/work family; do not count as a new author or independent work; keep all editions in the same partition and deduplicate only after exact document review."
+        }
+      ],
+      "diversity_interpretation": "The four BBM records represent three new author families relative to the 19 existing quarantine candidates, not four. The three author families are also absent from the two-author approved manifest.",
+      "no_training_permission_granted": true,
+      "no_split_assignment": true
     }
   }
 }
