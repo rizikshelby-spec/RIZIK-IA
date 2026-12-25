@@ -1,0 +1,59 @@
+# BACH — escala intermediária experimental (1M)
+
+**Branch:** `bach-escala-intermediaria-1m`  
+**Base:** PR #351, commit `aaf534fea23579dcf18eb9f9dd59691b75439326`  
+**Estado:** branch própria; PR #351 permanece draft e sem merge.
+
+## Resultado real de referência
+
+O piloto concluído no Kaggle informou: 556.896 parâmetros; 20.688.291 tokens de treino; 2.720 passos; perda final de validação 6,1508; 41 tensores alterados; avaliação lexical 6/200 executada somente depois do treino. O portão solo liberou 12 fontes e bloqueou 0. Os casos congelados ficaram fora.
+
+A avaliação lexical 6/200 é somente uma medida lexical e não representa aprovação de conversa normal. Os 41 tensores alterados demonstram atualização de pesos, não qualidade conversacional.
+
+## Perfil proposto
+
+| Campo | Valor |
+|---|---:|
+| Parâmetros estimados | 1.003.104 |
+| Byte-BPE | 2.048 |
+| Contexto | 256 |
+| Largura | 144 |
+| Camadas | 4 |
+| Cabeças | 4 |
+| Piso | 20 tokens/parâmetro |
+| Tokens mínimos | 20.062.080 |
+| Tokens reais disponíveis | 20.688.291 |
+| Margem | 626.211 (3,12%) |
+
+A fórmula de contagem usada pelo notebook é a mesma do modelo atual: `vocab*width + context*width + layers*(8*width*width + 13*width) + 2*width`. A contagem exata será conferida em `sum(p.numel()...)` na criação do modelo. O limite de tokens não pode ser reduzido para fazer o treino passar.
+
+### T4: memória e tempo
+
+A Tesla T4 dispõe tipicamente de 16 GiB. Para este perfil, pesos FP32 ficam perto de 4 MB; gradientes e estados AdamW adicionam poucas dezenas de MB. A memória dominante é ativação/atenção e buffers do framework. Planejamento conservador: 3–6 GiB de uso total, a confirmar por pico de memória CUDA durante benchmark; não é uma garantia.
+
+O tempo absoluto não pode ser inferido do número de passos sem a duração/throughput medido do piloto. O novo perfil tem cerca de 1,80x os parâmetros anteriores e usa o mesmo orçamento aproximado de tokens; a estimativa inicial é até cerca de 1,8x o tempo anterior, sujeita a benchmark de aquecimento de 100 passos. O notebook deve registrar tokens/s, segundos por passo, pico de memória alocada/reservada e ETA após o aquecimento, sem prometer uma duração antes dessa medição.
+
+## Separação de fases
+
+1. **Pré-treino:** somente fontes que passaram pelo portão e declaram explicitamente `pretraining`; tokenizer e corpus de pré-treino não podem incorporar fontes exclusivamente SFT.
+2. **SFT conversacional:** etapa separada, somente fontes com autorização explícita `sft`, auditoria de conteúdo/licença/uso comercial e revisão de naturalidade. Não reutilizar exemplos padronizados ou robóticos sem conferência humana. Não gerar mensagens prontas sintéticas para preencher volume.
+3. A etapa SFT só deve ser habilitada quando houver corpus conversacional natural auditado suficiente e split por família/autoria sem vazamento. A existência dos 500 diálogos originais no conjunto de fontes não prova, por si só, que passaram pela revisão de naturalidade exigida. Se a evidência não estiver no manifesto, manter a fase SFT bloqueada.
+4. Os conjuntos privados não são copiados, abertos, tokenizados ou usados. Os 31 casos congelados permanecem fora de pré-treino, SFT, validação, RAG e exemplos sintéticos.
+5. A avaliação de 200 permanece separada, com hash esperado, e só é aberta depois de todas as fases autorizadas concluídas; serve exclusivamente para medir.
+
+## Checkpoints e evidências
+
+Manter checkpoint retomável com assinatura de configuração, manifesto, tokenizer e splits; salvar baseline antes do primeiro passo; comparar cada tensor com baseline; registrar perda de treino/validação, passos, tokens vistos, throughput e memória. Guardar exemplos reais bons e ruins com origem e split, sem copiar conteúdo privado nem avaliação. Não converter CI verde em aprovação neural.
+
+## Teste de execução
+
+O teste novo compila e executa a função de um passo do notebook com doubles determinísticos, cobrindo zero_grad, batches, backward, clipping, optimizer.step e scaler.update. O simulador de notebook existente continua executando preflight, tokenizer e criação do modelo em cenários CUDA/CPU. Essa simulação não substitui uma sessão Kaggle real com CUDA nem prova convergência.
+
+## O que ainda falta
+
+- Confirmar a contagem real de parâmetros no modelo instanciado.
+- Medir tokens/s e pico de memória na Tesla T4.
+- Executar o treino intermediário e confirmar checkpoint retomável, loss e comparação de tensores.
+- Auditar naturalidade e licença de cada fonte SFT antes de habilitar ajuste conversacional.
+- Avaliar exemplos reais bons/ruins e medir a avaliação 200 somente após o treino, sem usar seus itens para ajuste.
+- Exigir avaliação neural independente antes de qualquer alegação de conversa aprovada.
