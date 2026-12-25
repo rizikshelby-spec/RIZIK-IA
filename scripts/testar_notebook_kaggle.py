@@ -504,7 +504,7 @@ class KaggleNotebookTests(unittest.TestCase):
         wanted_assignments = {"SFT_ALLOWLIST_IDS"}
         function_names = {
             "_sft_normalize", "_sft_source_kind", "_sft_source_blockers",
-            "_sft_parse_text_blocks", "_sft_encode_row", "_sft_repetition_metrics", "_sft_filter_repetition", "audit_sft_corpus", "sft_train_one_step", "_sft_source_policy",
+            "_sft_parse_text_blocks", "_sft_encode_row", "_sft_repetition_metrics", "_sft_filter_repetition", "_sft_validation_decode_score", "audit_sft_corpus", "sft_train_one_step", "_sft_source_policy",
             "_sft_resume_compatibility_reasons"
         }
         for node in ast.walk(tree):
@@ -519,10 +519,42 @@ class KaggleNotebookTests(unittest.TestCase):
         namespace = {
             "Path":Path, "hashlib":hashlib, "json":json, "re":re,
             "unicodedata":unicodedata, "Counter":Counter, "math":math,
-            "date":date
+            "date":date, "np":__import__("numpy")
         }
         exec(compile(isolated, "notebook-sft-helpers", "exec"), namespace)
         return namespace
+
+    def test_decoding_selection_is_validation_only_and_never_reads_eval_200(self):
+        cell = "".join(self.nb["cells"][6]["source"])
+        self.assertIn("_sft_select_decoding_on_validation(", cell)
+        self.assertIn('validation_rows = sft_data["validation_rows"]', cell)
+        self.assertIn('decoding_selection["selected_config"]', cell)
+        self.assertIn('"selection_split":"validation_only"', cell)
+        self.assertIn('"final_examples_split":"test_after_decoding_locked"', cell)
+        selector = cell[cell.index("def _sft_select_decoding_on_validation"):cell.index("if DRY_RUN or not training_complete:")]
+        self.assertIn("validation_rows", selector)
+        self.assertNotIn("EVAL_PATH", selector)
+        self.assertNotIn("avaliacao_200", selector)
+        self.assertIn("temperature", selector)
+        self.assertIn("top_k", selector)
+        self.assertIn("top_p", selector)
+        self.assertIn("repetition_penalty", selector)
+
+    def test_validation_decode_score_penalizes_empty_short_and_repetitive_outputs(self):
+        score = self._load_sft_helpers()["_sft_validation_decode_score"]
+        good = score([{
+            "generated_response":"A água evapora quando recebe calor e passa ao estado gasoso.",
+            "reference_response":"A água evapora quando recebe calor e passa ao estado gasoso.",
+            "eos_reached":True
+        }])
+        empty = score([{
+            "generated_response":"",
+            "reference_response":"A água evapora quando recebe calor e passa ao estado gasoso.",
+            "eos_reached":False
+        }])
+        self.assertGreater(good["selection_score"], empty["selection_score"])
+        self.assertEqual(good["eos_rate"], 1.0)
+        self.assertEqual(empty["nonempty_rate"], 0.0)
 
     def test_sft_uses_only_main_solo_manifest_and_has_no_human_review_gate(self):
         self.assertIn("audit_sft_corpus(\n        sft_records, DATA_ROOT", self.code)
