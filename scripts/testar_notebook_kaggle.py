@@ -353,7 +353,7 @@ class KaggleNotebookTests(unittest.TestCase):
             namespace = {"__name__": "__main__", "__file__": str(NOTEBOOK)}
             modules["portao_dados_solo_colab"] = real_gate
 
-            with mock.patch.dict(os.environ, environment, clear=False), \\
+            with mock.patch.dict(os.environ, environment, clear=False), \
                  mock.patch.dict(sys.modules, modules, clear=False), \\
                  mock.patch("subprocess.run", side_effect=fake_wget):
                 # Célula 1: instalações via !pip não são necessárias; os módulos externos são simulados.
