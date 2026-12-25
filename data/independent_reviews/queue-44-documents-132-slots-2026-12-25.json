@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "created_date": "2026-12-25",
+  "status": "pending_human_review_not_training_authorized",
+  "document_count": 44,
+  "review_roles_per_document": 3,
+  "review_slot_count": 132,
+  "completed_review_slots": 0,
+  "pending_review_slots": 132,
+  "review_roles": [
+    {
+      "id": "content_review",
+      "scope": "edition_integrity_verified;third_party_materials_reviewed;privacy_reviewed"
+    },
+    {
+      "id": "independent_rights_review",
+      "scope": "jurisdiction_brazil;rights_verified;training_permitted;adaptation_permitted"
+    },
+    {
+      "id": "commercial_review",
+      "scope": "model_training_permitted;commercial_use_permitted;checkpoint_distribution_permitted"
+    }
+  ],
+  "source_counts": {
+    "current_pretraining_corpus": 23,
+    "gutenberg_candidate_14": 14,
+    "gutenberg_supplemental_5": 5,
+    "oasst_upstream_archives": 2
+  },
+  "review_queue_handoff": {
+    "filename": "bach-review-queue-44-documents-132-slots.csv",
+    "sha256": "8284a5249688a0d499f589fbdde5130f01881739cf82bbae9288603df185ad15",
+    "rows": 132,
+    "unique_documents": 44
+  },
+  "policy": {
+    "three_distinct_reviewers_per_document": true,
+    "independent_from_project_owner_required": true,
+    "reviewed_document_sha256_must_equal_expected_review_sha256": true,
+    "no_approval_inferred_from_legacy_boolean_flags": true,
+    "training_permission": false,
+    "commercial_use_allowed": false,
+    "checkpoint_distribution_permission": false,
+    "pretraining_started": false,
+    "sft_started": false,
+    "checkpoint_modified": false,
+    "benchmark_31_excluded": true
+  },
+  "preflight": {
+    "status": "blocked_pending_independent_reviews_scale_author_diversity",
+    "current_training_tokens": 1676586,
+    "current_parameter_count": 2215296,
+    "current_tokens_per_parameter": 0.75682256,
+    "minimum_tokens_per_parameter": 20,
+    "required_training_tokens": 44305920,
+    "training_authors_currently": 2,
+    "minimum_training_authors": 4,
+    "maximum_dominant_author_share": 0.5,
+    "unseen_author_validation_required": true,
+    "unseen_author_test_required": true
+  }
+}
