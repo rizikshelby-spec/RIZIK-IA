@@ -254,5 +254,23 @@ class TestCatalogoFontes(unittest.TestCase):
 
 
 
+    def test_bratao_corpus_ptbr_v1_remains_quarantined_and_excludes_synthetic_subset(self):
+        data = json.loads(CATALOG.read_text(encoding="utf-8"))
+        source = next(x for x in data["candidates"] if x["id"] == "BRATAO-CORPUS-PTBR-V1-UPSTREAM-RIGHTS-UNRESOLVED")
+        self.assertEqual(source["status"], "quarantined_source_level_rights_and_upstream_provenance_unresolved")
+        self.assertIn("ODC-By 1.0", source["license_claim"])
+        self.assertIn("Madras1/corpus-ptbr-v1", source["upstream_dataset_reference"])
+        self.assertIn("1.586.155", source["reported_scope"])
+        self.assertIn("c4_pt", source["acceptance_rule"])
+        self.assertIn("fineweb2_pt", source["acceptance_rule"])
+        self.assertIn("Common Crawl", source["acceptance_rule"])
+        self.assertIn("subset synthetic", source["exclusions"][0])
+        self.assertFalse(source["training_permission"])
+        self.assertFalse(source["commercial_use_allowed"])
+        self.assertFalse(source["legal_reviewed"])
+        self.assertFalse(source["checkpoint_distribution_permission"])
+        self.assertFalse(source["sft_eligible"])
+        self.assertIn("foi baixado", source["note"].casefold())
+
 if __name__ == "__main__":
     unittest.main()
