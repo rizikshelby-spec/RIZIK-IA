@@ -94,7 +94,7 @@ class _FakeTokenizer:
         Path(path).write_text("tokenizer de simulação\n", encoding="utf-8")
 
     def encode(self, text):
-        return types.SimpleNamespace(ids=[1] * 300)
+        return types.SimpleNamespace(ids=[1] * 600)
 
 
 def _fake_runtime(cuda_available):
