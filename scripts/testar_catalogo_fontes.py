@@ -185,6 +185,9 @@ class TestCatalogoFontes(unittest.TestCase):
         self.assertIn("sentences_detailed", source["acceptance_rule"])
         self.assertIn("sentences_base", source["acceptance_rule"])
         self.assertIn("base=0", source["acceptance_rule"])
+        self.assertIn("CC-BY-2.0-France", source["metadata_license"])
+        self.assertIn("atribuição", source["acceptance_rule"].casefold())
+        self.assertIn("frases originais", source["license_claim"])
 
     def test_trilhas_de_dados_sao_separadas(self):
         data = json.loads(CATALOG.read_text(encoding="utf-8"))
