@@ -136,7 +136,7 @@ A correção de direitos integrada à main distingue as licenças: o texto da se
 
 ### Importador e controles
 
-Foi acrescentado scripts/importar_tatoeba_cc0.py e sua suíte scripts/testar_importar_tatoeba_cc0.py. O workflow .github/workflows/auditar-tatoeba-cc0.yml é manual e produz somente artefato temporário de revisão.
+Foi acrescentado scripts/importar_tatoeba_cc0.py e sua suíte scripts/testar_importar_tatoeba_cc0.py. O workflow .github/workflows/auditar-tatoeba-cc0.yml é manual e produz somente artefato temporário de revisão. O artefato contém somente o relatório agregado, hashes e README; o arquivo com sentenças individuais nunca é anexado.
 
 O importador:
 1. Baixa somente os três exports oficiais de texto; não baixa áudio nem o export geral CC-BY.
