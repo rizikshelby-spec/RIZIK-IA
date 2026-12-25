@@ -128,6 +128,7 @@ def inspect_pdf_bytes(record: dict[str, Any], data: bytes) -> dict[str, Any]:
                 "raw_bytes": len(data),
                 "pdf_status": "ENCRYPTED_PDF_EMPTY_PASSWORD_REJECTED",
                 "pdf_pages": None,
+                "was_encrypted_on_open": True,
                 "empty_password_attempt": "REJECTED_NO_OTHER_PASSWORDS_ATTEMPTED",
                 "text_extraction_status": "NOT_ATTEMPTED_ENCRYPTED",
                 "extracted_text_sha256": None,
