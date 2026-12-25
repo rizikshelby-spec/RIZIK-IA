@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>BACH CORE — Inferência real</title>
+<style>
+:root{color-scheme:dark;font:16px system-ui;background:#080808;color:#f4f4f4}
+body{max-width:900px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:1.5rem}p{line-height:1.5;color:#bbb}
+button{border:0;border-radius:12px;background:#3978f6;color:white;padding:14px 18px;font-weight:700;font-size:1rem}
+button:disabled{opacity:.5}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#151515;border:1px solid #333;border-radius:12px;padding:14px;line-height:1.45}
+small{color:#aaa}
+.status{padding:12px;border:1px solid #444;border-radius:12px;margin:14px 0}
+</style>
+</head>
+<body>
+<h1>BACH CORE — teste de inferência isolada</h1>
+<p>Este teste carrega somente o artefato publicado em <code>artifacts/bach-core/</code>. Não chama Qwen, Gemini ou outro modelo, não altera pesos e não integra o núcleo ao chat principal.</p>
+<div class="status" id="status" role="status">Aguardando execução.</div>
+<button id="run" type="button">Executar benchmark real</button>
+<button id="download" type="button" disabled>Baixar relatório JSON</button>
+<p><small>Decodificação gulosa: temperature 0,05; topK 1; máximo 48 tokens por resposta. A coerência exige revisão humana; as métricas automáticas são apenas sinais de triagem.</small></p>
+<pre id="output">Nenhuma inferência executada.</pre>
+<script type="module">
+import { BACHRuntime } from "../bach_runtime.js";
+const $=id=>document.getElementById(id);
+const cases=[
+ {id:"pt-core-01",category:"portugues",prompt:"Explique em português brasileiro, em poucas frases, a diferença entre memória RAM e armazenamento SSD."},
+ {id:"pt-core-02",category:"matematica",prompt:"Uma compra custa R$ 80 e recebe desconto de 15%. Qual é o preço final? Mostre a conta."},
+ {id:"pt-core-03",category:"gramatica",prompt:"Corrija a frase 'As crianças brinca no parque' e explique a concordância."},
+ {id:"pt-core-04",category:"logica",prompt:"Todos os gatos são mamíferos. Alguns mamíferos vivem na água. Podemos concluir que alguns gatos vivem na água? Explique."},
+ {id:"pt-core-05",category:"instrucao",prompt:"Responda com exatamente três itens numerados: três cuidados básicos para proteger uma senha."}
+];
+let report=null;
+const sha256=async buffer=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",buffer)),b=>b.toString(16).padStart(2,"0")).join("");
+function repetitionMetrics(text,tokenizer,maxNewTokens=48){
+ const ids=tokenizer.encode(text),bigrams=[];
+ for(let i=0;i<ids.length-1;i++)bigrams.push(ids[i]+":"+ids[i+1]);
+ const repeated=bigrams.length-new Set(bigrams).size;
+ const words=(text.toLocaleLowerCase("pt-BR").match(/[\p{L}\p{N}]+/gu)||[]);
+ const repeatedWords=words.length-new Set(words).size;
+ return {tokenCount:ids.length,repeatedBigramRatio:bigrams.length?Number((repeated/bigrams.length).toFixed(4)):0,
+ repeatedWordRatio:words.length?Number((repeatedWords/words.length).toFixed(4)):0,
+ possibleTruncatedEnding:!!text&&/[\p{L}\p{N}]$/u.test(text.trim())&&!/[.!?…]$/u.test(text.trim())};
+}
+function show(value){$("output").textContent=JSON.stringify(value,null,2);}
+$("run").addEventListener("click",async()=>{
+ $("run").disabled=true;$("download").disabled=true;$("status").textContent="Carregando manifesto, tokenizador e ONNX…";
+ window.__BACH_CORE_REPORT__={status:"running"};
+ const started=new Date().toISOString();
+ try{
+  const baseUrl=new URL("../artifacts/bach-core/",document.baseURI).href;
+  const loaded=await BACHRuntime.load({baseUrl});
+  const manifestResponse=await fetch(new URL("manifest.json",baseUrl));
+  const modelResponse=await fetch(new URL(loaded.manifest.onnx_file,baseUrl));
+  if(!manifestResponse.ok||!modelResponse.ok)throw new Error("Não foi possível ler manifesto ou ONNX publicado.");
+  const [manifestBytes,modelBytes]=await Promise.all([manifestResponse.arrayBuffer(),modelResponse.arrayBuffer()]);
+  const browser={userAgent:navigator.userAgent,platform:navigator.platform||null,language:navigator.language,
+   hardwareConcurrency:navigator.hardwareConcurrency||null,deviceMemory:navigator.deviceMemory||null,
+   crossOriginIsolated:!!self.crossOriginIsolated,viewport:{width:innerWidth,height:innerHeight},online:navigator.onLine};
+  const results=[];
+  for(const item of cases){
+   let metrics=null;
+   const prompt="Usuário:\n"+item.prompt+"\nBACH:\n";
+   const t0=performance.now();
+   const response=await BACHRuntime.generate(prompt,{baseUrl,maxNewTokens:48,temperature:0.05,topK:1,
+    onMetrics:m=>{metrics=m;}});
+   results.push({id:item.id,category:item.category,prompt:item.prompt,formattedPrompt:prompt,response,
+    metrics:metrics||BACHRuntime.status(),qualitySignals:repetitionMetrics(response,loaded.tokenizer,48),
+    humanReview:{coherence:null,portugueseQuality:null,notes:"Revisão humana pendente."},
+    wallTimeMs:Number((performance.now()-t0).toFixed(2))});
+   $("status").textContent="Inferência real: "+results.length+"/"+cases.length;
+   show({completed:results.length,total:cases.length,last:results[results.length-1]});
+  }
+  report={schema:"bach-core-inference-v1",status:"completed",startedAt:started,finishedAt:new Date().toISOString(),
+   model:{manifest:loaded.manifest,manifestSha256:await sha256(manifestBytes),onnxSha256:await sha256(modelBytes),
+    tokenizerFile:loaded.manifest.tokenizer_file||"tokenizer.json"},
+   generation:{temperature:0.05,topK:1,maxNewTokens:48,decoding:"greedy-equivalent-top-k-1",
+    promptTemplate:"Usuário:\n{prompt}\nBACH:\n"},
+   browser,results,approval:{approved:false,reason:"Inferência isolada não equivale à aprovação conversacional; revisão humana e paridade PyTorch pendentes."}};
+  window.__BACH_CORE_REPORT__=report;
+  $("status").textContent="Concluído. Respostas reais registradas; revisão humana e comparação PyTorch ainda pendentes.";
+  show(report);$("download").disabled=false;
+ }catch(error){
+  report={schema:"bach-core-inference-v1",status:"failed",startedAt:started,finishedAt:new Date().toISOString(),
+   error:String(error?.stack||error),browser:{userAgent:navigator.userAgent}};
+  window.__BACH_CORE_REPORT__=report;$("status").textContent="Falha na inferência: "+String(error);
+  show(report);$("download").disabled=false;
+ }finally{$("run").disabled=false;}
+});
+$("download").addEventListener("click",()=>{
+ if(!report)return;
+ const blob=new Blob([JSON.stringify(report,null,2)],{type:"application/json"});
+ const url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download="bach-core-inference-"+new Date().toISOString().replace(/[:.]/g,"-")+".json";
+ a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
+</script>
+</body>
+</html>
