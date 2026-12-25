@@ -543,9 +543,15 @@ class KaggleNotebookTests(unittest.TestCase):
             root = Path(temporary)
             sources = []
             rows = [
-                ("GIGAVERBO-V3-GENERAL-2026-12-25", "train", "Como a chuva se forma?", "A chuva se forma quando o vapor esfria e condensa em gotículas nas nuvens."),
-                ("GIGAVERBO-V3-INSTRUCT-2026-12-25", "validation", "Como organizar uma tarefa difícil?", "Divida a tarefa em etapas pequenas e escolha uma ação possível para começar."),
-                ("BACH-ORIGINAL-PTBR-2026-12-25-001", "test", "Por que folhas mudam de cor?", "As folhas mudam de cor quando a clorofila diminui e outros pigmentos ficam visíveis.")
+                ("gigaverbo-general-train", "train", "Como a chuva se forma?", "A chuva se forma quando o vapor esfria e condensa em gotículas nas nuvens."),
+                ("gigaverbo-general-validation", "validation", "Por que o céu muda de cor?", "A luz do Sol se espalha na atmosfera e altera as cores que observamos."),
+                ("gigaverbo-general-test", "test", "O que é evaporação?", "É a passagem da água líquida para o estado gasoso."),
+                ("gigaverbo-instruct-train", "train", "Como organizar uma tarefa difícil?", "Divida a tarefa em etapas pequenas e escolha uma ação possível para começar."),
+                ("gigaverbo-instruct-validation", "validation", "Como revisar um texto?", "Leia procurando clareza, corrija cada problema e confira a versão final."),
+                ("gigaverbo-instruct-test", "test", "Como preparar uma lista de compras?", "Separe os itens por categoria e confira o que já existe em casa."),
+                ("dialogos-originais-train", "train", "Você pode me explicar isso?", "Claro. Vamos por partes e começamos pelo ponto mais importante."),
+                ("dialogos-originais-validation", "validation", "Não entendi a primeira etapa.", "Sem problema. Vou explicar de outro jeito, com um exemplo simples."),
+                ("dialogos-originais-test", "test", "Pode resumir a ideia?", "A ideia central é resolver uma parte de cada vez, sem perder o objetivo.")
             ]
             for index, (source_id, split, question, answer) in enumerate(rows):
                 relative = f"{source_id.lower()}.jsonl"
@@ -559,10 +565,8 @@ class KaggleNotebookTests(unittest.TestCase):
                 path = root / relative
                 path.write_bytes(payload)
                 digest = hashlib.sha256(payload).hexdigest()
-                dataset = "Polygl0t/gigaverbo-v3-sft" if source_id.startswith("GIGAVERBO") else "rizikshelby-spec/RIZIK-IA PR 345"
-                config = "general-no-reasoning" if "GENERAL" in source_id else ("instruct-no-reasoning" if "INSTRUCT" in source_id else "")
                 sources.append({
-                    "id":source_id,"title":source_id,"dataset":dataset,"config":config,
+                    "id":source_id,"title":source_id,
                     "path":relative,"_path":path,"_sha256":digest,"sha256":digest,
                     "license":"Apache-2.0","license_verified":True,
                     "license_evidence_url":"https://www.apache.org/licenses/LICENSE-2.0",
@@ -570,7 +574,7 @@ class KaggleNotebookTests(unittest.TestCase):
                     "source_origin":"Fixture de teste; origem explicitamente identificada.",
                     "uses":["sft"],"status":"approved","quality_status":"approved",
                     "quarantine":False,"rejected":False,"training_permission":True,
-                    "commercial_use_allowed":True,"split":split,"max_assistant_words":70,
+                    "commercial_use_allowed":True,"split":split,"max_assistant_words":90 if source_id.startswith("dialogos-originais-") else 70,
                     "mixture_weight":1.0
                 })
 
@@ -603,6 +607,17 @@ class KaggleNotebookTests(unittest.TestCase):
             main_manifest_path.write_text(json.dumps(manifest_for_disk),encoding="utf-8")
             main_manifest_sha = hashlib.sha256(main_manifest_path.read_bytes()).hexdigest()
 
+            # Cópia fiel do formato de registros do manifesto principal: as nove IDs
+            # literais devem passar no portão solo antes de serem filtradas para SFT.
+            from scripts.portao_dados_solo_colab import filter_manifest
+            solo_report = filter_manifest(manifest_for_disk, root)
+            self.assertEqual(solo_report["allowed_count"], 10)
+            self.assertEqual(solo_report["blocked_count"], 0)
+            self.assertEqual(
+                {item["source_id"] for item in solo_report["allowed"]},
+                {row[0] for row in rows} | {"SOURCE-NOT-ALLOWLISTED"}
+            )
+
             class FakeTokenizer:
                 def encode(self, value):
                     ids = [(sum(ord(char) for char in token) % 2000) + 1 for token in value.split()]
@@ -614,19 +629,20 @@ class KaggleNotebookTests(unittest.TestCase):
                 main_manifest["sources"], root, FakeTokenizer(), 2, 16,
                 simulation=True, main_manifest_sha256=main_manifest_sha
             )
-            self.assertEqual(data["example_counts"], {"train":1,"validation":1,"test":1})
-            self.assertEqual(len(data["source_hashes"]), 3)
+            self.assertEqual(data["example_counts"], {"train":3,"validation":3,"test":3})
+            self.assertEqual(len(data["source_hashes"]), 9)
+            self.assertEqual(set(data["source_hashes"]), {row[0] for row in rows})
             self.assertTrue(any(
                 item["source_id"] == "SOURCE-NOT-ALLOWLISTED"
                 and any("fora da allowlist" in reason for reason in item["reason"])
                 for item in data["excluded_sources"]
             ))
             self.assertEqual(data["manifest_sha256"], main_manifest_sha)
-            self.assertIn("GIGAVERBO-V3-GENERAL-2026-12-25", data["source_policy"])
-            self.assertEqual(data["source_policy"]["GIGAVERBO-V3-GENERAL-2026-12-25"]["license"], "Apache-2.0")
+            self.assertEqual(set(data["source_policy"]), {row[0] for row in rows})
+            self.assertEqual(data["source_policy"]["gigaverbo-general-train"]["license"], "Apache-2.0")
             self.assertGreater(data["assistant_response_tokens"]["train"],0)
             self.assertGreater(len(data["train_windows"]),0)
-            self.assertEqual(len(data["real_examples_preview"]),1)
+            self.assertGreaterEqual(len(data["real_examples_preview"]),3)
 
             class Loss:
                 def __init__(self,value=2.0):
