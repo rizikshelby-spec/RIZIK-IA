@@ -9,13 +9,15 @@ const triggerBlock = source => {
   assert.ok(start >= 0 && permissions > start, "workflow precisa declarar on: antes de permissions:");
   return source.slice(start, permissions);
 };
-const assertManualOnly = (name, source, requireCheckpointBinding = true) => {
+const assertManualOnly = (name, source, requireCheckpointBinding = true, requireMainOnly = true) => {
   const triggers = triggerBlock(source);
   assert.match(triggers, /workflow_dispatch:/, name + " precisa ser manual");
   assert.doesNotMatch(triggers, /^\s+(?:push|pull_request|workflow_run):/m,
     name + " não pode iniciar os 31 casos automaticamente");
-  assert.match(source, /if: github\.ref == 'refs\/heads\/main'/,
-    name + " só pode ser executado a partir da main");
+  if (requireMainOnly) {
+    assert.match(source, /if: github\.ref == 'refs\/heads\/main'/,
+      name + " só pode ser executado a partir da main");
+  }
   assert.match(source, /scripts\/validar_gate_generalizacao\.py/,
     name + " precisa validar a prova neural independente");
   assert.match(source, /GENERALIZATION_REPORT_SHA256/,
@@ -32,7 +34,9 @@ const assertManualOnly = (name, source, requireCheckpointBinding = true) => {
 };
 
 const bpe = read("avaliar-bachgpt-bpe-fixed-baseline.yml");
-assertManualOnly("baseline BPE", bpe);
+assertManualOnly("baseline BPE", bpe, true, false);
+assert.match(bpe, /fixed-bpe-baseline:\n    if: \$\{\{ false \}\}/,
+  "baseline BPE precisa ficar bloqueado enquanto o checkpoint OASST estiver em quarentena");
 assert.ok(bpe.indexOf("Validar generalização neural antes dos 31 casos") <
   bpe.indexOf("Rodar novamente os 31 casos"),
   "o baseline não pode abrir os 31 casos antes da prova neural");
@@ -65,6 +69,8 @@ assert.match(activationTriggers, /workflow_dispatch:/,
   "a ativação experimental precisa ser manual");
 assert.doesNotMatch(activationTriggers, /^\\s+(?:push|pull_request|workflow_run):/m,
   "a ativação experimental não pode ser disparada por push");
+assert.match(experimentalActivation, /ativar-base:\n    if: \$\{\{ false \}\}/,
+  "a ativação OASST precisa permanecer bloqueada enquanto a fonte estiver em quarentena");
 assert.match(experimentalActivation, /AUTORIZO ATIVAR BACHGPT V2 COMO NÚCLEO EXPERIMENTAL/,
   "a ativação experimental precisa de autorização humana explícita");
 assert.match(experimentalActivation, /"production_approved":False/,
@@ -84,7 +90,7 @@ console.log(JSON.stringify({
     "todos os fluxos de 31 casos são manuais",
     "nenhum fluxo possui gatilho push/pull_request/workflow_run",
     "todos validam relatório neural oficial e seu SHA-256",
-    "baseline compara o checkpoint/tokenizer/manifesto preservados",
+    "baseline BPE e ativação OASST permanecem bloqueados até aprovação",
     "pós-SFT compara o checkpoint/tokenizer/manifesto/ONNX do artefato informado"
   ]
 }, null, 2));
