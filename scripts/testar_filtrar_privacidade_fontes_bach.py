@@ -6,6 +6,19 @@ from pathlib import Path
 from scripts.filtrar_privacidade_fontes_bach import filter_record, run
 
 class PrivacyFilterTests(unittest.TestCase):
+    def test_manifest_keeps_training_and_automatic_download_disabled(self):
+        root = Path(__file__).resolve().parents[1]
+        manifest = json.loads((root / "manifestos/fontes_expansao_bach.json").read_text(encoding="utf-8"))
+        self.assertFalse(manifest["training_authorized"])
+        self.assertFalse(manifest["automatic_download_authorized"])
+        self.assertFalse(manifest["global_gates"]["training_allowed"])
+        self.assertTrue(manifest["global_gates"]["exclude_evaluation_200"])
+        self.assertTrue(manifest["global_gates"]["exclude_frozen_31_cases"])
+        sources = {s["id"]: s for s in manifest["sources"]}
+        self.assertEqual(sources["dataseek_dou_do1_do1e"]["status"], "quarantine_license_scope")
+        self.assertFalse(sources["mozilla_common_voice_pt_br_text"]["rehosting_allowed"])
+        self.assertTrue(all(s["training_gate"] == "blocked" for s in sources.values()))
+
     def test_email_and_phone_are_quarantined_without_echoing_values(self):
         record = {"text": "Contato: teste@example.com ou (11) 99999-1234"}
         safe, reasons = filter_record(record, "generic_text_scan")
