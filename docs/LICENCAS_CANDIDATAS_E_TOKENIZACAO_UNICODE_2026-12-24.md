@@ -128,3 +128,32 @@ Fonte oficial de licença:
 - Nenhuma dessas fontes foi importada, contada no volume de treino, usada para RAG/embeddings ou aplicada ao tokenizador ativo.
 - A inclusão no catálogo não concede autorização de treinamento, uso comercial ou distribuição de checkpoint.
 
+## Tatoeba CC0 — exigência de frase original e atribuição de metadados (25/12/2026)
+
+A documentação oficial do Tatoeba limita CC0 às frases originais criadas pelo próprio colaborador. Traduções não podem ser marcadas CC0. O filtro da BACH exige, portanto, presença em sentences_CC0 e correspondência sentences_base=0.
+
+A correção de direitos integrada à main distingue as licenças: o texto da sentença no export dedicado sentences_CC0 pode ser CC0-1.0 quando original; os exports auxiliares sentences_detailed e sentences_base permanecem CC-BY-2.0-France, salvo prova item-específica em contrário. O uso desses metadados exige atribuição ao Tatoeba e ao contribuidor.
+
+### Importador e controles
+
+Foi acrescentado scripts/importar_tatoeba_cc0.py e sua suíte scripts/testar_importar_tatoeba_cc0.py. O workflow .github/workflows/auditar-tatoeba-cc0.yml é manual e produz somente artefato temporário de revisão.
+
+O importador:
+1. Baixa somente os três exports oficiais de texto; não baixa áudio nem o export geral CC-BY.
+2. Confere SHA-256, tamanho e Last-Modified dos três arquivos; bloqueia snapshots com diferença temporal superior a 48 horas.
+3. Conserva somente sentenças portuguesas no export CC0, com base=0, autor existente e igualdade exata do texto no arquivo detalhado.
+4. Exclui traduções, origem desconhecida, falta de autor, divergência entre exports, PII óbvia, controles e duplicatas normalizadas.
+5. Pseudonimiza autores e mede concentração; não exporta usernames nem datas dos exports auxiliares.
+6. Marca atribuição dos metadados como pendente e falsa. Por isso, o artefato não é elegível para redistribuição nem treinamento até que a atribuição CC-BY dos metadados seja resolvida com privacidade.
+7. Mantém variante regional, privacidade, revisão legal, permissões comerciais, treinamento e checkpoint bloqueados. Frases isoladas nunca viram diálogos SFT.
+
+O código por identifica português, mas não diferencia PT-BR de PT-PT. Nenhuma frase pode ser contada como PT-BR antes de revisão humana. Nenhum split é atribuído automaticamente.
+
+**Estado em 25/12/2026:** o código e os testes estão em branch de revisão sincronizado com a main 5b0465100002fc812f6520956052d50922193810. Nenhum export foi baixado, nenhuma frase foi importada e todas as permissões de treino, uso comercial, revisão jurídica e checkpoint continuam false. Nenhum pré-treino/SFT foi iniciado; pesos e os 31 casos congelados permanecem inalterados.
+
+Fontes oficiais:
+- https://tatoeba.org/en/downloads
+- https://tatoeba.org/en/terms_of_use
+- https://en.wiki.tatoeba.org/articles/show/cc0-contributions
+- https://en.wiki.tatoeba.org/articles/show/faq
+- https://downloads.tatoeba.org/exports/
