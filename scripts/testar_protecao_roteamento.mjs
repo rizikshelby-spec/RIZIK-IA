@@ -88,17 +88,17 @@ assert.match(legacyMind,/opts\?\.cognitivePlan&&opts\.cognitivePlan\.shouldResea
 
 
 const modelAttemptIndex = source.indexOf("const respostaCognitiva = await BACHCognition.respond");
-const experimentalFailureGuardIndex = source.indexOf("if (experimentalConversationTurn && proprioTentado)");
+const naturalFailureGuardIndex = source.indexOf("if (naturalConversationTurn && proprioTentado)");
 const correctionFallbackIndex = source.indexOf("const segCorr = AutoCorretor.processarSeguimentoDeCorrecao");
 const brainFallbackIndex = source.indexOf("const r = RizikBrain.think(texto)");
 const linkHandlingIndex = source.indexOf("if(pediuAnaliseLink||palavrasRestantes<=12)");
-assert.ok(modelAttemptIndex >= 0 && modelAttemptIndex < experimentalFailureGuardIndex,
+assert.ok(modelAttemptIndex >= 0 && modelAttemptIndex < naturalFailureGuardIndex,
   "a BACH deve tentar o Transformer antes de aplicar a proteção de falha experimental");
-assert.ok(experimentalFailureGuardIndex > linkHandlingIndex &&
-  experimentalFailureGuardIndex < correctionFallbackIndex &&
-  experimentalFailureGuardIndex < brainFallbackIndex,
+assert.ok(naturalFailureGuardIndex > linkHandlingIndex &&
+  naturalFailureGuardIndex < correctionFallbackIndex &&
+  naturalFailureGuardIndex < brainFallbackIndex,
   "a falha experimental deve ficar visível antes dos fallbacks heurísticos, sem bloquear análise de links");
-assert.match(source,/if \(experimentalConversationTurn && proprioTentado\)/,
+assert.match(source,/if \(naturalConversationTurn && proprioTentado\)/,
   "a proteção só pode atuar quando o turno é conversacional e o Transformer foi realmente tentado");
 assert.match(source,/geração experimental não validada/);
 

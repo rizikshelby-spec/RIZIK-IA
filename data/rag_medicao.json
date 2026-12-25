@@ -1,0 +1,69 @@
+{
+  "fonte": "Wikipédia PT, CC BY-SA 4.0, atribuição obrigatória ao citar",
+  "artigos_indexados": 12868,
+  "consultas_teste": 200,
+  "recall_top5": 0.935,
+  "exemplos": [
+    {
+      "artigo": "São Pedro (Ponta Delgada)",
+      "consulta": "graca mercado freguesias ponta universidade onio graca igreja",
+      "top5": [
+        "São Pedro (Ponta Delgada)",
+        "Faial da Terra",
+        "Santa Maria (Lagos)",
+        "Nossa Senhora da Graça de Póvoa e Meadas",
+        "Sé e São Pedro"
+      ],
+      "acertou": true
+    },
+    {
+      "artigo": "Constantinopla",
+      "consulta": "como para visto local romano conhecida tempo percebeu",
+      "top5": [
+        "Vácuo",
+        "Constantinopla",
+        "Armação de Pêra",
+        "Lista de imperadores bizantinos",
+        "Frankfurt am Main"
+      ],
+      "acertou": true
+    },
+    {
+      "artigo": "Gondemaria",
+      "consulta": "denominada media nacional 1928 anos anos populacional olival",
+      "top5": [
+        "Gondemaria",
+        "Olival (Ourém)",
+        "Espinheiro (Alcanena)",
+        "Santa Maria do Castelo (Alcácer do Sal)",
+        "Olival (Vila Nova de Gaia)"
+      ],
+      "acertou": true
+    },
+    {
+      "artigo": "Papua-Nova Guiné",
+      "consulta": "nome organizacoes menos mundo milhoes ficou externos dadae",
+      "top5": [
+        "Papua-Nova Guiné",
+        "Economia do Paquistão",
+        "Comunidade Económica Europeia",
+        "Zurique",
+        "Humanismo secular"
+      ],
+      "acertou": true
+    },
+    {
+      "artigo": "Ponte (desambiguação)",
+      "consulta": "secao sistema portugal ressonancia substituir para concelho ponte",
+      "top5": [
+        "Ponte (desambiguação)",
+        "Santo Adrião de Vizela",
+        "Longomel",
+        "Fenol",
+        "Labruja"
+      ],
+      "acertou": true
+    }
+  ],
+  "uso": "opcional, fato com citação; não substitui conversa generativa"
+}
