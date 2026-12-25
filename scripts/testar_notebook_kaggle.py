@@ -242,7 +242,7 @@ class KaggleNotebookTests(unittest.TestCase):
     def test_checkpoint_and_session_budget_are_present(self):
         self.assertIn("SESSION_BUDGET_SECONDS", self.code)
         self.assertIn("CHECKPOINT_EVERY = 50 if RUNTIME == 'kaggle' else 250", self.code)
-        self.assertIn("training_complete = completed_step >= total_steps", self.code)
+        self.assertIn("training_complete = tokens_seen >= required_tokens", self.code)
         self.assertIn("checkpoint_", self.code)
 
     def test_eval_200_is_skipped_until_training_is_complete(self):
@@ -525,7 +525,7 @@ class KaggleNotebookTests(unittest.TestCase):
         return namespace
 
     def test_sft_uses_only_main_solo_manifest_and_has_no_human_review_gate(self):
-        self.assertIn("audit_sft_corpus(\\n        sft_records, DATA_ROOT", self.code)
+        self.assertIn("audit_sft_corpus(\n        sft_records, DATA_ROOT", self.code)
         self.assertIn("blocked_sources=sft_gate_exclusions", self.code)
         self.assertNotIn("SFT_MANIFEST_PATH", self.code)
         self.assertNotIn("BACH_SFT_MANIFEST_PATH", self.code)
