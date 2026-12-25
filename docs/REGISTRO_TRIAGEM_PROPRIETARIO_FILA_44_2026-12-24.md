@@ -24,19 +24,19 @@ A consulta ao manifesto não equivale a examinar o conteúdo dos 44 documentos, 
 
 ## Reconstrução da planilha combinada
 
-A planilha combinada foi reconstruída na branch deste PR em `data/independent_reviews/bach-review-queue-44-documents-132-slots.csv`, com 132 linhas de revisão para 44 documentos únicos. SHA-256 calculado do CSV: `7aa85fe0458e0dd0ce3cafbf0f767aec4d29e72770546b104d20c311815459c4`. O manifesto foi atualizado para apontar para este caminho e hash.
+A planilha combinada foi reconstruída na branch deste PR em `data/independent_reviews/bach-review-queue-44-documents-132-slots.csv`, com 132 linhas de revisão para 44 documentos únicos. SHA-256 atual do CSV após a fixação dos hashes oficiais: `1db57cb6929ef6d2b752a5c1e8d51cde983cd8c8690d0386c61ab75caec164e3`. O manifesto foi atualizado para apontar para este caminho e hash.
 
 A reconstrução combina 12 obras do manifesto Gutenberg do corpus-base, 11 atos do manifesto oficial, 14 candidatos Gutenberg em quarentena, cinco fontes suplementares e dois arquivos upstream OASST com hashes fixados.
 
-**Limitação importante:** o manifesto de legislação oficial não contém hashes SHA-256 individuais dos 11 textos. Esses 33 slots foram criados, mas estão marcados `pending_source_hash_capture`; nenhum revisor deve emitir parecer antes de capturar e fixar o hash dos bytes oficiais exatos. Os outros 33 documentos têm hash de revisão esperado registrado.
+**Captura concluída:** o workflow GitHub Actions `51708080571` obteve os bytes exatos do corpo HTTP das 11 URLs oficiais do Planalto, antes da decodificação, e calculou um SHA-256 individual para cada ato. Os 11 hashes foram fixados no manifesto oficial e nos 33 slots correspondentes da planilha. O relatório verificável foi preservado no artefato `bach-official-act-source-hashes` (ID `17817193333`, digest do ZIP `47905feb8f8a6689a6ee191f978bd6b8d08345c2aa545d9e5368afcb26f68bcd`). A captura de hash identifica a versão a revisar; não constitui parecer nem autorização.
 
 A fila suplementar de cinco fontes continua preservada separadamente como proveniência; ela não foi confundida com a planilha combinada.
 
 ## Próximas ações seguras
 
-1. Capturar e fixar SHA-256 dos bytes oficiais exatos dos 11 atos normativos.
-2. Validar automaticamente a planilha de 132 slots, a contagem de 44 documentos e as três funções por documento.
-3. Conferir hashes e evidências sem declarar direitos aprovados.
+1. Executar e aprovar os testes automatizados da planilha atualizada, incluindo o hash exato do CSV e os 33 vínculos de hash dos atos oficiais.
+2. Obter três pareceres humanos independentes por documento, com evidências e hashes do material efetivamente revisado.
+3. Conferir os pareceres sem inferir autorização a partir da captura de hash ou de flags legadas.
 4. Manter os 132 slots pendentes até que revisores humanos independentes forneçam decisões e evidências verificáveis.
 5. Manter o preflight bloqueado e não iniciar treinamento enquanto os gates de direitos, diversidade e escala não forem aprovados.
 
