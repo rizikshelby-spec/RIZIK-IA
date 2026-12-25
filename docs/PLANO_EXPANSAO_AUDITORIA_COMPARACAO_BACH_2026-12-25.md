@@ -18,12 +18,12 @@ Para downloads futuros, baixar para quarentena, calcular SHA-256 dos bytes receb
 
 ### Fila prioritária de candidatos
 
-Estimativas abaixo são de planejamento, não contagens BPE medidas. Para estimar tokens de texto bruto, usar provisoriamente 4 caracteres/token; intervalo indicativo de 3–5 caracteres/token. A contagem real só vale depois de baixar um snapshot aprovado, filtrar, deduplicar e tokenizar com o tokenizer BACH da rodada.
+Estimativas abaixo são de planejamento, não contagens BPE medidas. Para estimar tokens de texto bruto, usar o fator publicado nos cartões Dataseek de 4,5 caracteres/token apenas para reproduzir as estimativas do fornecedor; isso não é contagem BPE. A contagem real só vale depois de baixar um snapshot aprovado, filtrar, deduplicar e tokenizar com o tokenizer BACH da rodada.
 
 | Fonte candidata | Licença / estado atual | Volume declarado | Estimativa central | Decisão |
 |---|---|---:|---:|---|
-| Dataseek PT-BR Public-Domain Books | CC0-1.0 declarado; direitos/proveniência e PII ainda exigem revisão humana por obra | 355,9 M caracteres | 89,0 M tokens | Prioridade de triagem; não autorizado ainda |
-| Dataseek DOU DO1/DO1E | CC0-1.0 declarado; PII e proveniência itemizada pendentes | 75,6 M caracteres | 18,9 M tokens | Prioridade complementar; não autorizado ainda |
+| Dataseek PT-BR Public-Domain Books | CC0-1.0 declarado; direitos/proveniência e PII ainda exigem revisão humana por obra | 355.905.094 caracteres | 79,09 M tokens | Prioridade de triagem; não autorizado ainda |
+| Dataseek DOU DO1/DO1E | CC0-1.0 declarado; PII e proveniência itemizada pendentes | 75.633.413 caracteres | 16,81 M tokens | Prioridade complementar; não autorizado ainda |
 | SciELO PT-BR | CC BY 4.0 apenas quando confirmado no artigo; há artigos NC e itens sem licença | cartão reporta ~1,18 B tokens agregados | Não estimável antes do filtro por artigo | Triagem artigo a artigo; rejeitar NC/ND/ausente |
 | eduCAPES | Licença varia por recurso; aceitar CC0/CC BY comercial somente | Sem total elegível auditado | A medir | Verificar registro de cada recurso |
 | SciELO direto | CC BY declarado como padrão em parte dos periódicos, não garantia por artigo | A medir | A medir | DOI, XML de licença, autoria e hash por artigo |
@@ -32,17 +32,17 @@ Estimativas abaixo são de planejamento, não contagens BPE medidas. Para estima
 | Unicode CLDR pt/pt_BR | Unicode License V3 para arquivos de dados elegíveis, com aviso obrigatório | Pequeno | Não material para escala | Referência de localização, não corpus narrativo |
 
 Fontes que exigem condições adicionais permanecem fora da primeira onda:
-- Corpus Carolina: licença por documento; só considerar CC0/CC BY após validar origem e titular. CC BY-SA exige análise jurídica separada das obrigações.
-- Common Voice: confirmar cartão e termos exatos da versão no Mozilla Data Collective; usar apenas texto pt-BR validado e sem identificadores de falante. Não é diálogo multi-turn.
+- Corpus Carolina: 823M tokens declarados e mais de 2M textos; licenças variam por documento e a licença do cabeçalho do corpus é não comercial. Só reavaliar itens com CC0/CC BY explícito no metadado; demais ficam excluídos/quarentena. https://corpuscarolina.ime.usp.br/pt-br/docs
+- Common Voice: termos efetivos em 31/10/2025 declaram CC0, acesso via Mozilla Data Collective e proíbem espelhar/republicar o dataset fora do MDC; considerar apenas texto pt-BR da versão confirmada e sem identificação de falantes. Não é diálogo multi-turn. https://commonvoice.mozilla.org/mcx/terms
 - OPUS/CAPES: bloqueado até comprovar direitos do resumo subjacente, não apenas licença do agregador.
-- C-ORAL-BRASIL/TalkBank: excluído sob a licença não comercial padrão.
+- C-ORAL-BRASIL/TalkBank: bloquear até obter a licença oficial exata e provar uso comercial/treino; nesta auditoria não foi localizada evidência oficial suficiente.
 - FutureBeeAI e fornecedores de gravação: sem compra, amostra ou contato sem aprovação expressa de orçamento; contrato deve cobrir transcrição textual, LLM, uso comercial e distribuição de checkpoints.
-- MovieDlgPT-BR, PIRA e BRATAO: permanecem em quarentena enquanto a cadeia de direitos/proveniência não estiver resolvida.
+- MovieDlgPT-BR/Cornell: reprovar na forma atual por direitos dos roteiros subjacentes não demonstrados. Pirá: CC BY 4.0 declarado para o dataset, mas manter textos de apoio Scopus/terceiros em quarentena até licença individual. BRATAO: quarentena por mistura de fontes web e saídas sintéticas com termos heterogêneos.
 - Não usar OASST enquanto as revisões independentes e os gates documentais estiverem pendentes.
 
 ### Alvo de escala
 
-A primeira onda com os dois conjuntos Dataseek tem estimativa central de ~107,9 M tokens brutos (89,0 M + 18,9 M), antes de exclusões, duplicatas, PII e split. Não somar esse valor ao corpus aprovado. É um teto de planejamento, não promessa de tokens utilizáveis.
+A soma dos dois cartões Dataseek é ~95,90 M tokens brutos estimados (79,09 M + 16,81 M), usando 4,5 caracteres/token; não é contagem BPE e antecede exclusões, PII, deduplicação e split, antes de exclusões, duplicatas, PII e split. Não somar esse valor ao corpus aprovado. É um teto de planejamento, não promessa de tokens utilizáveis.
 
 Depois de triagem e revisão, recalcular:
 1. caracteres/bytes por fonte e por split;
@@ -152,3 +152,12 @@ Não considerar queda de loss, EOS ou variedade superficial como prova de qualid
 - SHA-256 do candidato: `9f4793c40fc29ee3446a3215435aec03ec730c53b7285169f805bd74ec9b4295`.
 
 A melhora medida é estrutural: concentração de aberturas menor, unicidade integral preservada. Não há avaliação humana de naturalidade/semântica; portanto, o candidato continua em quarentena e não está liberado para treino.
+
+
+## 5. Auditoria documental fonte a fonte — 25/12/2026
+
+A matriz individual, evidências, obrigações, riscos e decisões está em [AUDITORIA_FONTE_A_FONTE_EXPANSAO_BACH_2026-12-25.md](AUDITORIA_FONTE_A_FONTE_EXPANSAO_BACH_2026-12-25.md).
+
+Resumo da auditoria documental: 16 fontes candidatas avaliadas; 4 liberadas somente para ingestão controlada/recurso auxiliar (DOU, Wikidata nos namespaces CC0, CLDR e Common Voice condicionado ao MDC); 11 em quarentena (Dataseek livros, SciELO, eduCAPES, Tatoeba, Carolina, OPUS/CAPES, Pirá por componentes, BRATAO, C-ORAL-BRASIL/TalkBank, OASST e FutureBeeAI); 1 reprovada na forma atual (MovieDlgPT-BR/Cornell). Nenhuma fonte foi baixada; tokens BPE medidos = 0; hashes de amostras = 0; nenhum treino iniciado.
+
+A estimativa combinada dos dois cartões Dataseek foi corrigida de 107,9M para ~95,90M tokens, conforme fator 4,5 caracteres/token informado pelos próprios cartões. Os cartões informam ausência de limpeza de PII; nenhum dos dois volumes brutos é automaticamente volume liberado para treino.
