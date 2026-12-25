@@ -83,3 +83,39 @@ Nenhum fornecedor foi contatado, nenhuma amostra foi solicitada e nenhuma compra
 - FutureBeeAI: opção comercial potencial de diálogos humanos; exige contrato específico e aprovação de orçamento, não é acesso aberto.
 - OASST, Gutenberg e demais fontes continuam sujeitos aos seus gates individuais de autoria, direitos, diversidade, privacidade, hashes e revisão independente.
 - Nenhum candidato foi aprovado neste commit. Nenhum corpus foi importado para treino, nenhum preflight foi dispensado e nenhum SFT/pré-treino foi iniciado.
+
+
+## Tatoeba CC0 — exigência de frase original e pacote de auditoria (24/12/2026)
+
+A documentação oficial do Tatoeba esclarece um detalhe decisivo: o licenciamento padrão das frases textuais é CC BY 2.0 France; a subcoleção separada sentences_CC0 contém apenas frases cuja contribuição foi colocada sob CC0. A orientação específica de contribuições CC0 afirma que essa modalidade só pode ser aplicada a frases originais criadas pelo próprio colaborador; traduções são derivadas e não podem ser marcadas CC0. Por isso, o filtro da BACH exige simultaneamente presença no export sentences_CC0 e correspondência sentences_base=0. Uma licença global do arquivo geral não é presumida.
+
+### Estrutura oficial utilizada
+
+- sentences_CC0: ID, código de idioma, texto e data de modificação.
+- sentences_base: ID e base; zero significa original, número positivo aponta para a frase traduzida, e \N indica origem desconhecida.
+- sentences_detailed: ID, idioma, texto, username e datas de adição/modificação.
+- O código por identifica português, mas não diferencia PT-BR, PT-PT ou outras variantes.
+
+Na consulta do índice oficial em 24/12/2026, o snapshot semanal mais recente era de **19/12/2026**. Os tamanhos publicados eram aproximadamente 7,97 MB para sentences_CC0.tar.bz2, 64,27 MB para sentences_base.tar.bz2 e 305,74 MB para sentences_detailed.tar.bz2. Esses valores são metadados do índice, não hashes nem prova de que a BACH baixou os arquivos.
+
+### Importador e controles
+
+Foi acrescentado o importador de revisão scripts/importar_tatoeba_cc0.py e sua suíte scripts/testar_importar_tatoeba_cc0.py. O workflow .github/workflows/auditar-tatoeba-cc0.yml é somente manual e gera artefato temporário; não escreve no corpus ativo e não inicia treinamento.
+
+O importador:
+1. Baixa somente os três arquivos oficiais de texto; não baixa áudio nem o export geral CC-BY.
+2. Confere SHA-256 local, tamanho e Last-Modified dos três arquivos; bloqueia snapshots com diferença temporal superior a 48 horas.
+3. Conserva somente sentenças portuguesas no export CC0, com base=0, autor existente e igualdade exata do texto no arquivo detalhado.
+4. Exclui origem desconhecida, traduções, falta de autor, divergência entre exports, PII óbvia, caracteres de controle e duplicatas normalizadas.
+5. Não exporta username: gera pseudônimo estável por autor para medir famílias, concentração e orientar futuros splits por autor.
+6. Marca variante regional, privacidade e elegibilidade como pendentes/falsas. Frases isoladas nunca são convertidas em diálogo SFT.
+
+O artefato de revisão é separado e curto-retido. A presença de uma sentença no export CC0 não prova que seja PT-BR, que esteja livre de PII ou que seja adequada ao corpus da BACH. Todos os itens exigem revisão humana antes de qualquer inclusão futura; nenhum split é atribuído automaticamente.
+
+**Estado em 24/12/2026:** o código, os testes e o workflow manual foram adicionados em branch de revisão. Nenhum export foi baixado, nenhuma frase foi importada e todas as permissões de treino, uso comercial, revisão jurídica e checkpoint continuam false. Nenhum pré-treino/SFT foi iniciado; pesos e os 31 casos congelados permanecem inalterados.
+
+Fontes oficiais:
+- https://tatoeba.org/en/downloads
+- https://tatoeba.org/en/terms_of_use
+- https://en.wiki.tatoeba.org/articles/show/cc0-contributions
+- https://downloads.tatoeba.org/exports/
