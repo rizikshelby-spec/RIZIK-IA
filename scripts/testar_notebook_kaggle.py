@@ -519,7 +519,7 @@ class KaggleNotebookTests(unittest.TestCase):
         namespace = {
             "Path": Path, "hashlib": hashlib, "json": json, "re": re,
             "unicodedata": unicodedata, "Counter": Counter, "math": math,
-            "date": date, "np": __import__("numpy")
+            "date": date
         }
         exec(compile(isolated, "notebook-sft-helpers", "exec"), namespace)
         return namespace
