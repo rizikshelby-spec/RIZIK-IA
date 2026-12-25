@@ -273,12 +273,81 @@ class KaggleNotebookTests(unittest.TestCase):
         self.assertIn("o preflight pode rodar em CPU", self.code)
 
     def test_small_model_profile_is_sized_for_current_corpus(self):
-        self.assertIn("'small_446k'", self.code)
+        self.assertIn("'intermediate_1m'", self.code)
+        self.assertIn("'width': 144", self.code)
+        self.assertIn("MODEL_PROFILE = 'intermediate_1m'", self.code)
         self.assertIn("'full_23m'", self.code)
         self.assertIn("TRAIN_CHARACTERS_ESTIMATE = 59_500_000", self.code)
         self.assertIn("ESTIMATED_TRAIN_TOKENS", self.code)
         self.assertIn("ESTIMATED_TOKEN_FLOOR", self.code)
         self.assertIn("MIN_TOKENS_PER_PARAMETER = 20", self.code)
+
+
+    def test_intermediate_profile_fits_real_token_budget(self):
+        parameters = 2048*144 + 256*144 + 4*(8*144*144 + 13*144) + 2*144
+        self.assertEqual(parameters, 1_003_104)
+        self.assertLessEqual(parameters * 20, 20_688_291)
+        self.assertEqual(parameters * 20, 20_062_080)
+
+    def test_executes_one_real_training_step_helper_with_simulated_runtime(self):
+        # Compila e executa a função real extraída do notebook; os objetos são doubles
+        # determinísticos, mas a sequência zero_grad -> backward -> clip -> step -> update é executada.
+        import ast
+        from contextlib import nullcontext
+
+        cell = self.nb["cells"][5]
+        source = "".join(cell["source"])
+        tree = ast.parse(source)
+        function = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "train_one_step")
+        isolated = ast.Module(body=[function], type_ignores=[])
+        ast.fix_missing_locations(isolated)
+
+        class Loss:
+            def __init__(self, value=2.0): self.value=value; self.backward_called=False
+            def __truediv__(self, divisor): return Loss(self.value/divisor)
+            def detach(self): return self
+            def item(self): return self.value
+            def backward(self): self.backward_called=True
+
+        class Model:
+            def __init__(self): self.calls=0
+            def __call__(self, x, y): self.calls+=1; return None, Loss()
+            def parameters(self): return [object()]
+
+        class Optimizer:
+            def __init__(self): self.zeroed=False; self.stepped=False
+            def zero_grad(self, set_to_none=True): self.zeroed=True
+            def step(self): self.stepped=True
+
+        class Scaler:
+            def __init__(self): self.unscaled=False; self.updated=False
+            def scale(self, loss): return loss
+            def unscale_(self, optimizer): self.unscaled=True
+            def step(self, optimizer): optimizer.step()
+            def update(self): self.updated=True
+
+        class Utils:
+            @staticmethod
+            def clip_grad_norm_(parameters, maximum): return 0.0
+
+        fake_torch = types.SimpleNamespace(
+            autocast=lambda *args, **kwargs: nullcontext(),
+            nn=types.SimpleNamespace(utils=Utils),
+        )
+        namespace = {"torch": fake_torch}
+        exec(compile(isolated, "train_one_step", "exec"), namespace)
+        model, optimizer, scaler = Model(), Optimizer(), Scaler()
+        batches = []
+        def batch_from(arr, batch_size):
+            batches.append((arr, batch_size))
+            return object(), object()
+
+        loss = namespace["train_one_step"](model, optimizer, scaler, batch_from, "train", 2, 3, "float16", _SimDevice("cuda"))
+        self.assertEqual(model.calls, 3)
+        self.assertEqual(len(batches), 3)
+        self.assertTrue(optimizer.zeroed and optimizer.stepped)
+        self.assertTrue(scaler.unscaled and scaler.updated)
+        self.assertAlmostEqual(loss, 2.0)
 
     def _simulate_kaggle_to_model(self, cuda_available, dry_run=False):
         # Executa as células reais 1–3 e a célula do tokenizer até a linha que instancia BACHGPT.
@@ -365,7 +434,7 @@ class KaggleNotebookTests(unittest.TestCase):
 
                 # Célula 2: configuração Kaggle e seleção real de cuda/cpu.
                 exec(compile(self.cells[1][1], "notebook-cell-2", "exec"), namespace)
-                self.assertEqual(namespace["MODEL_PROFILE"], "small_446k")
+                self.assertEqual(namespace["MODEL_PROFILE"], "intermediate_1m")
                 expected_device = "cuda" if cuda_available else "cpu"
                 self.assertEqual(namespace["device"].type, expected_device)
                 self.assertIs(namespace["DEVICE"], namespace["device"])
