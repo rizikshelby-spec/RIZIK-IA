@@ -132,6 +132,8 @@ class NeuralGeneralizationScoringTests(unittest.TestCase):
             "avaliar-bachgpt-bpe-fixed-baseline.yml": "fixed-bpe-baseline",
             "treinar-bachgpt-small-scale-ptbr.yml": "compare-small-models",
             "treinar-bachgpt-oasst-v2.yml": "treinar-validar-ativar",
+            "treinar-bachgpt-v2-sft-eos.yml": "sft-eos-experiment",
+            "treinar-bachgpt-gutenberg-v1.yml": "prepare-train-evaluate",
         }
         for filename, job in jobs.items():
             with self.subTest(workflow=filename, job=job):
