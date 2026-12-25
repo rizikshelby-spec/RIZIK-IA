@@ -13,6 +13,7 @@ from scripts.preparar_gutenberg_bach import (
     resolve_source_revision,
     download_clean_text,
     build_source_record,
+    prepare_corpus,
 )
 
 
@@ -156,6 +157,43 @@ class PrepareBachGutenbergTests(unittest.TestCase):
                 "source_repository": "rizikloop-creator/HARUNEXA",
                 "source_commit": "main",
             })
+
+    def test_prepared_provenance_contains_pre_tokenizer_gate_metadata(self):
+        manifest = copy.deepcopy(self.manifest)
+        payloads = {}
+        for work in manifest["works"]:
+            ebook_id = str(work["ebook_id"])
+            payload = (f"Texto autorizado de teste da obra {ebook_id}. " * 40).encode("utf-8")
+            payloads[ebook_id] = payload
+            work["clean_sha256"] = __import__("hashlib").sha256(payload).hexdigest()
+            work["chars"] = len(payload.decode("utf-8"))
+
+        def downloader(ebook_id, _repository, _commit):
+            return payloads[ebook_id], f"https://example.test/{ebook_id}"
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            manifest_path = root / "manifest.json"
+            registry_path = root / "rights_registry.tsv"
+            output_dir = root / "prepared"
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            registry_path.write_text(
+                (ROOT / "data/gutenberg_approved/rights_registry.tsv").read_text(encoding="utf-8"),
+                encoding="utf-8",
+            )
+            prepare_corpus(manifest_path, registry_path, output_dir, downloader=downloader)
+            provenance = json.loads((output_dir / "fontes.json").read_text(encoding="utf-8"))
+
+        self.assertIs(provenance["whole_document_splits_preserved"], True)
+        self.assertEqual(len(provenance["documents"]), len(manifest["works"]))
+        for document in provenance["documents"]:
+            self.assertEqual(document["content_family"], "literature")
+            self.assertTrue(document["author"])
+            self.assertEqual(
+                set(document["families"]),
+                {"origin", "authorship", "task", "structure"},
+            )
+            self.assertTrue(all(document["families"].values()))
 
     def test_registry_with_revoked_checkpoint_permission_is_blocked(self):
         registry = copy.deepcopy(self.registry)
