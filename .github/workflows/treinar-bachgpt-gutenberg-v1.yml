@@ -1,4 +1,4 @@
-name: BACHGPT — pré-treino Gutenberg pt-BR (candidato isolado)
+name: BLOQUEADO — pré-treino Gutenberg v1 sem preflight antes dos pesos
 
 on:
   workflow_dispatch:
@@ -23,6 +23,7 @@ concurrency:
 
 jobs:
   prepare-train-evaluate:
+    if: ${{ false }} # Esta versão inicia o pré-treino após marcar o corpus como pendente e sem executar o preflight estrito; use o workflow base que verifica antes.
     runs-on: ubuntu-latest
     timeout-minutes: 240
     env:
