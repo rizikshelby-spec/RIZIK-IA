@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "sources": [
+    {
+      "id": "BACH-ORIGINAL-PTBR-2026-12-25-001",
+      "title": "Diálogos originais em português brasileiro criados especificamente para o projeto BACH",
+      "author": "OpenAI ChatGPT — conteúdo original gerado nesta contribuição; origem única, sem coautores humanos declarados",
+      "origin": "Criação original nesta contribuição em resposta ao pedido do proprietário do projeto; nenhum corpus externo foi intencionalmente usado ou adaptado.",
+      "created_for": "Projeto BACH AI / repositório rizikshelby-spec/RIZIK-IA",
+      "created_at": "2026-12-25",
+      "source_type": "assistant_generated_original_text",
+      "source_url": "",
+      "license": "BACH-ORIGINAL-PENDING-2026-12-25",
+      "license_status": "pending_human_rights_review",
+      "license_note": "Identificador interno de pendência, não licença pública. O conteúdo foi criado especificamente para o projeto, mas não se declara CC0, domínio público ou autorização comercial sem validação dos direitos aplicáveis.",
+      "attribution": "Registrar a origem como conteúdo original gerado por ChatGPT especificamente para o projeto BACH; preservar este manifesto em redistribuições.",
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "checkpoint_distribution_allowed": false,
+      "legal_reviewed": false,
+      "independent_reviews_complete": false,
+      "reviews": {
+        "content_review": null,
+        "independent_rights_review": null,
+        "commercial_review": null
+      },
+      "owner_intent": "O proprietário solicitou exemplos para apoiar treinamento futuro da BACH. A solicitação não substitui validação jurídica nem revisões independentes.",
+      "review_note": "QUARENTENA: não usar em pré-treino, SFT, embeddings, RAG ou checkpoints até validação dos direitos e aprovações exigidas. Nenhum parecer foi inventado. As três revisões devem ser independentes e vinculadas ao SHA-256 do arquivo exato.",
+      "third_party_materials": "none_intentionally_used",
+      "dataset_path": "corpus_conversas/contribuicoes_bach_originais_ptbr_2026-12-25/conversas.jsonl",
+      "dataset_git_blob_sha1": "d50c4b7b7abcc24c450e7b2f3dc8167031fc0a57",
+      "dataset_sha256": null,
+      "dataset_sha256_status": "not_yet_computed; compute over exact JSONL bytes before independent review"
+    }
+  ]
+}
