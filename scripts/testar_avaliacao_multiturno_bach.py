@@ -15,11 +15,13 @@ class TestBachEvalMultiTurn(unittest.TestCase):
    self.assertTrue(x["expected_answer"]); self.assertTrue(x["acceptance_criteria"]); self.assertEqual(x["split"],"evaluation_only"); self.assertFalse(x["frozen_cases_used"])
   m=json.loads(EM.read_text()); self.assertTrue(m["not_for_training"]); self.assertFalse(m["training_permission"]); self.assertFalse(m["rag_permission"]); self.assertFalse(m["embedding_permission"])
  def test_300_multiturn_conversations_keep_context(self):
-  a=read(M); self.assertEqual(len(a),300); self.assertEqual(len({x["conversation_id"] for x in a}),300)\n  self.assertEqual({c:sum(x["category"]==c for x in a) for c in C},{c:30 for c in C})
+  a=read(M); self.assertEqual(len(a),300); self.assertEqual(len({x["conversation_id"] for x in a}),300)
+  self.assertEqual({c:sum(x["category"]==c for x in a) for c in C},{c:30 for c in C})
   for x in a:
    self.assertGreaterEqual(x["conversation_turns"],3); self.assertLessEqual(x["conversation_turns"],6); self.assertEqual(len(x["messages"]),2*x["conversation_turns"])
    self.assertEqual([m["role"] for m in x["messages"]],["user","assistant"]*x["conversation_turns"])
-   self.assertTrue(all(m["content"].strip() for m in x["messages"])); self.assertTrue(x["quarantine"]); self.assertFalse(x["training_enabled"])\n   self.assertEqual(x["provenance"],"assistant_generated_original_text"); self.assertEqual(x["created_for"],"BACH AI"); self.assertEqual(x["license"],"Apache-2.0")
+   self.assertTrue(all(m["content"].strip() for m in x["messages"])); self.assertTrue(x["quarantine"]); self.assertFalse(x["training_enabled"])
+   self.assertEqual(x["provenance"],"assistant_generated_original_text"); self.assertEqual(x["created_for"],"BACH AI"); self.assertEqual(x["license"],"Apache-2.0")
    self.assertIn(x["scenario"],x["messages"][0]["content"]); self.assertIn(x["scenario"],x["messages"][-1]["content"])
  def test_dialogue_naturalness_has_varied_openings_and_response_lengths(self):
   a=read(M); first=[x["messages"][1]["content"] for x in a]
