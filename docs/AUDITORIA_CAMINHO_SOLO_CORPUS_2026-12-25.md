@@ -28,7 +28,7 @@ Contagem local dos 39 arquivos candidatos:
 - 39 documentos.
 - 10.099.635 caracteres e 10.349.678 bytes nos arquivos exatos do pacote.
 - 4.003.766 tokens BPE com o tokenizer preservado atual (Byte-BPE v2, vocabulário 2.048, EOS 2.047).
-- Hash do tokenizer utilizado na contagem: 1919d9238bbe6db776e9e37ae11328c51e84c5a6.
+- Tokenizer utilizado na contagem: `artifacts/bach-core/tokenizer.json` do checkpoint preservado; vocabulário 2.048 e EOS 2.047.
 
 A contagem acima é exata para o tokenizer preservado atual, não para o tokenizer que será treinado novamente no novo conjunto. O novo tokenizer deve ser treinado somente com o split de treino e o preflight deve repetir a contagem antes de liberar o otimizador.
 
