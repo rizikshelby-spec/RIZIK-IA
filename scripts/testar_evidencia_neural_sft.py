@@ -34,6 +34,7 @@ class NeuralUpdateEvidenceTests(unittest.TestCase):
             "base_tokenizer_sha256": base_tokenizer_sha,
             "checkpoint_sha256": sha(checkpoint),
             "tokenizer_sha256": sha(tokenizer),
+            "base_state_dict_sha256": "e" * 64,
             "initial_state_dict_sha256": "e" * 64,
             "candidate_state_dict_sha256": "f" * 64 if updated else "e" * 64,
             "parameters_total": 100,
@@ -94,6 +95,20 @@ class NeuralUpdateEvidenceTests(unittest.TestCase):
             root = Path(temp) / "candidate"
             self._candidate(root, improved=False)
             with self.assertRaisesRegex(ValueError, "loss de validação não melhorou"):
+                validate(root)
+
+    def test_blocks_base_state_hash_mismatch(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "candidate"
+            _, _, manifest_path, integrity_path = self._candidate(root)
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            manifest["neural_update"]["base_state_dict_sha256"] = "0" * 64
+            manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+            integrity = json.loads(integrity_path.read_text(encoding="utf-8"))
+            integrity["manifest_sha256"] = sha(manifest_path)
+            integrity["neural_update"] = manifest["neural_update"]
+            integrity_path.write_text(json.dumps(integrity, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "state_dict inicial diverge"):
                 validate(root)
 
     def test_blocks_checkpoint_hash_mismatch(self):
