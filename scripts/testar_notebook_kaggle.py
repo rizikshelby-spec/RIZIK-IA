@@ -555,7 +555,7 @@ class KaggleNotebookTests(unittest.TestCase):
                     "families":{"origin":f"origem-{index}","authorship":f"autoria-{index}","task":f"tarefa-{index}","structure":f"estrutura-{index}"},
                     "messages":[{"role":"user","content":question},{"role":"assistant","content":answer}]
                 }
-                payload = (json.dumps(row,ensure_ascii=False)+"\\n").encode("utf-8")
+                payload = (json.dumps(row,ensure_ascii=False)+"\n").encode("utf-8")
                 path = root / relative
                 path.write_bytes(payload)
                 digest = hashlib.sha256(payload).hexdigest()
