@@ -19,9 +19,9 @@ Resposta parcialmente correta entra como **erro** no placar binário e recebe `p
 Criar CSV UTF-8 com colunas `id,status,partial,reason,reviewer`. O ID e a categoria são obtidos do JSONL original e não devem ser reescritos. Exemplo:
 ```csv
 id,status,partial,reason,reviewer
-BACH-EVAL-saudacao-001,acerto,false,"Saudação matinal cordial presente.",revisor-01
-BACH-EVAL-estudo-001,erro,true,"Mencionou revisão, mas não propôs dividir o conteúdo.",revisor-01
-BACH-EVAL-ciencia-001,vazia,false,"Geração sem conteúdo.",revisor-01
+BACH-EVAL-saudacao-001,"Bom dia! Como vai?",acerto,false,"Saudação matinal cordial presente.",revisor-01
+BACH-EVAL-estudo-001,"Revise tudo de uma vez.",erro,true,"Mencionou revisão, mas não propôs dividir o conteúdo.",revisor-01
+BACH-EVAL-ciencia-001,,vazia,false,"Geração sem conteúdo.",revisor-01
 ```
 O arquivo de respostas do modelo deve ser preservado separadamente, sem sobrescrever as perguntas.
 
