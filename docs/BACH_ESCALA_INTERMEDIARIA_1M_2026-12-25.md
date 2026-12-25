@@ -17,13 +17,13 @@ A avaliação lexical 6/200 é somente uma medida lexical e não representa apro
 | Parâmetros estimados | 984.776 |
 | Byte-BPE | 2.048 |
 | Contexto | 256 |
-| Largura | 144 |
-| Camadas | 4 |
+| Largura | 136 |
+| Camadas | 3 |
 | Cabeças | 4 |
 | Piso | 20 tokens/parâmetro |
 | Tokens mínimos | 19.695.520 |
 | Tokens informados no piloto | 20.688.291 (total; pré-treino exclusivo ainda precisa ser recontado) |
-| Margem | 992.771 (3,12%) |
+| Margem | 992.771 (4,80%) |
 
 A fórmula de contagem foi corrigida para incluir QKV, projeção e MLP de cada bloco: `vocab*width + context*width + layers*(12*width*width + 13*width) + 2*width`. O teste de referência reproduz os 556.896 parâmetros medidos no perfil anterior (vocab 2.048, contexto 256, largura 96, 3 camadas), evitando repetir a subcontagem anterior. A contagem exata será conferida em `sum(p.numel()...)` na criação do modelo. O limite de tokens não pode ser reduzido para fazer o treino passar.
 
@@ -31,7 +31,7 @@ A fórmula de contagem foi corrigida para incluir QKV, projeção e MLP de cada 
 
 A Tesla T4 dispõe tipicamente de 16 GiB. Para este perfil, pesos FP32 ficam perto de 4 MB; gradientes e estados AdamW adicionam poucas dezenas de MB. A memória dominante é ativação/atenção e buffers do framework. Planejamento conservador: 3–6 GiB de uso total, a confirmar por pico de memória CUDA durante benchmark; não é uma garantia.
 
-A contagem informada de 20.688.291 é total de treino e ainda não foi comprovado quanto pertence exclusivamente ao pré-treino; o número elegível só será conhecido depois da separação por finalidade e da tokenização. Portanto, 984.776 parâmetros é um teto provisório, não autorização para treinar. O tempo absoluto não pode ser inferido do número de passos sem a duração/throughput medido do piloto. O novo perfil tem cerca de 1,80x os parâmetros anteriores e usa o mesmo orçamento aproximado de tokens; a estimativa inicial é até cerca de 1,8x o tempo anterior, sujeita a benchmark de aquecimento de 100 passos. O notebook deve registrar tokens/s, segundos por passo, pico de memória alocada/reservada e ETA após o aquecimento, sem prometer uma duração antes dessa medição.
+A contagem informada de 20.688.291 é total de treino e ainda não foi comprovado quanto pertence exclusivamente ao pré-treino; o número elegível só será conhecido depois da separação por finalidade e da tokenização. Portanto, 984.776 parâmetros é um teto provisório, não autorização para treinar. O tempo absoluto não pode ser inferido do número de passos sem a duração/throughput medido do piloto. O novo perfil tem cerca de 1,77x os parâmetros anteriores e usa o mesmo orçamento aproximado de tokens; a estimativa inicial é até cerca de 1,77x o tempo anterior, sujeita a benchmark de aquecimento de 100 passos. O notebook deve registrar tokens/s, segundos por passo, pico de memória alocada/reservada e ETA após o aquecimento, sem prometer uma duração antes dessa medição.
 
 ## Separação de fases
 
