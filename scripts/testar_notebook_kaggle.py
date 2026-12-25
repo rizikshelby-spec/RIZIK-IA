@@ -242,7 +242,7 @@ class KaggleNotebookTests(unittest.TestCase):
     def test_checkpoint_and_session_budget_are_present(self):
         self.assertIn("SESSION_BUDGET_SECONDS", self.code)
         self.assertIn("CHECKPOINT_EVERY = 50 if RUNTIME == 'kaggle' else 250", self.code)
-        self.assertIn("training_complete = completed_step >= total_steps", self.code)
+        self.assertIn("training_complete = tokens_seen >= required_tokens", self.code)
         self.assertIn("checkpoint_", self.code)
 
     def test_eval_200_is_skipped_until_training_is_complete(self):
@@ -273,12 +273,89 @@ class KaggleNotebookTests(unittest.TestCase):
         self.assertIn("o preflight pode rodar em CPU", self.code)
 
     def test_small_model_profile_is_sized_for_current_corpus(self):
-        self.assertIn("'small_446k'", self.code)
+        self.assertIn("'intermediate_985k'", self.code)
+        self.assertIn("'width': 136", self.code)
+        self.assertIn("MODEL_PROFILE = 'intermediate_985k'", self.code)
         self.assertIn("'full_23m'", self.code)
         self.assertIn("TRAIN_CHARACTERS_ESTIMATE = 59_500_000", self.code)
         self.assertIn("ESTIMATED_TRAIN_TOKENS", self.code)
         self.assertIn("ESTIMATED_TOKEN_FLOOR", self.code)
         self.assertIn("MIN_TOKENS_PER_PARAMETER = 20", self.code)
+
+
+    def test_pretraining_and_sft_sources_are_separated(self):
+        self.assertIn('pretraining_records = [r for r in records if normalized_uses(r) & {"pretraining", "pre_treino"}]', self.code)
+        self.assertIn('sft_records = [r for r in records if normalized_uses(r) & {"sft", "conversa_sft"}]', self.code)
+        self.assertIn('train_records = [r for r in pretraining_records if r["split"] == "train"]', self.code)
+        self.assertIn("Fontes SFT não podem completar esse orçamento", self.code)
+
+    def test_intermediate_profile_fits_real_token_budget(self):
+        baseline_parameters = 2048*96 + 256*96 + 3*(12*96*96 + 13*96) + 2*96
+        self.assertEqual(baseline_parameters, 556_896)
+        parameters = 2048*136 + 256*136 + 3*(12*136*136 + 13*136) + 2*136
+        self.assertEqual(parameters, 984_776)
+        self.assertLessEqual(parameters * 20, 20_688_291)
+        self.assertEqual(parameters * 20, 19_695_520)
+
+    def test_executes_one_real_training_step_helper_with_simulated_runtime(self):
+        # Compila e executa a função real extraída do notebook; os objetos são doubles
+        # determinísticos, mas a sequência zero_grad -> backward -> clip -> step -> update é executada.
+        import ast
+        from contextlib import nullcontext
+
+        cell = self.nb["cells"][5]
+        source = "".join(cell["source"])
+        tree = ast.parse(source)
+        function = next(node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef) and node.name == "train_one_step")
+        isolated = ast.Module(body=[function], type_ignores=[])
+        ast.fix_missing_locations(isolated)
+
+        class Loss:
+            def __init__(self, value=2.0): self.value=value; self.backward_called=False
+            def __truediv__(self, divisor): return Loss(self.value/divisor)
+            def detach(self): return self
+            def item(self): return self.value
+            def backward(self): self.backward_called=True
+
+        class Model:
+            def __init__(self): self.calls=0
+            def __call__(self, x, y): self.calls+=1; return None, Loss()
+            def parameters(self): return [object()]
+
+        class Optimizer:
+            def __init__(self): self.zeroed=False; self.stepped=False
+            def zero_grad(self, set_to_none=True): self.zeroed=True
+            def step(self): self.stepped=True
+
+        class Scaler:
+            def __init__(self): self.unscaled=False; self.updated=False
+            def scale(self, loss): return loss
+            def unscale_(self, optimizer): self.unscaled=True
+            def step(self, optimizer): optimizer.step()
+            def update(self): self.updated=True
+
+        class Utils:
+            @staticmethod
+            def clip_grad_norm_(parameters, maximum): return 0.0
+
+        fake_torch = types.SimpleNamespace(
+            autocast=lambda *args, **kwargs: nullcontext(),
+            nn=types.SimpleNamespace(utils=Utils),
+        )
+        namespace = {"torch": fake_torch}
+        exec(compile(isolated, "train_one_step", "exec"), namespace)
+        model, optimizer, scaler = Model(), Optimizer(), Scaler()
+        batches = []
+        def batch_from(arr, batch_size):
+            batches.append((arr, batch_size))
+            return object(), object()
+
+        loss = namespace["train_one_step"](model, optimizer, scaler, batch_from, "train", 2, 3, "float16", _SimDevice("cuda"))
+        self.assertEqual(model.calls, 3)
+        self.assertEqual(len(batches), 3)
+        self.assertTrue(optimizer.zeroed and optimizer.stepped)
+        self.assertTrue(scaler.unscaled and scaler.updated)
+        self.assertAlmostEqual(loss, 2.0)
 
     def _simulate_kaggle_to_model(self, cuda_available, dry_run=False):
         # Executa as células reais 1–3 e a célula do tokenizer até a linha que instancia BACHGPT.
@@ -291,7 +368,7 @@ class KaggleNotebookTests(unittest.TestCase):
             corpus = dataset / "corpus"
             corpus.mkdir(parents=True)
             data_root = root / "working" / "BACH_CORPUS"
-            output_root = root / "working" / "BACH_GPU_23M"
+            output_root = root / "working" / "BACH_GPU_INTERMEDIARIA"
             cache_root = root / "temp" / "bach_gpu_cache"
 
             sources = []
@@ -311,7 +388,7 @@ class KaggleNotebookTests(unittest.TestCase):
                     },
                     "obligations": ["Manter os avisos de licença."],
                     "commercial_use_allowed": True,
-                    "uses": ["sft"],
+                    "uses": ["pretraining"],
                     "status": "approved",
                     "quality_status": "approved",
                     "quarantine": False,
@@ -365,7 +442,7 @@ class KaggleNotebookTests(unittest.TestCase):
 
                 # Célula 2: configuração Kaggle e seleção real de cuda/cpu.
                 exec(compile(self.cells[1][1], "notebook-cell-2", "exec"), namespace)
-                self.assertEqual(namespace["MODEL_PROFILE"], "small_446k")
+                self.assertEqual(namespace["MODEL_PROFILE"], "intermediate_985k")
                 expected_device = "cuda" if cuda_available else "cpu"
                 self.assertEqual(namespace["device"].type, expected_device)
                 self.assertIs(namespace["DEVICE"], namespace["device"])
@@ -401,18 +478,375 @@ class KaggleNotebookTests(unittest.TestCase):
     def test_executes_kaggle_preflight_tokenizer_and_model_on_cuda(self):
         namespace = self._simulate_kaggle_to_model(cuda_available=True)
         self.assertEqual(namespace["model"].device.type, "cuda")
-        self.assertEqual(namespace["MODEL_PROFILE"], "small_446k")
+        self.assertEqual(namespace["MODEL_PROFILE"], "intermediate_985k")
 
     def test_executes_kaggle_preflight_tokenizer_and_model_on_cpu(self):
         namespace = self._simulate_kaggle_to_model(cuda_available=False)
         self.assertEqual(namespace["model"].device.type, "cpu")
-        self.assertEqual(namespace["MODEL_PROFILE"], "small_446k")
+        self.assertEqual(namespace["MODEL_PROFILE"], "intermediate_985k")
 
     def test_cpu_dry_run_stops_after_solo_gate_without_model(self):
         namespace = self._simulate_kaggle_to_model(cuda_available=False, dry_run=True)
         self.assertTrue(namespace["DRY_RUN"])
         self.assertNotIn("model", namespace)
 
+
+    def _load_sft_helpers(self):
+        from collections import Counter
+        from datetime import date
+        import math
+        import re
+        import unicodedata
+
+        sft_source = "".join(self.nb["cells"][6]["source"])
+        tree = ast.parse(sft_source)
+        selected = []
+        wanted_assignments = {"SFT_ALLOWLIST_IDS"}
+        function_names = {
+            "_sft_normalize", "_sft_source_kind", "_sft_source_blockers",
+            "_sft_parse_text_blocks", "_sft_encode_row", "_sft_repetition_metrics", "_sft_filter_repetition", "audit_sft_corpus", "sft_train_one_step", "_sft_source_policy",
+            "_sft_generate_one", "_sft_select_decoding", "_sft_generate_examples",
+            "_sft_resume_compatibility_reasons"
+        }
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name in function_names:
+                selected.append(node)
+            elif isinstance(node, ast.Assign):
+                names = {target.id for target in node.targets if isinstance(target, ast.Name)}
+                if names & wanted_assignments:
+                    selected.append(node)
+        isolated = ast.Module(body=selected, type_ignores=[])
+        ast.fix_missing_locations(isolated)
+        namespace = {
+            "Path":Path, "hashlib":hashlib, "json":json, "re":re,
+            "unicodedata":unicodedata, "Counter":Counter, "math":math,
+            "date":date
+        }
+        exec(compile(isolated, "notebook-sft-helpers", "exec"), namespace)
+        return namespace
+
+    def test_sft_decoding_is_selected_only_on_validation_and_logged(self):
+        sft_source = "".join(self.nb["cells"][6]["source"])
+        self.assertIn("def _sft_select_decoding(", sft_source)
+        self.assertIn('"validation_rows"', sft_source)
+        self.assertIn('"decoding_comparisons":decoding_comparisons', sft_source)
+        self.assertIn('"selected_decoding_config":decoding_config', sft_source)
+        self.assertIn('"decoding_selection_split":"validation_only"', sft_source)
+        self.assertIn('"sample_t065_k20_96"', sft_source)
+        self.assertIn('"sample_t080_k40_128"', sft_source)
+        selector = sft_source.split("def _sft_select_decoding(", 1)[1].split("\ndef _sft_generate_examples", 1)[0]
+        self.assertNotIn("EVAL_PATH", selector)
+        self.assertNotIn("avaliacao_200", selector)
+        self.assertIn("torch.multinomial", sft_source)
+        self.assertIn("\"eos_rate\"", sft_source)
+        self.assertIn("\"generated_tokens\"", sft_source)
+        self.assertIn("\"eos_reached\"", sft_source)
+
+    def test_eval_200_reuses_validation_selected_decoder_without_prompt_reimplementation(self):
+        evaluation_cell = "".join(self.nb["cells"][7]["source"])
+        self.assertIn("_sft_select_decoding(", "".join(self.nb["cells"][6]["source"]))
+        self.assertIn("decoding_config", evaluation_cell)
+        self.assertIn("return _sft_generate_one(", evaluation_cell)
+        self.assertNotIn("torch.argmax(scores)", evaluation_cell)
+        self.assertNotIn("prompt='Usuário:", evaluation_cell)
+
+    def test_sft_mixture_preserves_manifest_weights_and_repetition_gate(self):
+        sft_source = "".join(self.nb["cells"][6]["source"])
+        self.assertIn('source.get("mixture_weight", 1.0)', sft_source)
+        self.assertIn('"expected_sampling_share"', sft_source)
+        self.assertIn('"mixture_by_source":sft_data["mixture"]', sft_source)
+        self.assertIn("blocked_sources=sft_gate_exclusions", sft_source)
+        self.assertIn("max_opening_frequency=3", sft_source)
+        self.assertIn("max_fourgram_frequency=8", sft_source)
+
+    def test_sft_uses_only_main_solo_manifest_and_has_no_human_review_gate(self):
+        self.assertIn("audit_sft_corpus(\n        sft_records, DATA_ROOT", self.code)
+        self.assertIn("blocked_sources=sft_gate_exclusions", self.code)
+        self.assertNotIn("SFT_MANIFEST_PATH", self.code)
+        self.assertNotIn("BACH_SFT_MANIFEST_PATH", self.code)
+        self.assertNotIn("reviewed_document_sha256", self.code)
+        self.assertNotIn("independent_rights_review", self.code)
+        self.assertIn("44", self.code)
+        self.assertIn("gate_report[\"historical_review_record\"]", self.code)
+
+    def test_simulates_sft_from_main_manifest_through_first_optimizer_step(self):
+        from contextlib import nullcontext
+        from types import SimpleNamespace
+
+        helpers = self._load_sft_helpers()
+        repeated_rows = [
+            {"_source_id":"fixture-repeticao","messages":[
+                {"role":"assistant","content":"Olá, vamos conversar com calma. Depois explico o caso " + str(index) + " com detalhes."}
+            ]}
+            for index in range(5)
+        ]
+        capped_rows, capped_report = helpers["_sft_filter_repetition"](
+            repeated_rows, max_opening_rate=1.0, max_fourgram_rate=1.0
+        )
+        self.assertEqual(len(capped_rows), 3)
+        self.assertEqual(capped_report["removed_examples"], 2)
+        self.assertEqual(capped_report["removed_by_source"]["fixture-repeticao"], 2)
+
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            sources = []
+            rows = [
+                ("gigaverbo-general-train", "train", "Como a chuva se forma?", "A chuva se forma quando o vapor esfria e condensa em gotículas nas nuvens."),
+                ("gigaverbo-general-validation", "validation", "Por que o céu muda de cor?", "A luz do Sol se espalha na atmosfera e altera as cores que observamos."),
+                ("gigaverbo-general-test", "test", "O que é evaporação?", "É a passagem da água líquida para o estado gasoso."),
+                ("gigaverbo-instruct-train", "train", "Como organizar uma tarefa difícil?", "Divida a tarefa em etapas pequenas e escolha uma ação possível para começar."),
+                ("gigaverbo-instruct-validation", "validation", "Como revisar um texto?", "Leia procurando clareza, corrija cada problema e confira a versão final."),
+                ("gigaverbo-instruct-test", "test", "Como preparar uma lista de compras?", "Separe os itens por categoria e confira o que já existe em casa."),
+                ("dialogos-originais-train", "train", "Você pode me explicar isso?", "Claro. Vamos por partes e começamos pelo ponto mais importante."),
+                ("dialogos-originais-validation", "validation", "Não entendi a primeira etapa.", "Sem problema. Vou explicar de outro jeito, com um exemplo simples."),
+                ("dialogos-originais-test", "test", "Pode resumir a ideia?", "A ideia central é resolver uma parte de cada vez, sem perder o objetivo.")
+            ]
+            for index, (source_id, split, question, answer) in enumerate(rows):
+                relative = f"{source_id.lower()}.txt"
+                # Trecho representativo no formato real: blocos Usuário/BACH,
+                # separados por linha em branco, sem objetos JSON por linha.
+                payload_text = f"Usuário: {question}\nBACH: {answer}\n"
+                if index == 0:
+                    # Quarenta respostas com a mesma abertura/frase simulam a anomalia
+                    # observada na auditoria; cada pergunta é distinta e permanece no train.
+                    for repeated_index in range(40):
+                        payload_text += (
+                            f"\nUsuário: Como começo a etapa {repeated_index + 1}?\n"
+                            "BACH: Entendi, vamos resolver isso com calma e por etapas. "
+                            "Primeiro identifique o objetivo e depois escolha uma ação concreta.\n"
+                        )
+                    payload_text += "\nBACH: bloco órfão sem pergunta correspondente.\n"
+                payload = payload_text.encode("utf-8")
+                path = root / relative
+                path.write_bytes(payload)
+                digest = hashlib.sha256(payload).hexdigest()
+                sources.append({
+                    "id":source_id,"title":source_id,
+                    "path":relative,"_path":path,"_sha256":digest,"sha256":digest,
+                    "license":"Apache-2.0","license_verified":True,
+                    "license_evidence_url":"https://www.apache.org/licenses/LICENSE-2.0",
+                    "obligation":"Manter aviso Apache-2.0 e registrar origem sintética quando aplicável.",
+                    "source_origin":"Fixture de teste; origem explicitamente identificada.",
+                    "uses":["sft"],"status":"approved","quality_status":"approved",
+                    "quarantine":False,"rejected":False,"training_permission":True,
+                    "commercial_use_allowed":True,"split":split,"max_assistant_words":90 if source_id.startswith("dialogos-originais-") else 70,
+                    "mixture_weight":1.0
+                })
+
+            # A fonte está licenciada, mas não faz parte da allowlist da rodada: deve ser
+            # bloqueada individualmente com motivo, sem bloquear as três permitidas.
+            blocked_path = root / "fora-da-lista.txt"
+            blocked_payload = "Usuário: exemplo\nBACH: resposta\n".encode("utf-8")
+            blocked_path.write_bytes(blocked_payload)
+            blocked = {
+                "id":"SOURCE-NOT-ALLOWLISTED","path":"fora-da-lista.jsonl",
+                "_path":blocked_path,"_sha256":hashlib.sha256(blocked_payload).hexdigest(),
+                "sha256":hashlib.sha256(blocked_payload).hexdigest(),
+                "license":"Apache-2.0","license_verified":True,
+                "license_evidence_url":"https://www.apache.org/licenses/LICENSE-2.0",
+                "obligation":"Manter aviso Apache-2.0.","uses":["sft"],
+                "status":"approved","quality_status":"approved","quarantine":False,
+                "rejected":False,"training_permission":True,"commercial_use_allowed":True,
+                "split":"train"
+            }
+            sources.append(blocked)
+            main_manifest = {
+                "historical_review_record":{"documents":44,"review_slots":132,"completed_opinions":0,"independent_reviews_claimed":False},
+                "sources":sources
+            }
+            main_manifest_path = root / "fontes.json"
+            manifest_for_disk = {
+                **main_manifest,
+                "sources": [{key:value for key,value in source.items() if key != "_path"} for source in sources]
+            }
+            main_manifest_path.write_text(json.dumps(manifest_for_disk),encoding="utf-8")
+            main_manifest_sha = hashlib.sha256(main_manifest_path.read_bytes()).hexdigest()
+
+            # Cópia fiel do formato de registros do manifesto principal: as nove IDs
+            # literais devem passar no portão solo antes de serem filtradas para SFT.
+            from scripts.portao_dados_solo_colab import filter_manifest
+            solo_report = filter_manifest(manifest_for_disk, root)
+            self.assertEqual(solo_report["allowed_count"], 9)
+            self.assertEqual(solo_report["blocked_count"], 1)
+            self.assertEqual(
+                {item["source_id"] for item in solo_report["allowed"]},
+                {row[0] for row in rows}
+            )
+
+            class FakeTokenizer:
+                def encode(self, value):
+                    ids = [(sum(ord(char) for char in token) % 2000) + 1 for token in value.split()]
+                    return SimpleNamespace(ids=ids or [1])
+                def token_to_id(self, value):
+                    return 0
+
+            data = helpers["audit_sft_corpus"](
+                main_manifest["sources"], root, FakeTokenizer(), 2, 16,
+                simulation=True, main_manifest_sha256=main_manifest_sha
+            )
+            self.assertEqual(data["example_counts"], {"train":4,"validation":3,"test":3})
+            self.assertEqual(data["quality_audit"]["examples_before_filter"], 49)
+            self.assertEqual(data["quality_audit"]["examples_after_filter"], 10)
+            self.assertEqual(data["quality_audit"]["repetition_filter"]["removed_examples"], 39)
+            self.assertGreaterEqual(
+                data["quality_audit"]["repetition_filter"]["removed_by_source"]["gigaverbo-general-train"], 39
+            )
+            self.assertLessEqual(data["quality_audit"]["repeated_opening_rate"], 0.02)
+            self.assertLessEqual(data["quality_audit"]["max_opening_frequency"], 3)
+            self.assertLessEqual(data["quality_audit"]["repeated_fourgram_rate"], 0.08)
+            self.assertGreater(data["quality_audit"]["repetition_filter"]["assistant_response_tokens_before_by_split"]["train"], 0)
+            self.assertGreater(data["quality_audit"]["repetition_filter"]["assistant_response_tokens_after_by_split"]["train"], 0)
+            self.assertTrue(any("bloco 42" in str(item["reason"]) for item in data["excluded_sources"] if item["source_id"] == "gigaverbo-general-train"))
+            self.assertEqual(len(data["source_hashes"]), 9)
+            self.assertEqual(set(data["source_hashes"]), {row[0] for row in rows})
+            self.assertTrue(any(
+                item["source_id"] == "SOURCE-NOT-ALLOWLISTED"
+                and any("fora da allowlist" in reason for reason in item["reason"])
+                for item in data["excluded_sources"]
+            ))
+            self.assertEqual(data["manifest_sha256"], main_manifest_sha)
+            self.assertEqual(set(data["source_policy"]), {row[0] for row in rows})
+            self.assertEqual(data["source_policy"]["gigaverbo-general-train"]["license"], "Apache-2.0")
+            self.assertGreater(data["assistant_response_tokens"]["train"],0)
+            self.assertGreater(data["assistant_response_tokens"]["validation"],0)
+            self.assertGreater(data["assistant_response_tokens"]["test"],0)
+            self.assertGreater(len(data["train_windows"]),0)
+            self.assertGreaterEqual(len(data["real_examples_preview"]),3)
+
+            class Loss:
+                def __init__(self,value=2.0):
+                    self.value=value
+                def __truediv__(self,divisor):
+                    return Loss(self.value/divisor)
+                def detach(self):
+                    return self
+                def item(self):
+                    return self.value
+                def backward(self):
+                    self.backward_called=True
+
+            class Model:
+                def __init__(self):
+                    self.calls=0
+                def __call__(self,x,y):
+                    self.calls+=1
+                    return None,Loss()
+                def parameters(self):
+                    return [object()]
+
+            class Optimizer:
+                def __init__(self):
+                    self.zeroed=False
+                    self.stepped=False
+                def zero_grad(self,set_to_none=True):
+                    self.zeroed=True
+                def step(self):
+                    self.stepped=True
+
+            class Scaler:
+                def __init__(self):
+                    self.unscaled=False
+                    self.updated=False
+                def scale(self,loss):
+                    return loss
+                def unscale_(self,optimizer):
+                    self.unscaled=True
+                def step(self,optimizer):
+                    optimizer.step()
+                def update(self):
+                    self.updated=True
+
+            class Utils:
+                @staticmethod
+                def clip_grad_norm_(parameters,maximum):
+                    return 0.0
+
+            fake_torch = SimpleNamespace(
+                autocast=lambda *args,**kwargs:nullcontext(),
+                nn=SimpleNamespace(utils=Utils)
+            )
+            helpers["torch"] = fake_torch
+            model,optimizer,scaler = Model(),Optimizer(),Scaler()
+            def batch_from(windows,batch_size):
+                return object(),object()
+            loss = helpers["sft_train_one_step"](
+                model,optimizer,scaler,batch_from,data["train_windows"],
+                1,2,"float16",_SimDevice("cuda")
+            )
+            self.assertEqual(model.calls,2)
+            self.assertTrue(optimizer.zeroed and optimizer.stepped)
+            self.assertTrue(scaler.unscaled and scaler.updated)
+            self.assertAlmostEqual(loss,2.0)
+
+    def test_pretraining_resume_uses_architecture_tokenizer_and_data_not_run_hash(self):
+        source = "".join(self.nb["cells"][5]["source"])
+        tree = ast.parse(source)
+        function = next(
+            node for node in ast.walk(tree)
+            if isinstance(node, ast.FunctionDef) and node.name == "_resume_compatibility_reasons"
+        )
+        isolated = ast.Module(body=[function], type_ignores=[])
+        ast.fix_missing_locations(isolated)
+        namespace = {}
+        exec(compile(isolated, "pretraining-resume-helper", "exec"), namespace)
+
+        current = {
+            "architecture":{"vocab":2048,"context":256,"width":136,"layers":3,"heads":4,"params":984776},
+            "tokenizer_sha256":"b"*64,
+            "data_splits":{
+                "train":{"sha256":"c"*64,"tokens":20_000_000},
+                "validation":{"sha256":"d"*64,"tokens":300_000},
+                "test":{"sha256":"e"*64,"tokens":300_000}
+            }
+        }
+        saved = {
+            "resume_compatibility":dict(current),
+            "config_sha":"old-full-config-signature",
+            "config":{"lr":1e-4,"grad_accum":4}
+        }
+        self.assertEqual(namespace["_resume_compatibility_reasons"](saved,current), [])
+
+        changed_data = dict(current)
+        changed_data["data_splits"] = {
+            **current["data_splits"],
+            "train":{"sha256":"f"*64,"tokens":20_000_000}
+        }
+        reasons = namespace["_resume_compatibility_reasons"](saved,changed_data)
+        self.assertTrue(any("dados-base/splits" in reason for reason in reasons))
+
+        changed_architecture = dict(current)
+        changed_architecture["architecture"] = {**current["architecture"],"width":144}
+        reasons = namespace["_resume_compatibility_reasons"](saved,changed_architecture)
+        self.assertTrue(any("arquitetura/modelo" in reason for reason in reasons))
+
+    def test_sft_resume_allows_run_signature_change_when_arch_tokenizer_and_sources_match(self):
+        helpers = self._load_sft_helpers()
+        current = {
+            "architecture":{"vocab":2048,"context":256,"width":136,"layers":3,"heads":4,"params":984776},
+            "base_model_sha256":"a"*64,
+            "tokenizer_sha256":"b"*64,
+            "main_manifest_sha256":"c"*64,
+            "sft_dataset_sha256":"d"*64,
+            "source_hashes":{"g":"e"*64},
+            "source_policy":{"g":{"license":"Apache-2.0","obligations":["Manter aviso Apache-2.0."]}},
+            "context":256,"mixture":{"g":{"weight":1.0}}
+        }
+        saved = {"resume_compatibility":dict(current),"config_sha":"old-run-signature","config":{"learning_rate":1e-5,"maximum_steps":100}}
+        self.assertEqual(helpers["_sft_resume_compatibility_reasons"](saved,current),[])
+        changed = dict(current)
+        changed["tokenizer_sha256"] = "f"*64
+        reasons = helpers["_sft_resume_compatibility_reasons"](saved,changed)
+        self.assertTrue(any("tokenizador" in item for item in reasons))
+        changed_policy = dict(current)
+        changed_policy["source_policy"] = {"g":{"license":"Apache-2.0","obligations":["Nova obrigação"]}}
+        reasons = helpers["_sft_resume_compatibility_reasons"](saved,changed_policy)
+        self.assertTrue(any("licença, obrigações" in item for item in reasons))
+
+    def test_sft_manifest_excludes_private_frozen_and_benchmark_inputs(self):
+        self.assertIn("avaliacao_200", self.code)
+        self.assertIn("31_casos", self.code)
+        self.assertIn("evaluation_200_opens_after_sft_complete", self.code)
+        self.assertIn("frozen_cases_accessed", self.code)
 
 if __name__ == "__main__":
     unittest.main()

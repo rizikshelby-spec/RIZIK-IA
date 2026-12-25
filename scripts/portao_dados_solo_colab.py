@@ -96,7 +96,7 @@ def evaluate_source(source: dict, data_root: Path) -> tuple[bool, list[str], dic
         reasons.append("licença ausente")
     if not verified or not (evidence_url.startswith("https://") or evidence_ref):
         reasons.append("licença apenas declarada ou sem comprovação verificável")
-    obligations = _first(source, "obligations", "license_obligations", "attribution_obligations", "obrigacoes", "obrigação", "obrigacao", default=[])
+    obligations = _first(source, "obligations", "license_obligations", "attribution_obligations", "obligation", "obrigacao_licenca", "obrigacoes", "obrigação", "obrigacao", default=[])
     if isinstance(obligations, str):
         obligations = [obligations] if obligations.strip() else []
     if not isinstance(obligations, list) or not any(str(x).strip() for x in obligations):
