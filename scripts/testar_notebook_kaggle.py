@@ -504,7 +504,7 @@ class KaggleNotebookTests(unittest.TestCase):
         wanted_assignments = {"SFT_ALLOWLIST_IDS"}
         function_names = {
             "_sft_normalize", "_sft_source_kind", "_sft_source_blockers",
-            "_sft_encode_row", "audit_sft_corpus", "sft_train_one_step", "_sft_source_policy",
+            "_sft_parse_text_blocks", "_sft_encode_row", "audit_sft_corpus", "sft_train_one_step", "_sft_source_policy",
             "_sft_resume_compatibility_reasons"
         }
         for node in ast.walk(tree):
@@ -554,14 +554,13 @@ class KaggleNotebookTests(unittest.TestCase):
                 ("dialogos-originais-test", "test", "Pode resumir a ideia?", "A ideia central é resolver uma parte de cada vez, sem perder o objetivo.")
             ]
             for index, (source_id, split, question, answer) in enumerate(rows):
-                relative = f"{source_id.lower()}.jsonl"
-                row = {
-                    "id":f"dialog-{index}", "source_id":source_id, "split":split,
-                    "category":f"categoria-{index}",
-                    "families":{"origin":f"origem-{index}","authorship":f"autoria-{index}","task":f"tarefa-{index}","structure":f"estrutura-{index}"},
-                    "messages":[{"role":"user","content":question},{"role":"assistant","content":answer}]
-                }
-                payload = (json.dumps(row,ensure_ascii=False)+"\n").encode("utf-8")
+                relative = f"{source_id.lower()}.txt"
+                # Trecho representativo no formato real: blocos Usuário/BACH,
+                # separados por linha em branco, sem objetos JSON por linha.
+                payload_text = f"Usuário: {question}\nBACH: {answer}\n"
+                if index == 0:
+                    payload_text += "\nBACH: bloco órfão sem pergunta correspondente.\n"
+                payload = payload_text.encode("utf-8")
                 path = root / relative
                 path.write_bytes(payload)
                 digest = hashlib.sha256(payload).hexdigest()
@@ -580,8 +579,8 @@ class KaggleNotebookTests(unittest.TestCase):
 
             # A fonte está licenciada, mas não faz parte da allowlist da rodada: deve ser
             # bloqueada individualmente com motivo, sem bloquear as três permitidas.
-            blocked_path = root / "fora-da-lista.jsonl"
-            blocked_payload = b"{\"id\":\"fora\",\"user\":\"x\",\"assistant\":\"y\"}\\n"
+            blocked_path = root / "fora-da-lista.txt"
+            blocked_payload = "Usuário: exemplo\nBACH: resposta\n".encode("utf-8")
             blocked_path.write_bytes(blocked_payload)
             blocked = {
                 "id":"SOURCE-NOT-ALLOWLISTED","path":"fora-da-lista.jsonl",
@@ -630,6 +629,7 @@ class KaggleNotebookTests(unittest.TestCase):
                 simulation=True, main_manifest_sha256=main_manifest_sha
             )
             self.assertEqual(data["example_counts"], {"train":3,"validation":3,"test":3})
+            self.assertTrue(any("bloco 2" in str(item["reason"]) for item in data["excluded_sources"] if item["source_id"] == "gigaverbo-general-train"))
             self.assertEqual(len(data["source_hashes"]), 9)
             self.assertEqual(set(data["source_hashes"]), {row[0] for row in rows})
             self.assertTrue(any(
@@ -641,6 +641,8 @@ class KaggleNotebookTests(unittest.TestCase):
             self.assertEqual(set(data["source_policy"]), {row[0] for row in rows})
             self.assertEqual(data["source_policy"]["gigaverbo-general-train"]["license"], "Apache-2.0")
             self.assertGreater(data["assistant_response_tokens"]["train"],0)
+            self.assertGreater(data["assistant_response_tokens"]["validation"],0)
+            self.assertGreater(data["assistant_response_tokens"]["test"],0)
             self.assertGreater(len(data["train_windows"]),0)
             self.assertGreaterEqual(len(data["real_examples_preview"]),3)
 
