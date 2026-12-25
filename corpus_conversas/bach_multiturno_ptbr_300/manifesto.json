@@ -22,12 +22,12 @@
   "conversation_turns_min": 3,
   "conversation_turns_max": 6,
   "messages_per_conversation": "varies_within_6_to_12",
-  "sha256": "d6df1c63c0d13b2ac3e070c2c65aa5c1ca21215fc191374ce8a350bff05b2a69",
+  "sha256": "c3b750f8dd80b84e7cf34865bad4b85127236081b7222ffd500b3f30cee724ce",
   "training_permission": false,
   "commercial_use_enabled": false,
   "checkpoint_distribution_enabled": false,
   "quarantine": true,
   "quarantine_reason": "Aguardar conferência do proprietário; não integrar automaticamente a treino, RAG, embeddings ou checkpoints.",
   "independent_reviews_claimed": false,
-  "naturalness_revision": "2026-12-25: diversified openings, follow-up phrasing, response length, dialogue rhythm and contextual references"
+  "naturalness_revision": "2026-12-25: varied openings, response lengths, conversational pace and explicit contextual callbacks; final review still pending"
 }
