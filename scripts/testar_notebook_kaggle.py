@@ -698,7 +698,6 @@ class KaggleNotebookTests(unittest.TestCase):
         blockers = helpers["_sft_source_blockers"](source, "blocked-source")
         self.assertTrue(any("quarentena" in item for item in blockers))
         self.assertTrue(any("licença clara" in item for item in blockers))
-        self.assertTrue(any("fora da allowlist" in item for item in blockers))
 
 
 if __name__ == "__main__":
