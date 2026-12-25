@@ -28,10 +28,6 @@ def clean_answer(value: str, variant_index: int = 0) -> str:
     if candidate and candidate != text:
         text = candidate
         changed_prefix = True
-    for pattern in SUFFIXES:
-        candidate = re.sub(pattern, "", text, count=1, flags=re.IGNORECASE).strip()
-        if candidate:
-            text = candidate
     text = re.sub(r"\s+", " ", text).strip()
     if changed_prefix and text:
         text = ALTERNATIVE_OPENINGS[variant_index % len(ALTERNATIVE_OPENINGS)] + text
@@ -58,7 +54,7 @@ def transform(source: Path, destination: Path) -> dict:
         "source_sha256": hashlib.sha256(raw).hexdigest(),
         "candidate_sha256": hashlib.sha256(encoded).hexdigest(),
         "candidate_bytes": len(encoded),
-        "transformation": "replace repeated generic openings with ten varied neutral structures and remove repeated generic closings; preserve substantive answer text, user text, IDs, categories and provenance",
+        "transformation": "replace repeated generic openings with ten varied neutral structures; preserve all substantive and closing text, user text, IDs, categories and provenance",
         "human_quality_reviewed": False,
         "training_authorized_by_transform": False,
         "quarantine": True,
