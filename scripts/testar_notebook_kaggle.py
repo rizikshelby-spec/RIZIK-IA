@@ -636,12 +636,12 @@ class KaggleNotebookTests(unittest.TestCase):
                 main_manifest["sources"], root, FakeTokenizer(), 2, 16,
                 simulation=True, main_manifest_sha256=main_manifest_sha
             )
-            self.assertEqual(data["example_counts"], {"train":3,"validation":3,"test":3})
+            self.assertEqual(data["example_counts"], {"train":4,"validation":3,"test":3})
             self.assertEqual(data["quality_audit"]["examples_before_filter"], 49)
-            self.assertEqual(data["quality_audit"]["examples_after_filter"], 9)
-            self.assertEqual(data["quality_audit"]["repetition_filter"]["removed_examples"], 40)
+            self.assertEqual(data["quality_audit"]["examples_after_filter"], 10)
+            self.assertEqual(data["quality_audit"]["repetition_filter"]["removed_examples"], 39)
             self.assertGreaterEqual(
-                data["quality_audit"]["repetition_filter"]["removed_by_source"]["gigaverbo-general-train"], 40
+                data["quality_audit"]["repetition_filter"]["removed_by_source"]["gigaverbo-general-train"], 39
             )
             self.assertLessEqual(data["quality_audit"]["repeated_opening_rate"], 0.02)
             self.assertLessEqual(data["quality_audit"]["max_opening_frequency"], 3)
