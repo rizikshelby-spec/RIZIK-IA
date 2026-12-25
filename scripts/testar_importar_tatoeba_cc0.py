@@ -130,7 +130,7 @@ class TatoebaCC0QuarantineTests(unittest.TestCase):
     def test_tar_reader_streams_expected_single_tsv_member(self):
         with tempfile.TemporaryDirectory() as td:
             path = Path(td) / ARCHIVES["cc0"]
-            payload = b"123\\tpor\\tUma frase original.\\t2026-12-19\\n"
+            payload = "123\tpor\tUma frase original.\t2026-12-19\n".encode("utf-8")
             info = tarfile.TarInfo(name="sentences_CC0.csv")
             info.size = len(payload)
             with tarfile.open(path, mode="w:bz2") as archive:
