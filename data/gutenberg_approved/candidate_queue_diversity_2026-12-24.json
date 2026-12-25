@@ -267,7 +267,28 @@
           "pages_with_text": 255,
           "pages_without_text": 8,
           "page_extraction_errors": 0,
-          "ocr_performed": false
+          "ocr_performed": false,
+          "page_quality_summary": {
+            "status": "HEURISTIC_FLAGS_FOR_MANUAL_VISUAL_REVIEW_ONLY",
+            "total_pages": 263,
+            "extracted_characters": 292277,
+            "flagged_page_count": 11,
+            "flagged_page_numbers": [
+              1,
+              2,
+              4,
+              6,
+              254,
+              255,
+              256,
+              257,
+              258,
+              259,
+              260
+            ],
+            "page_text_persisted": false,
+            "interpretation": "Flags indicate low/empty text, low alphabetic ratio, replacement characters, or unexpected controls. They are not proof of corruption and do not approve or reject a page. Human visual comparison against the source scan is required."
+          }
         }
       },
       {
@@ -346,7 +367,53 @@
           "pages_with_text": 276,
           "pages_without_text": 33,
           "page_extraction_errors": 0,
-          "ocr_performed": false
+          "ocr_performed": false,
+          "page_quality_summary": {
+            "status": "HEURISTIC_FLAGS_FOR_MANUAL_VISUAL_REVIEW_ONLY",
+            "total_pages": 309,
+            "extracted_characters": 361027,
+            "flagged_page_count": 36,
+            "flagged_page_numbers": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              8,
+              24,
+              40,
+              52,
+              62,
+              70,
+              82,
+              96,
+              104,
+              118,
+              132,
+              138,
+              147,
+              148,
+              150,
+              174,
+              182,
+              194,
+              200,
+              212,
+              220,
+              232,
+              240,
+              248,
+              256,
+              264,
+              272,
+              280,
+              288,
+              296
+            ],
+            "page_text_persisted": false,
+            "interpretation": "Flags indicate low/empty text, low alphabetic ratio, replacement characters, or unexpected controls. They are not proof of corruption and do not approve or reject a page. Human visual comparison against the source scan is required."
+          }
         }
       },
       {
@@ -433,7 +500,46 @@
           "pages_with_text": 278,
           "pages_without_text": 25,
           "page_extraction_errors": 0,
-          "ocr_performed": false
+          "ocr_performed": false,
+          "page_quality_summary": {
+            "status": "HEURISTIC_FLAGS_FOR_MANUAL_VISUAL_REVIEW_ONLY",
+            "total_pages": 303,
+            "extracted_characters": 319612,
+            "flagged_page_count": 29,
+            "flagged_page_numbers": [
+              2,
+              3,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              44,
+              52,
+              62,
+              70,
+              80,
+              86,
+              96,
+              116,
+              124,
+              174,
+              192,
+              200,
+              212,
+              232,
+              254,
+              262,
+              270,
+              278,
+              286,
+              294,
+              302
+            ],
+            "page_text_persisted": false,
+            "interpretation": "Flags indicate low/empty text, low alphabetic ratio, replacement characters, or unexpected controls. They are not proof of corruption and do not approve or reject a page. Human visual comparison against the source scan is required."
+          }
         }
       },
       {
@@ -513,7 +619,36 @@
           "pages_with_text": 268,
           "pages_without_text": 11,
           "page_extraction_errors": 0,
-          "ocr_performed": false
+          "ocr_performed": false,
+          "page_quality_summary": {
+            "status": "HEURISTIC_FLAGS_FOR_MANUAL_VISUAL_REVIEW_ONLY",
+            "total_pages": 279,
+            "extracted_characters": 170020,
+            "flagged_page_count": 19,
+            "flagged_page_numbers": [
+              1,
+              2,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              12,
+              219,
+              220,
+              258,
+              273,
+              274,
+              275,
+              276,
+              277,
+              278
+            ],
+            "page_text_persisted": false,
+            "interpretation": "Flags indicate low/empty text, low alphabetic ratio, replacement characters, or unexpected controls. They are not proof of corruption and do not approve or reject a page. Human visual comparison against the source scan is required."
+          }
         }
       }
     ],
@@ -578,7 +713,26 @@
       "checkpoint_modified": false,
       "next_action": "Revisar visualmente/transcrição página a página, separar conteúdo autoral de front matter, marcas de posse, notas e outros elementos; gerar novo hash de texto limpo depois da correção e obter três revisões independentes vinculadas exatamente a esse hash.",
       "workflow_run_conclusion": "success",
-      "manual_text_review_completed": false
+      "manual_text_review_completed": false,
+      "page_quality_audit": {
+        "status": "COMPLETED_HEURISTIC_PAGE_DIAGNOSTICS_MANUAL_VISUAL_REVIEW_PENDING",
+        "workflow_run_id": 51709806303,
+        "workflow_run_head_sha": "d642a87ead7188f40cc04cabc764517f5c9e6e3f",
+        "artifact_id": 17818119848,
+        "artifact_sha256": "5d5535620348cb1628d68a72b065019653b61528bdc3542ba59de3915cab71dc",
+        "records_audited": 4,
+        "total_pages": 1154,
+        "total_flagged_pages": 95,
+        "thresholds": [
+          "fewer than 80 extracted characters",
+          "alphabetic ratio below 0.45",
+          "Unicode replacement characters",
+          "unexpected control characters"
+        ],
+        "page_text_persisted": false,
+        "visual_review_completed": false,
+        "clean_text_sha256_computed": false
+      }
     },
     "overlap_audit": {
       "status": "CROSS_QUEUE_OVERLAP_RECORDED_NO_DUPLICATE_AUTHOR_CREDIT",
