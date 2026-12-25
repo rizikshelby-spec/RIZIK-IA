@@ -13,6 +13,12 @@
 
 - Limitação conhecida da primeira versão: embora perguntas e respostas sejam textualmente únicas e distribuídas em 20 categorias, a geração ainda reutiliza estruturas retóricas e aberturas. A unicidade automática não comprova naturalidade. Exige revisão humana e nova rodada de edição de estilo antes de ser considerado corpus de alta qualidade.
 
+## Correção de integridade do hash (25/12/2026)
+
+Foram informados anteriormente dois valores diferentes. A origem da divergência é que `a115d3d7c6b9d4ff880c8274550f61ee1a799b07e2648fd3c79cc738cdf11a9a` foi calculado para uma versão anterior do JSONL; não deve ser usado para identificar o arquivo atual. O manifesto já continha `e77af6bf5dda6ade75c0a3e17bfb9d317811677fae1ee30422c0a6691da75b59` para a versão atual. O teste agora compara o SHA-256 calculado sobre os bytes integrais do JSONL UTF-8 (incluindo LF final) com esse valor e falha se houver divergência. O SHA do blob Git é diferente por definição e não substitui o SHA-256 do arquivo.
+
+**SHA-256 esperado para a versão atual:** `e77af6bf5dda6ade75c0a3e17bfb9d317811677fae1ee30422c0a6691da75b59`.
+
 ## Auditoria automatizada de diversidade (25/12/2026)
 
 A análise adicional da versão atual encontrou:
