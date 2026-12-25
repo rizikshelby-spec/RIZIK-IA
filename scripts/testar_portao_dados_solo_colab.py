@@ -133,7 +133,7 @@ class SoloDataGateTests(unittest.TestCase):
             report = filter_manifest({"sources": [source]}, root)
             reasons = report["blocked"][0]["reasons"]
             self.assertIn("obrigações da licença ausentes", reasons)
-            self.assertIn("uso de treinamento não registrado no manifesto", reasons)
+            self.assertIn("uso de pré-treino/SFT não autorizado no manifesto; conhecimento com fonte não é treino", reasons)
 
     def test_historical_zero_review_record_is_preserved_not_fabricated(self):
         with tempfile.TemporaryDirectory() as tmp:
