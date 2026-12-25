@@ -610,11 +610,11 @@ class KaggleNotebookTests(unittest.TestCase):
             # literais devem passar no portão solo antes de serem filtradas para SFT.
             from scripts.portao_dados_solo_colab import filter_manifest
             solo_report = filter_manifest(manifest_for_disk, root)
-            self.assertEqual(solo_report["allowed_count"], 10)
-            self.assertEqual(solo_report["blocked_count"], 0)
+            self.assertEqual(solo_report["allowed_count"], 9)
+            self.assertEqual(solo_report["blocked_count"], 1)
             self.assertEqual(
                 {item["source_id"] for item in solo_report["allowed"]},
-                {row[0] for row in rows} | {"SOURCE-NOT-ALLOWLISTED"}
+                {row[0] for row in rows}
             )
 
             class FakeTokenizer:
