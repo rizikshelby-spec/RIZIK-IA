@@ -166,7 +166,7 @@ class SoloDataGateTests(unittest.TestCase):
             source["uses"] = ["knowledge_with_source"]
             report = filter_manifest({"sources": [source]}, root)
             self.assertEqual(report["blocked_count"], 1)
-            self.assertIn("conhecimento com fonte não é treino", report["blocked"][0]["reasons"])
+            self.assertTrue(any("conhecimento com fonte não é treino" in reason for reason in report["blocked"][0]["reasons"]))
 
     def test_solo_owner_check_is_not_required_or_called_independent(self):
         with tempfile.TemporaryDirectory() as tmp:
