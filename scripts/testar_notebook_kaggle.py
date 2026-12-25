@@ -538,6 +538,9 @@ class KaggleNotebookTests(unittest.TestCase):
         self.assertNotIn("EVAL_PATH", selector)
         self.assertNotIn("avaliacao_200", selector)
         self.assertIn("torch.multinomial", sft_source)
+        self.assertIn("\"eos_rate\"", sft_source)
+        self.assertIn("\"generated_tokens\"", sft_source)
+        self.assertIn("\"eos_reached\"", sft_source)
 
     def test_eval_200_reuses_validation_selected_decoder_without_prompt_reimplementation(self):
         evaluation_cell = "".join(self.nb["cells"][7]["source"])
