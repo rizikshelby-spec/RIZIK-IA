@@ -2,7 +2,7 @@
 
 **Branch:** `bach-escala-intermediaria-1m`  
 **Base:** PR #351, commit `aaf534fea23579dcf18eb9f9dd59691b75439326`  
-**Estado:** branch própria; PR #351 permanece draft e sem merge.
+**Estado:** branch própria; PR #353 permanece draft e sem merge.
 
 ## Resultado real de referência
 
@@ -37,7 +37,7 @@ A contagem informada de 20.688.291 é total de treino e ainda não foi comprovad
 
 1. **Pré-treino:** somente fontes que passaram pelo portão e declaram explicitamente `pretraining`; tokenizer e corpus de pré-treino não podem incorporar fontes exclusivamente SFT.
 2. **SFT conversacional:** etapa separada, somente fontes com autorização explícita `sft`, auditoria de conteúdo/licença/uso comercial e revisão de naturalidade. Não reutilizar exemplos padronizados ou robóticos sem conferência humana. Não gerar mensagens prontas sintéticas para preencher volume.
-3. A etapa SFT só deve ser habilitada quando houver corpus conversacional natural auditado suficiente e split por família/autoria sem vazamento. A existência dos 500 diálogos originais no conjunto de fontes não prova, por si só, que passaram pela revisão de naturalidade exigida. O notebook separa as fontes SFT e impede que elas completem o orçamento de pré-treino. Se a evidência não estiver no manifesto, manter a fase SFT bloqueada.
+3. O SFT é montado diretamente dos registros `sft` presentes no `fontes.json` principal que passaram pelo portão solo e pela allowlist desta rodada. Não há manifesto SFT separado nem bloqueio por parecer independente. Repetições, respostas longas e famílias de fonte são auditadas; as exclusões e motivos ficam no relatório.
 4. Os conjuntos privados não são copiados, abertos, tokenizados ou usados. Os 31 casos congelados permanecem fora de pré-treino, SFT, validação, RAG e exemplos sintéticos.
 5. A avaliação de 200 permanece separada, com hash esperado, e só é aberta depois de todas as fases autorizadas concluídas; serve exclusivamente para medir.
 
