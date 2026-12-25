@@ -507,7 +507,7 @@ class KaggleNotebookTests(unittest.TestCase):
             "_sft_encode_row", "audit_sft_corpus", "sft_train_one_step",
             "_sft_resume_compatibility_reasons"
         }
-        for node in tree.body:
+        for node in ast.walk(tree):
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name in function_names:
                 selected.append(node)
             elif isinstance(node, ast.Assign):
@@ -532,7 +532,7 @@ class KaggleNotebookTests(unittest.TestCase):
         self.assertNotIn("reviewed_document_sha256", self.code)
         self.assertNotIn("independent_rights_review", self.code)
         self.assertIn("44", self.code)
-        self.assertIn("132", self.code)
+        self.assertIn("gate_report[\"historical_review_record\"]", self.code)
 
     def test_simulates_sft_from_main_manifest_through_first_optimizer_step(self):
         from contextlib import nullcontext
@@ -596,7 +596,11 @@ class KaggleNotebookTests(unittest.TestCase):
                 "sources":sources
             }
             main_manifest_path = root / "fontes.json"
-            main_manifest_path.write_text(json.dumps(main_manifest),encoding="utf-8")
+            manifest_for_disk = {
+                **main_manifest,
+                "sources": [{key:value for key,value in source.items() if key != "_path"} for source in sources]
+            }
+            main_manifest_path.write_text(json.dumps(manifest_for_disk),encoding="utf-8")
             main_manifest_sha = hashlib.sha256(main_manifest_path.read_bytes()).hexdigest()
 
             class FakeTokenizer:
