@@ -55,7 +55,7 @@ class PrivacyFilterTests(unittest.TestCase):
         self.assertIn("wikidata_human_entity", reasons)
 
     def test_wikidata_personal_properties_are_removed(self):
-        record = {"id": "Q42", "claims": {"P569": [{"value": "date"}], "P31": []}}
+        record = {"id": "Q42", "type": "item", "claims": {"P569": [{"value": "date"}], "P31": []}}
         safe, reasons = filter_record(record, "wikidata_non_person_entities")
         self.assertFalse(reasons)
         self.assertNotIn("P569", safe["claims"])
