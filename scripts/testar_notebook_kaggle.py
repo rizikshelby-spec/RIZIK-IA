@@ -51,7 +51,7 @@ class _FakeModule:
         return self
 
     def parameters(self):
-        return []
+        return [types.SimpleNamespace(numel=lambda: 1)]
 
 
 class _FakeLinear(_FakeModule):
