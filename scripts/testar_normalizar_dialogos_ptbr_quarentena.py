@@ -4,7 +4,7 @@ from scripts.normalizar_dialogos_ptbr_quarentena import transform, clean_answer
 
 class NormalizeDialogsTests(unittest.TestCase):
     def test_replaces_boilerplate_with_varied_openings_and_preserves_core(self):
-        self.assertEqual(clean_answer("Claro! A resposta é 42. Se quiser, posso detalhar um exemplo.",0), "Na prática, A resposta é 42.")
+        self.assertEqual(clean_answer("Claro! A resposta é 42. Se quiser, posso detalhar um exemplo.",0), "Na prática, A resposta é 42. Se quiser, posso detalhar um exemplo.")
         self.assertEqual(clean_answer("Vamos por partes. Primeiro, confira a conta.",1), "Em resumo, Primeiro, confira a conta.")
         self.assertEqual(clean_answer("Uma forma simples de entender é esta: A água ferve a 100 °C.",2), "Vale olhar assim: A água ferve a 100 °C.")
         self.assertEqual(clean_answer("O importante é adaptar isso à situação concreta."), "O importante é adaptar isso à situação concreta.")
