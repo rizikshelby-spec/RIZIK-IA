@@ -38,10 +38,10 @@ class OriginalBachDialogsTests(unittest.TestCase):
     def test_manifest_records_owner_license_and_quarantine(self):
         source = json.loads(MANIFEST.read_text(encoding="utf-8"))["sources"][0]
         self.assertEqual(source["id"], SOURCE_ID)
-        self.assertEqual(source["license"], "BACH-ORIGINAL-OWNER-DECLARATION-PENDING")
+        self.assertEqual(source["license"], "Apache-2.0")
         self.assertEqual(source["proposed_license"], "Apache-2.0")
-        self.assertEqual(source["license_status"], "proposed_pending_confirmation_for_this_dataset")
-        self.assertIn("PR #337", source["owner_decision"]["recorded_in"])
+        self.assertEqual(source["license_status"], "owner_confirmed_in_PR_345_comment_2026-12-25")
+        self.assertIn("PR #345", source["owner_decision"]["recorded_in"])\n        self.assertEqual(source["owner_decision"]["comment_url"], "https://github.com/rizikshelby-spec/RIZIK-IA/pull/345#issuecomment-8059866450")
         self.assertFalse(source["training_permission"])
         self.assertFalse(source["commercial_use_allowed"])
         self.assertFalse(source["checkpoint_distribution_allowed"])
