@@ -21,9 +21,11 @@ Os resultados não autorizam a troca do vocabulário do checkpoint atual. O base
 
 Downloads oficiais: https://tatoeba.org/en/downloads
 Termos: https://tatoeba.org/en/terms_of_use
+CC0 para contribuições originais: https://en.wiki.tatoeba.org/articles/show/cc0-contributions
+Atribuição de dados textuais: https://en.wiki.tatoeba.org/articles/show/faq
 Índice dos exports: https://downloads.tatoeba.org/exports/
 
-A exportação geral de frases textuais usa CC BY 2.0 France, mas a plataforma disponibiliza separadamente uma coleção de frases sob CC0 1.0 no arquivo sentences_CC0. A página oficial informa os campos ID, idioma, texto e data de modificação dessa coleção; o arquivo detalhado fornece autor/usuário e datas, enquanto sentences_base permite distinguir frases originais de traduções. A licença de áudio é separada e fica fora desta proposta.
+A exportação geral de frases textuais usa CC BY 2.0 France, mas a plataforma disponibiliza separadamente uma coleção de frases sob CC0 1.0 no arquivo sentences_CC0. A regra oficial do Tatoeba limita o CC0 a frases originais criadas pelo próprio contribuinte; traduções e áudio não podem ser classificados como CC0. A coleção sentences_CC0 informa ID, idioma, texto e data de modificação; sentences_detailed fornece username e datas, enquanto sentences_base distingue frases originais de traduções. Como os exports auxiliares não são identificados como parte do subconjunto CC0, a BACH deve tratá-los sob o padrão CC BY 2.0 France e preservar atribuição ao Tatoeba e ao contribuinte. Não usar áudio.
 
 A página de downloads inclui Portuguese entre os idiomas da coleção CC0, mas o código por não diferencia PT-BR de PT-PT ou outras variantes. A quantidade de frases originais de falantes brasileiros e a distribuição de autores não foram medidas; nenhum arquivo foi baixado.
 
