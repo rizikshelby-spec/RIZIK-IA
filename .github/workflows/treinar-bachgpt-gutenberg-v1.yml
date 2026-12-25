@@ -159,6 +159,7 @@ jobs:
           name: bach-preflight-strict-pretraining
           path: |
             artifacts/bach-core/preflight-source-rights.json
+            artifacts/bach-core/preflight-loaded-source-readiness.json
             artifacts/bach-core/preflight-token-budget.json
             artifacts/bach-core/preflight-strict-pretraining.json
           if-no-files-found: warn
