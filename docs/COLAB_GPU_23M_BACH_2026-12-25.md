@@ -14,7 +14,7 @@ Os 200 itens só são abertos após treino completo e apenas para medição. Os 
 
 ## Kaggle
 
-O notebook detecta o ambiente Kaggle e CUDA. O relatório do portão solo e o validador baixado são gravados dentro da pasta `OUT` do ambiente: `/kaggle/working/BACH_GPU_23M` no Kaggle e `/content/drive/MyDrive/BACH_GPU_23M` no Colab. Com `DRY_RUN=True`, o notebook termina após salvar e imprimir o relatório, sem treinar tokenizer, medir tokens ou verificar o piso de escala. O manifesto deve estar num Dataset de entrada e ser o único arquivo chamado `fontes.json` encontrado sob `/kaggle/input`. Se houver mais de um, o notebook para para evitar escolher o manifesto errado.
+O notebook detecta o ambiente Kaggle e CUDA. O relatório do portão solo e o validador baixado são gravados dentro da pasta `OUT` do ambiente: `/kaggle/working/BACH_GPU_23M` no Kaggle e `/content/drive/MyDrive/BACH_GPU_23M` no Colab. Com `DRY_RUN=True`, o notebook pode executar o preflight em CPU mesmo que o Kaggle ainda não libere o acelerador; termina após salvar e imprimir o relatório, sem treinar tokenizer, medir tokens ou verificar o piso de escala. CUDA é exigida somente para o treino real. O manifesto deve estar num Dataset de entrada e ser o único arquivo chamado `fontes.json` encontrado sob `/kaggle/input`. Se houver mais de um, o notebook para para evitar escolher o manifesto errado.
 
 Para cada fonte, a célula Kaggle primeiro verifica metadados essenciais de licença, evidência, obrigação, uso comercial, finalidade de treino, status e SHA-256 válido. Só então:
 - copia o arquivo de um Dataset de entrada, se encontrar exatamente um arquivo correspondente e o hash coincidir; ou
