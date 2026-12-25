@@ -3,7 +3,7 @@
 from __future__ import annotations
 import argparse, hashlib, json, tempfile, urllib.request
 from pathlib import Path
-from scripts.importar_gutenberg_ptbr_review import clean_payload
+from importar_gutenberg_ptbr_review import clean_payload
 
 BOOKS = {
  "68541": {"title":"O Atheneu (chronica de saudades)","author":"Raul Pompéia","death_year":1895,
