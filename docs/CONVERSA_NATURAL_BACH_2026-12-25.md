@@ -44,11 +44,13 @@ A avaliação de 200 perguntas do PR 346 é somente instrumento de medição:
 
 O workflow dedicado executa o teste de capacidades e a validação estrutural do JavaScript/site.
 
-## Medição de 200 perguntas — estado honesto
+## Medição de 200 perguntas — execução pareada
 
-O conjunto está identificado e seu hash foi conferido no PR 346. **Ainda não há números antes/depois válidos nesta alteração.** O runtime deste ambiente não dispõe de navegador executável nem de acesso ao modelo ONNX para executar as 200 gerações. Não vou preencher resultados simulados, reutilizar números de outra versão ou contar a mensagem de falha como acerto.
+O workflow `.github/workflows/medir-conversa-natural-bach.yml` recupera temporariamente, sem copiar para o branch, o JSONL do PR 346, confere seu SHA-256 e executa as 200 perguntas na versão-base `main` e na versão desta branch, no mesmo Chromium e com o modo experimental desativado (comportamento padrão do site). Preserva as respostas literais em `antes.jsonl` e `depois.jsonl`, além do resumo.
 
-O repositório registra que `artifacts/bach-chat/status.json` está com `published=false`; o núcleo base está marcado como experimental e não aprovado para conversa de produção. Uma medição neural válida exige executar o mesmo checkpoint experimental autorizado, com parâmetros idênticos, no mesmo navegador/runtime, antes e depois, registrando as respostas literais e classificando acerto/erro/vazia conforme `avaliacao/bach_ptbr_200/ROTEIRO_MEDICAO.md`. O conjunto não deve ser treinado nem alterado.
+A mensagem explícita de indisponibilidade do modelo é contada como vazia. Respostas não vazias ficam pendentes de revisão criterial; não são automaticamente declaradas acertos por coincidência lexical. O resumo informa separadamente vazias e pendentes, sem inventar acertos/erros. A classificação final precisa seguir os critérios de aceitação do PR 346.
+
+O repositório registra que `artifacts/bach-chat/status.json` está com `published=false`; o núcleo base está marcado como experimental e não aprovado para conversa de produção. Por isso, esta medição compara o comportamento padrão real do site e não ativa silenciosamente o checkpoint experimental. O conjunto não é treinado nem alterado; os 31 casos congelados não são consultados.
 
 ## Limites desta entrega
 
