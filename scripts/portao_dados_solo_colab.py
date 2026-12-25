@@ -45,7 +45,7 @@ def _license_details(source: dict) -> tuple[str, str, bool, str]:
         evidence_url = str(_first(source, "license_evidence_url", "licence_evidence_url", "evidencia_licenca_url", "license_url", "url_licenca", default="")).strip()
         verified = source.get("license_verified") is True or source.get("licenca_verificada") is True
         evidence_ref = str(_first(source, "license_evidence_ref", "evidencia_licenca", "evidence_ref", default="")).strip()
-    if source.get("license_verified") is True or source.get("licenca_verificada") is True:
+    if source.get("license_verified") is True or source.get("licenca_verificada") is True or source.get("legal_reviewed") is True:
         verified = True
     if source.get("license_evidence_verified") is True or source.get("evidencia_licenca_verificada") is True:
         verified = True
@@ -96,7 +96,7 @@ def evaluate_source(source: dict, data_root: Path) -> tuple[bool, list[str], dic
         reasons.append("licença ausente")
     if not verified or not (evidence_url.startswith("https://") or evidence_ref):
         reasons.append("licença apenas declarada ou sem comprovação verificável")
-    obligations = _first(source, "obligations", "license_obligations", "obrigacoes", "obrigação", "obrigacao", default=[])
+    obligations = _first(source, "obligations", "license_obligations", "attribution_obligations", "obrigacoes", "obrigação", "obrigacao", default=[])
     if isinstance(obligations, str):
         obligations = [obligations] if obligations.strip() else []
     if not isinstance(obligations, list) or not any(str(x).strip() for x in obligations):
