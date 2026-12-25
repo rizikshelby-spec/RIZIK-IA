@@ -121,9 +121,10 @@ function normalizarNumerosPorExtenso(texto) {
 }
 
 function responderData(texto, normalizado) {
-  const perguntaData = /\b(que dia|qual (e|é) a data|quantos dias|quando (e|é|vai ser|cai)|em que data|que data)\b/.test(normalizado);
-  const expressaoData = /\b(amanha|depois de amanha|daqui a \d+|proxima (segunda|terca|quarta|quinta|sexta|sabado|domingo)|semana que vem)\b/.test(normalizado);
-  if (!expressaoData || (!perguntaData && !/\b(me diz|me diga|quero saber|pode dizer|calcula|calcule)\b/.test(normalizado))) return null;
+  const normalizadoData = normalizarTexto(normalizarNumerosPorExtenso(texto));
+  const perguntaData = /\b(que dia|qual (e|é) a data|quantos dias|quando (e|é|vai ser|cai)|em que data|que data)\b/.test(normalizadoData);
+  const expressaoData = /\b(amanha|depois de amanha|daqui a \d+|em \d+ dias?|proxima (segunda|terca|quarta|quinta|sexta|sabado|domingo)|semana que vem)\b/.test(normalizadoData);
+  if (!expressaoData || (!perguntaData && !/\b(me diz|me diga|quero saber|pode dizer|calcula|calcule)\b/.test(normalizadoData))) return null;
   const textoData = normalizarNumerosPorExtenso(texto).replace(/\bem (\d+) dias?\b/gi, "daqui a $1 dias");
   const agora = new Date();
   // Referência no calendário local do usuário, sem deslocamento de fuso.
@@ -146,7 +147,7 @@ function responderData(texto, normalizado) {
 }
 
 function responderSintese(texto, normalizado) {
-  const pedePadrao = /\b(descobre|descubra|descobrir|qual (e|é) a regra|qual (e|é) o padrao|qual (e|é) a relacao|o que esses numeros tem em comum|identifica|identifique|encontra|encontre|sintetiza|sintetize)\b/.test(normalizado);
+  const pedePadrao = /\b(descobre|descubra|descobrir|qual (e|é) a regra|qual (e|é) o padrao|qual padrao|qual (e|é) a relacao|o que esses numeros tem em comum|identifica|identifique|encontra|encontre|sintetiza|sintetize)\b/.test(normalizado);
   if (!pedePadrao) return null;
   const pares = [...texto.matchAll(/(-?\d+(?:[.,]\d+)?)\s*(?:->|→|=>|vira|resulta em)\s*(-?\d+(?:[.,]\d+)?)/g)]
     .map((m) => ({
@@ -233,7 +234,7 @@ function responderMemoria(texto, normalizado) {
 
 function responderCodigo(texto, normalizado) {
   const temCodigo = /\x60\x60\x60(?:\w+)?\n[\s\S]+?\x60\x60\x60/.test(texto) || /\b(function|const|let|class|def|import|export)\b/.test(texto);
-  const pedeRevisao = /\b(analisa|analise|revisa|revise|olha|olhe|confere|confira|verifica|verifique|o que tem de errado|onde esta o erro|onde está o erro)\b/.test(normalizado);
+  const pedeRevisao = /\b(analisa|analise|revisa|revise|olha|olhe|olhada|da uma olhada|confere|confira|verifica|verifique|o que tem de errado|onde esta o erro|onde está o erro)\b/.test(normalizado);
   if (!temCodigo || !pedeRevisao) return null;
   const bloco = texto.match(/```(?:\w+)?\n([\s\S]+?)```/);
   const codigo = bloco?.[1] || texto.split(/:\s*\n/).slice(1).join("\n");
