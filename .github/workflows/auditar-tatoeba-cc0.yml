@@ -61,10 +61,12 @@ jobs:
               "weights_modified": report["weights_modified"]
           }, ensure_ascii=False, indent=2))
           PY
-      - name: Publicar somente artefato temporário de revisão
+      - name: Publicar somente métricas agregadas e hashes (sem frases individuais)
         uses: actions/upload-artifact@v4
         with:
-          name: bach-tatoeba-cc0-ptbr-quarantine
-          path: ${{ runner.temp }}/tatoeba-cc0-quarantine/
+          name: bach-tatoeba-cc0-ptbr-quarantine-report
+          path: |
+            ${{ runner.temp }}/tatoeba-cc0-quarantine/relatorio_importacao.json
+            ${{ runner.temp }}/tatoeba-cc0-quarantine/README.md
           if-no-files-found: error
           retention-days: 14
