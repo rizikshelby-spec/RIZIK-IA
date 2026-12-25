@@ -1,3 +1,5 @@
+import ast
+import builtins
 import json
 import unittest
 from pathlib import Path
@@ -21,6 +23,41 @@ class KaggleNotebookTests(unittest.TestCase):
             source = "".join(cell.get("source", []))
             source = "\n".join(line for line in source.splitlines() if not line.lstrip().startswith("!"))
             compile(source, f"notebook-cell-{index}", "exec")
+
+    def test_every_bare_function_call_is_defined_imported_or_builtin(self):
+        # Analisa o notebook inteiro para evitar NameError em chamadas de função.
+        defined = set(dir(builtins))
+        for index, cell in enumerate(self.nb["cells"]):
+            if cell.get("cell_type") != "code":
+                continue
+            source = "".join(cell.get("source", []))
+            source = "\n".join(
+                line for line in source.splitlines()
+                if not line.lstrip().startswith("!")
+            )
+            tree = ast.parse(source, filename=f"notebook-cell-{index}")
+            for node in ast.walk(tree):
+                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                    defined.add(node.name)
+                elif isinstance(node, ast.Import):
+                    defined.update(alias.asname or alias.name.split(".")[0] for alias in node.names)
+                elif isinstance(node, ast.ImportFrom):
+                    defined.update(alias.asname or alias.name for alias in node.names)
+                elif isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store):
+                    defined.add(node.id)
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+                    self.assertIn(
+                        node.func.id, defined,
+                        f"Função chamada sem definição/import no notebook, célula {index}: {node.func.id}"
+                    )
+
+    def test_tokenizer_hash_helper_is_imported_from_solo_gate(self):
+        self.assertIn(
+            "from portao_dados_solo_colab import filter_manifest, sha256_file",
+            self.code
+        )
+        self.assertGreaterEqual(self.code.count("sha256_file("), 3)
 
     def test_detects_kaggle_and_cuda_gpu(self):
         self.assertIn("KAGGLE_KERNEL_RUN_TYPE", self.code)
