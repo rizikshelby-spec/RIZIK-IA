@@ -171,8 +171,83 @@ def evaluate(model,tok):
         "content_tasks_passed":sum(x["content_passed"] for x in rows),"eos_reached":sum(x["eos_reached"] for x in rows),
         "eos_rate":sum(x["eos_reached"] for x in rows)/len(rows),"tasks":rows}
 
+
+def mark_candidate_unavailable(report: dict[str, Any], reason: str) -> dict[str, Any]:
+    """Record no authorized SFT artifact without loading legacy weights."""
+    result = dict(report)
+    result["candidate_training_run_id"] = ""
+    result["candidate_unavailable_reason"] = reason
+    result["neural_generalization"] = {
+        "passed": False,
+        "status": "blocked_no_authorized_candidate",
+        "model_role": "no_authorized_candidate",
+        "checkpoint_sha256": "",
+        "tokenizer_sha256": "",
+        "onnx_sha256": "",
+        "manifest_sha256": "",
+        "model_architecture": "",
+        "published": False,
+        "quality_gate_passed": False,
+        "human_review_approved": False,
+        "integrity_verified": False,
+        "integrity_error": reason,
+        "learning_signal_verified": False,
+        "validation_improved": False,
+        "optimizer_steps": 0,
+        "weights_changed": False,
+        "changed_tensors": 0,
+        "total_tensors": 0,
+        "changed_values": 0,
+        "max_abs_delta": 0.0,
+        "tasks_total": 0,
+        "tasks_passed": 0,
+        "content_tasks_passed": 0,
+        "eos_rate": 0.0,
+        "tasks": [],
+        "benchmark31_excluded": True,
+        "training_started": False,
+        "weights_modified": False,
+    }
+    result["neural_control_base"] = {
+        "status": "not_evaluated_no_authorized_candidate",
+        "model_role": "not_loaded",
+        "tasks_total": 0,
+        "tasks_passed": 0,
+        "tasks": [],
+    }
+    result["neural_candidate_vs_base"] = {
+        "status": "not_comparable_no_authorized_candidate",
+        "same_tokenizer": False,
+        "weights_changed": False,
+        "changed_tensors": 0,
+        "total_tensors": 0,
+        "changed_values": 0,
+        "max_abs_delta": 0.0,
+        "base_tasks_passed": 0,
+        "candidate_tasks_passed": 0,
+        "delta_tasks_passed": 0,
+    }
+    result["publication_approved"] = False
+    result["status"] = "blocked_neural_generalization"
+    limitations = list(result.get("limitations") or [])
+    note = "Nenhum checkpoint foi carregado: fallback histórico OASST desativado e nenhum run SFT próprio validado selecionado."
+    if note not in limitations:
+        limitations.append(note)
+    result["limitations"] = limitations
+    return result
+
+
 def main():
-    ap=argparse.ArgumentParser(); ap.add_argument("--artifact-dir",required=True); ap.add_argument("--report",required=True); a=ap.parse_args()
+    ap=argparse.ArgumentParser(); ap.add_argument("--artifact-dir"); ap.add_argument("--report",required=True); ap.add_argument("--candidate-unavailable",action="store_true"); a=ap.parse_args()
+    report_path=Path(a.report)
+    if a.candidate_unavailable:
+        report=mark_candidate_unavailable(json.loads(report_path.read_text(encoding="utf-8")), "Nenhum run SFT próprio validado foi selecionado.")
+        report_path.parent.mkdir(parents=True,exist_ok=True)
+        report_path.write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+        print(json.dumps({"status":report["status"],"runtime_tasks":f'{report.get("tasks_passed")}/{report.get("tasks_total")}',"candidate_tasks":"not_run_no_authorized_candidate","candidate_model_loaded":False,"training_started":False,"weights_modified":False},ensure_ascii=False,indent=2))
+        return 0
+    if not a.artifact_dir:
+        ap.error("--artifact-dir é obrigatório quando há um candidato autorizado.")
     torch.set_num_threads(1); root=Path(a.artifact_dir)
     base,base_tok,base_meta,base_hash=load_model(root/"bach-core")
     sft,sft_tok,sft_meta,sft_hash=load_model(root/"bach-chat")
