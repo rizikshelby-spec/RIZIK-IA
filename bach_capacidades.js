@@ -115,14 +115,21 @@ function responderStatus() {
   };
 }
 
+function normalizarNumerosPorExtenso(texto) {
+  const numeros = { um:"1", uma:"1", dois:"2", duas:"2", tres:"3", quatro:"4", cinco:"5", seis:"6", sete:"7", oito:"8", nove:"9", dez:"10", onze:"11", doze:"12", treze:"13", quatorze:"14", catorze:"14", quinze:"15", dezesseis:"16", dezessete:"17", dezoito:"18", dezenove:"19", vinte:"20", trinta:"30" };
+  return String(texto).replace(/\b(um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|treze|quatorze|catorze|quinze|dezesseis|dezessete|dezoito|dezenove|vinte|trinta)\b/gi, palavra => numeros[normalizarTexto(palavra)] || palavra);
+}
+
 function responderData(texto, normalizado) {
-  const perguntaData = /\b(que dia|qual (e|é) a data|quantos dias|quando (e|é|vai ser|cai))\b/.test(normalizado);
-  const expressaoData = /\b(amanha|depois de amanha|daqui a \d+|proxima (segunda|terca|quarta|quinta|sexta|sabado|domingo)|semana que vem)\b/.test(normalizado);
-  if (!perguntaData || !expressaoData) return null;
+  const normalizadoData = normalizarTexto(normalizarNumerosPorExtenso(texto));
+  const perguntaData = /\b(que dia|qual (e|é) a data|quantos dias|quando (e|é|vai ser|cai)|em que data|que data)\b/.test(normalizadoData);
+  const expressaoData = /\b(amanha|depois de amanha|daqui a \d+|em \d+ dias?|proxima (segunda|terca|quarta|quinta|sexta|sabado|domingo)|semana que vem)\b/.test(normalizadoData);
+  if (!expressaoData || (!perguntaData && !/\b(me diz|me diga|quero saber|pode dizer|calcula|calcule)\b/.test(normalizadoData))) return null;
+  const textoData = normalizarNumerosPorExtenso(texto).replace(/\bem (\d+) dias?\b/gi, "daqui a $1 dias");
   const agora = new Date();
   // Referência no calendário local do usuário, sem deslocamento de fuso.
   const referencia = new Date(Date.UTC(agora.getFullYear(), agora.getMonth(), agora.getDate()));
-  const resultado = interpretarDataRelativa(texto, referencia);
+  const resultado = interpretarDataRelativa(textoData, referencia);
   if (!resultado) return null;
   const [ano, mes, dia] = resultado.data.split("-").map(Number);
   const dataLocal = new Date(ano, mes - 1, dia);
@@ -140,9 +147,8 @@ function responderData(texto, normalizado) {
 }
 
 function responderSintese(texto, normalizado) {
-  if (!/\b(descobre|descubra|descobrir|qual (e|é) a regra|sintetiza|sintetize)\b/.test(normalizado)) {
-    return null;
-  }
+  const pedePadrao = /\b(descobre|descubra|descobrir|qual (e|é) a regra|qual (e|é) o padrao|qual padrao|qual (e|é) a relacao|o que esses numeros tem em comum|identifica|identifique|encontra|encontre|sintetiza|sintetize)\b/.test(normalizado);
+  if (!pedePadrao) return null;
   const pares = [...texto.matchAll(/(-?\d+(?:[.,]\d+)?)\s*(?:->|→|=>|vira|resulta em)\s*(-?\d+(?:[.,]\d+)?)/g)]
     .map((m) => ({
       entrada: [Number(m[1].replace(",", ".")), 0],
@@ -167,8 +173,9 @@ function responderSintese(texto, normalizado) {
 }
 
 function responderPlano(texto, normalizado) {
-  const pedido = texto.match(/(?:monta|monte|cria|crie|faz|faça|faca)\s+(?:um\s+)?plano\s+(?:para|pra|de)\s+(.+)/i);
-  if (!pedido && !/\bplano passo a passo\b/.test(normalizado)) return null;
+  const pedido = texto.match(/(?:monta|monte|cria|crie|faz|faça|faca|organiza|organize|prepara|prepare)\s+(?:um\s+)?plano\s+(?:para|pra|de)\s+(.+)/i)
+    || texto.match(/(?:me ajuda a|ajude-me a|quero|preciso)\s+(?:planejar|organizar)\s+(.+)/i);
+  if (!pedido && !/\b(plano passo a passo|me ajuda a planejar|me ajude a organizar)\b/.test(normalizado)) return null;
   const objetivo = (pedido?.[1] || texto).replace(/[?.!]+$/, "").trim();
   if (objetivo.length < 4) return null;
   const plano = BACHCapacidadesAmpliadas.decomporObjetivo(objetivo);
@@ -181,7 +188,7 @@ function responderPlano(texto, normalizado) {
 }
 
 function responderMemoria(texto, normalizado) {
-  const guardar = texto.match(/^(?:bach[,\s]+)?(?:lembra|lembre|guarda|guarde|anota|anote)\s+que\s+(.+)/i);
+  const guardar = texto.match(/^(?:bach[,\s]+)?(?:lembra|lembre|guarda|guarde|anota|anote|memoriza|memorize|registra|registre|salva|salve)(?:\s+(?:na|em)\s+(?:minha\s+)?mem[oó]ria)?\s+que\s+(.+)/i);
   if (guardar) {
     memoria.registrar("usuario", guardar[1].trim());
     salvarMemoria();
@@ -226,7 +233,9 @@ function responderMemoria(texto, normalizado) {
 }
 
 function responderCodigo(texto, normalizado) {
-  if (!/\b(analisa|analise|revisa|revise)\b.*\b(codigo|código)\b/.test(normalizado)) return null;
+  const temCodigo = /\x60\x60\x60(?:\w+)?\n[\s\S]+?\x60\x60\x60/.test(texto) || /\b(function|const|let|class|def|import|export)\b/.test(texto);
+  const pedeRevisao = /\b(analisa|analise|revisa|revise|olha|olhe|olhada|da uma olhada|confere|confira|verifica|verifique|o que tem de errado|onde esta o erro|onde está o erro)\b/.test(normalizado);
+  if (!temCodigo || !pedeRevisao) return null;
   const bloco = texto.match(/```(?:\w+)?\n([\s\S]+?)```/);
   const codigo = bloco?.[1] || texto.split(/:\s*\n/).slice(1).join("\n");
   if (!codigo || codigo.trim().length < 20) return null;
@@ -252,8 +261,9 @@ function responder(texto, _contexto = {}) {
   if (!bruto) return null;
   const normalizado = normalizarTexto(bruto);
   try {
+    // Status permanece disponível internamente por status(); não é comando de conversa.
     if (/^(?:\/capacidades|capacidades|status das capacidades|suas capacidades)\b/.test(normalizado)) {
-      return responderStatus();
+      return null;
     }
     return responderMemoria(bruto, normalizado)
       || responderSintese(bruto, normalizado)

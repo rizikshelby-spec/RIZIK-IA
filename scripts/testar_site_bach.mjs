@@ -218,10 +218,12 @@ try{
  if(activityAudit.remaining!==0)failures.push("A bolha temporária não desapareceu após a resposta final.");
 
  if(!answer)failures.push("A BACH criou uma resposta vazia.");
- if(!/^(?:oi|ol[aá])\b/i.test(answer))
-  failures.push("Uma saudação simples não recebeu uma resposta conversacional natural do roteador local: "+answer);
- if(/Não encontrei evidência suficiente|não vou inventar uma resposta/i.test(answer))
-  failures.push("Uma saudação foi incorretamente enviada ao fallback de conhecimento: "+answer);
+ const naturalMode=await page.evaluate(()=>window.BACHChatMode?.naturalEnabled?.()===true);
+ if(!naturalMode)failures.push("A conversa natural não está ativa por padrão.");
+ if(!localKnowledge.published&&naturalMode&&!/Não consegui gerar uma resposta com o modelo conversacional próprio neste turno/i.test(answer))
+  failures.push("Sem modelo aprovado, a BACH não expôs a falha de geração de forma transparente: "+answer);
+ if(localKnowledge.published&&/Não consegui gerar uma resposta com o modelo conversacional próprio neste turno/i.test(answer))
+  failures.push("O modelo conversacional aprovado não gerou resposta para uma saudação.");
 
  // A mesma resposta curta de teste precisa funcionar no navegador, não só em teste unitário.
  const greetingWithTask="Olá! Este é um teste automático da conversa. Responda com uma frase curta.";

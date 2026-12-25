@@ -1,0 +1,39 @@
+name: Validar conversa natural da BACH
+
+on:
+  push:
+    branches: [bach-conversa-natural-sem-comandos-2026-12-25]
+    paths:
+      - "index.html"
+      - "bach_capacidades.js"
+      - "scripts/testar_bach_capacidades.mjs"
+      - "docs/CONVERSA_NATURAL_BACH_2026-12-25.md"
+      - ".github/workflows/validar-conversa-natural-bach.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "bach_capacidades.js"
+      - "scripts/testar_bach_capacidades.mjs"
+      - ".github/workflows/validar-conversa-natural-bach.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Verificar sintaxe do módulo e do teste
+        run: |
+          node --input-type=module --check < bach_capacidades.js
+          node --check scripts/testar_bach_capacidades.mjs
+      - name: Testar ferramentas internas acionadas por linguagem natural
+        run: node --experimental-default-type=module scripts/testar_bach_capacidades.mjs
+      - name: Validar integridade estrutural do site
+        run: node scripts/validar_bach.mjs
