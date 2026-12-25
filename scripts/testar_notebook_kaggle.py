@@ -579,6 +579,7 @@ class KaggleNotebookTests(unittest.TestCase):
                     "training_permission": True, "commercial_use_allowed": True,
                     "legal_reviewed": True, "uses": ["sft"], "quarantine": False, "rejected": False,
                     "license": {"name": "Apache-2.0", "verified": True, "evidence_url": "https://www.apache.org/licenses/LICENSE-2.0"},
+                    "obligation": "Manter aviso Apache-2.0.",
                     "training_authorization": {"approved": True, "explicit_owner_approval": True},
                     "content_review": content_review, "independent_rights_review": rights_review,
                     "commercial_review": commercial_review, "mixture_weight": 1.0
@@ -595,7 +596,7 @@ class KaggleNotebookTests(unittest.TestCase):
 
             data = helpers["audit_sft_corpus"](manifest_path, FakeTokenizer(), 2, 16, simulation=True)
             self.assertEqual(data["example_counts"], {"train": 1, "validation": 1, "test": 1})
-            self.assertEqual(data["quality_audit"]["decision"], "approved_by_automated_repetition_checks_pending_human_review")
+            self.assertEqual(data["quality_audit"]["decision"], "approved_by_automated_repetition_checks")
             self.assertGreater(data["assistant_response_tokens"]["train"], 0)
             self.assertGreater(len(data["train_windows"]), 0)
 
@@ -674,7 +675,7 @@ class KaggleNotebookTests(unittest.TestCase):
         blockers = helpers["_sft_source_blockers"](source, "blocked-source")
         self.assertGreaterEqual(len(blockers), 5)
         self.assertTrue(any("quarentena" in item for item in blockers))
-        self.assertTrue(any("parecer independente" in item for item in blockers))
+        self.assertTrue(any("licença clara" in item for item in blockers))
 
 
 if __name__ == "__main__":
