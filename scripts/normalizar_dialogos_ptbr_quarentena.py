@@ -19,9 +19,13 @@ def clean_answer(value: str) -> str:
     while changed:
         before = text
         for pattern in PREFIXES:
-            text = re.sub(pattern, "", text, count=1, flags=re.IGNORECASE)
+            candidate = re.sub(pattern, "", text, count=1, flags=re.IGNORECASE).strip()
+            if candidate:
+                text = candidate
         for pattern in SUFFIXES:
-            text = re.sub(pattern, "", text, count=1, flags=re.IGNORECASE)
+            candidate = re.sub(pattern, "", text, count=1, flags=re.IGNORECASE).strip()
+            if candidate:
+                text = candidate
         changed = text != before
     return re.sub(r"\s+", " ", text).strip()
 
