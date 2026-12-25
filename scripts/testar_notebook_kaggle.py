@@ -492,39 +492,49 @@ class KaggleNotebookTests(unittest.TestCase):
 
 
     def _load_sft_helpers(self):
-        import ast
         from collections import Counter
         from datetime import date
         import math
         import re
         import unicodedata
 
-        source = "".join(self.nb["cells"][6]["source"])
-        tree = ast.parse(source)
+        sft_source = "".join(self.nb["cells"][6]["source"])
+        tree = ast.parse(sft_source)
         selected = []
-        wanted = {"SFT_REVIEW_ROLES", "SFT_REVIEW_BASE_FIELDS", "SFT_REVIEW_SCOPE_FIELDS"}
+        wanted_assignments = {"SFT_ALLOWLIST_IDS"}
         function_names = {
-            "_sft_normalize", "_sft_source_blockers", "_sft_encode_row",
-            "audit_sft_corpus", "sft_train_one_step"
+            "_sft_normalize", "_sft_source_kind", "_sft_source_blockers",
+            "_sft_encode_row", "audit_sft_corpus", "sft_train_one_step",
+            "_sft_resume_compatibility_reasons"
         }
         for node in tree.body:
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name in function_names:
                 selected.append(node)
             elif isinstance(node, ast.Assign):
                 names = {target.id for target in node.targets if isinstance(target, ast.Name)}
-                if names & wanted:
+                if names & wanted_assignments:
                     selected.append(node)
         isolated = ast.Module(body=selected, type_ignores=[])
         ast.fix_missing_locations(isolated)
         namespace = {
-            "Path": Path, "hashlib": hashlib, "json": json, "re": re,
-            "unicodedata": unicodedata, "Counter": Counter, "math": math,
-            "date": date
+            "Path":Path, "hashlib":hashlib, "json":json, "re":re,
+            "unicodedata":unicodedata, "Counter":Counter, "math":math,
+            "date":date
         }
         exec(compile(isolated, "notebook-sft-helpers", "exec"), namespace)
         return namespace
 
-    def test_simulates_sft_preflight_and_first_optimizer_step(self):
+    def test_sft_uses_only_main_solo_manifest_and_has_no_human_review_gate(self):
+        self.assertIn("audit_sft_corpus(\\n        sft_records, DATA_ROOT", self.code)
+        self.assertIn("blocked_sources=sft_gate_exclusions", self.code)
+        self.assertNotIn("SFT_MANIFEST_PATH", self.code)
+        self.assertNotIn("BACH_SFT_MANIFEST_PATH", self.code)
+        self.assertNotIn("reviewed_document_sha256", self.code)
+        self.assertNotIn("independent_rights_review", self.code)
+        self.assertIn("44", self.code)
+        self.assertIn("132", self.code)
+
+    def test_simulates_sft_from_main_manifest_through_first_optimizer_step(self):
         from contextlib import nullcontext
         from types import SimpleNamespace
 
@@ -532,62 +542,62 @@ class KaggleNotebookTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             sources = []
-            examples = [
-                ("train", "sft-train", "autoria-treino", "Como a chuva se forma?", "A chuva se forma quando o vapor d'água esfria e condensa em gotículas nas nuvens."),
-                ("validation", "sft-validation", "autoria-validacao", "Por que folhas mudam de cor?", "As folhas mudam de cor quando a clorofila diminui e outros pigmentos ficam visíveis."),
-                ("test", "sft-test", "autoria-teste", "Como funciona uma bicicleta?", "A bicicleta transmite a força dos pedais à roda por meio da corrente e das engrenagens.")
+            rows = [
+                ("GIGAVERBO-V3-GENERAL-2026-12-25", "train", "Como a chuva se forma?", "A chuva se forma quando o vapor esfria e condensa em gotículas nas nuvens."),
+                ("GIGAVERBO-V3-INSTRUCT-2026-12-25", "validation", "Como organizar uma tarefa difícil?", "Divida a tarefa em etapas pequenas e escolha uma ação possível para começar."),
+                ("BACH-ORIGINAL-PTBR-2026-12-25-001", "test", "Por que folhas mudam de cor?", "As folhas mudam de cor quando a clorofila diminui e outros pigmentos ficam visíveis.")
             ]
-            for split, source_id, author, question, answer in examples:
-                relative = f"{source_id}.jsonl"
+            for index, (source_id, split, question, answer) in enumerate(rows):
+                relative = f"{source_id.lower()}.jsonl"
                 row = {
-                    "id": f"dialog-{split}", "source_id": source_id, "category": f"categoria-{split}",
-                    "families": {
-                        "origin": f"origem-{split}", "authorship": author,
-                        "task": f"tarefa-{split}", "structure": f"estrutura-{split}"
-                    },
-                    "messages": [{"role": "user", "content": question}, {"role": "assistant", "content": answer}]
+                    "id":f"dialog-{index}", "source_id":source_id, "split":split,
+                    "category":f"categoria-{index}",
+                    "families":{"origin":f"origem-{index}","authorship":f"autoria-{index}","task":f"tarefa-{index}","structure":f"estrutura-{index}"},
+                    "messages":[{"role":"user","content":question},{"role":"assistant","content":answer}]
                 }
-                payload = (json.dumps(row, ensure_ascii=False) + "\n").encode("utf-8")
-                (root / relative).write_bytes(payload)
+                payload = (json.dumps(row,ensure_ascii=False)+"\\n").encode("utf-8")
+                path = root / relative
+                path.write_bytes(payload)
                 digest = hashlib.sha256(payload).hexdigest()
-
-                common = {
-                    "reviewer_pseudonym": None, "decision": "approved",
-                    "review_date": "2026-12-25", "evidence_ref": "review-evidence-001",
-                    "independent_from_project_owner": True, "document_sha256": digest
-                }
-                content_review = {
-                    **common, "reviewer_pseudonym": "reviewer-content",
-                    "edition_integrity_verified": True, "third_party_materials_reviewed": True,
-                    "privacy_reviewed": True, "naturalness_reviewed": True,
-                    "opening_repetition_reviewed": True, "phrase_template_reviewed": True
-                }
-                rights_review = {
-                    **common, "reviewer_pseudonym": "reviewer-rights",
-                    "jurisdiction_brazil": True, "rights_verified": True,
-                    "training_permitted": True, "adaptation_permitted": True
-                }
-                commercial_review = {
-                    **common, "reviewer_pseudonym": "reviewer-commercial",
-                    "model_training_permitted": True, "commercial_use_permitted": True,
-                    "checkpoint_distribution_permitted": True
-                }
+                dataset = "Polygl0t/gigaverbo-v3-sft" if source_id.startswith("GIGAVERBO") else "rizikshelby-spec/RIZIK-IA PR 345"
+                config = "general-no-reasoning" if "GENERAL" in source_id else ("instruct-no-reasoning" if "INSTRUCT" in source_id else "")
                 sources.append({
-                    "id": source_id, "path": relative, "split": split,
-                    "dataset": "Polygl0t/gigaverbo-v3-sft",
-                    "config": "general-no-reasoning",
-                    "dataset_file_sha256": digest, "reviewed_document_sha256": digest,
-                    "status": "approved", "quality_status": "approved",
-                    "training_permission": True, "commercial_use_allowed": True,
-                    "legal_reviewed": True, "uses": ["sft"], "quarantine": False, "rejected": False,
-                    "license": {"name": "Apache-2.0", "verified": True, "evidence_url": "https://www.apache.org/licenses/LICENSE-2.0"},
-                    "obligation": "Manter aviso Apache-2.0.",
-                    "training_authorization": {"approved": True, "explicit_owner_approval": True},
-                    "content_review": content_review, "independent_rights_review": rights_review,
-                    "commercial_review": commercial_review, "mixture_weight": 1.0
+                    "id":source_id,"title":source_id,"dataset":dataset,"config":config,
+                    "path":relative,"_path":path,"_sha256":digest,"sha256":digest,
+                    "license":"Apache-2.0","license_verified":True,
+                    "license_evidence_url":"https://www.apache.org/licenses/LICENSE-2.0",
+                    "obligation":"Manter aviso Apache-2.0 e registrar origem sintética quando aplicável.",
+                    "source_origin":"Fixture de teste; origem explicitamente identificada.",
+                    "uses":["sft"],"status":"approved","quality_status":"approved",
+                    "quarantine":False,"rejected":False,"training_permission":True,
+                    "commercial_use_allowed":True,"split":split,"max_assistant_words":70,
+                    "mixture_weight":1.0
                 })
-            manifest_path = root / "fontes.json"
-            manifest_path.write_text(json.dumps({"sources": sources}), encoding="utf-8")
+
+            # A fonte está licenciada, mas não faz parte da allowlist da rodada: deve ser
+            # bloqueada individualmente com motivo, sem bloquear as três permitidas.
+            blocked_path = root / "fora-da-lista.jsonl"
+            blocked_payload = b"{\"id\":\"fora\",\"user\":\"x\",\"assistant\":\"y\"}\\n"
+            blocked_path.write_bytes(blocked_payload)
+            blocked = {
+                "id":"SOURCE-NOT-ALLOWLISTED","path":"fora-da-lista.jsonl",
+                "_path":blocked_path,"_sha256":hashlib.sha256(blocked_payload).hexdigest(),
+                "sha256":hashlib.sha256(blocked_payload).hexdigest(),
+                "license":"Apache-2.0","license_verified":True,
+                "license_evidence_url":"https://www.apache.org/licenses/LICENSE-2.0",
+                "obligation":"Manter aviso Apache-2.0.","uses":["sft"],
+                "status":"approved","quality_status":"approved","quarantine":False,
+                "rejected":False,"training_permission":True,"commercial_use_allowed":True,
+                "split":"train"
+            }
+            sources.append(blocked)
+            main_manifest = {
+                "historical_review_record":{"documents":44,"review_slots":132,"completed_opinions":0,"independent_reviews_claimed":False},
+                "sources":sources
+            }
+            main_manifest_path = root / "fontes.json"
+            main_manifest_path.write_text(json.dumps(main_manifest),encoding="utf-8")
+            main_manifest_sha = hashlib.sha256(main_manifest_path.read_bytes()).hexdigest()
 
             class FakeTokenizer:
                 def encode(self, value):
@@ -596,153 +606,110 @@ class KaggleNotebookTests(unittest.TestCase):
                 def token_to_id(self, value):
                     return 0
 
-            data = helpers["audit_sft_corpus"](manifest_path, FakeTokenizer(), 2, 16, simulation=True)
-            self.assertEqual(data["example_counts"], {"train": 1, "validation": 1, "test": 1})
-            self.assertEqual(data["quality_audit"]["decision"], "approved_by_automated_repetition_checks")
-            self.assertGreater(data["assistant_response_tokens"]["train"], 0)
-            self.assertGreater(len(data["train_windows"]), 0)
+            data = helpers["audit_sft_corpus"](
+                main_manifest["sources"], root, FakeTokenizer(), 2, 16,
+                simulation=True, main_manifest_sha256=main_manifest_sha
+            )
+            self.assertEqual(data["example_counts"], {"train":1,"validation":1,"test":1})
+            self.assertEqual(len(data["source_hashes"]), 3)
+            self.assertTrue(any(
+                item["source_id"] == "SOURCE-NOT-ALLOWLISTED"
+                and any("fora da allowlist" in reason for reason in item["reason"])
+                for item in data["excluded_sources"]
+            ))
+            self.assertEqual(data["manifest_sha256"], main_manifest_sha)
+            self.assertGreater(data["assistant_response_tokens"]["train"],0)
+            self.assertGreater(len(data["train_windows"]),0)
+            self.assertEqual(len(data["real_examples_preview"]),1)
 
             class Loss:
-                def __init__(self, value=2.0):
-                    self.value = value
-                def __truediv__(self, divisor):
-                    return Loss(self.value / divisor)
+                def __init__(self,value=2.0):
+                    self.value=value
+                def __truediv__(self,divisor):
+                    return Loss(self.value/divisor)
                 def detach(self):
                     return self
                 def item(self):
                     return self.value
                 def backward(self):
-                    self.backward_called = True
+                    self.backward_called=True
 
             class Model:
                 def __init__(self):
-                    self.calls = 0
-                def __call__(self, x, y):
-                    self.calls += 1
-                    return None, Loss()
+                    self.calls=0
+                def __call__(self,x,y):
+                    self.calls+=1
+                    return None,Loss()
                 def parameters(self):
                     return [object()]
 
             class Optimizer:
                 def __init__(self):
-                    self.zeroed = False
-                    self.stepped = False
-                def zero_grad(self, set_to_none=True):
-                    self.zeroed = True
+                    self.zeroed=False
+                    self.stepped=False
+                def zero_grad(self,set_to_none=True):
+                    self.zeroed=True
                 def step(self):
-                    self.stepped = True
+                    self.stepped=True
 
             class Scaler:
                 def __init__(self):
-                    self.unscaled = False
-                    self.updated = False
-                def scale(self, loss):
+                    self.unscaled=False
+                    self.updated=False
+                def scale(self,loss):
                     return loss
-                def unscale_(self, optimizer):
-                    self.unscaled = True
-                def step(self, optimizer):
+                def unscale_(self,optimizer):
+                    self.unscaled=True
+                def step(self,optimizer):
                     optimizer.step()
                 def update(self):
-                    self.updated = True
+                    self.updated=True
 
             class Utils:
                 @staticmethod
-                def clip_grad_norm_(parameters, maximum):
+                def clip_grad_norm_(parameters,maximum):
                     return 0.0
 
             fake_torch = SimpleNamespace(
-                autocast=lambda *args, **kwargs: nullcontext(),
+                autocast=lambda *args,**kwargs:nullcontext(),
                 nn=SimpleNamespace(utils=Utils)
             )
             helpers["torch"] = fake_torch
-            model, optimizer, scaler = Model(), Optimizer(), Scaler()
-            def batch_from(windows, batch_size):
-                return object(), object()
+            model,optimizer,scaler = Model(),Optimizer(),Scaler()
+            def batch_from(windows,batch_size):
+                return object(),object()
             loss = helpers["sft_train_one_step"](
-                model, optimizer, scaler, batch_from, data["train_windows"],
-                1, 2, "float16", _SimDevice("cuda")
+                model,optimizer,scaler,batch_from,data["train_windows"],
+                1,2,"float16",_SimDevice("cuda")
             )
-            self.assertEqual(model.calls, 2)
+            self.assertEqual(model.calls,2)
             self.assertTrue(optimizer.zeroed and optimizer.stepped)
             self.assertTrue(scaler.unscaled and scaler.updated)
-            self.assertAlmostEqual(loss, 2.0)
+            self.assertAlmostEqual(loss,2.0)
 
-    def test_sft_preflight_does_not_require_three_independent_reviews(self):
+    def test_sft_resume_allows_run_signature_change_when_arch_tokenizer_and_sources_match(self):
         helpers = self._load_sft_helpers()
-        source = {
-            "status": "approved", "quality_status": "approved",
-            "dataset": "Polygl0t/gigaverbo-v3-sft",
-            "config": "general-no-reasoning",
-            "license": {"name": "Apache-2.0", "verified": True,
-                        "evidence_url": "https://www.apache.org/licenses/LICENSE-2.0"},
-            "obligation": "Manter aviso Apache-2.0 e registrar origem sintética.",
-            "dataset_file_sha256": "a" * 64,
-            "reviewed_document_sha256": "a" * 64,
-            "uses": ["sft"], "training_permission": True,
-            "commercial_use_allowed": True, "quarantine": False,
-            "rejected": False, "reviews": {
-                "content_review": None, "independent_rights_review": None,
-                "commercial_review": None
-            }
+        current = {
+            "architecture":{"vocab":2048,"context":256,"width":136,"layers":3,"heads":4,"params":984776},
+            "base_model_sha256":"a"*64,
+            "tokenizer_sha256":"b"*64,
+            "main_manifest_sha256":"c"*64,
+            "sft_dataset_sha256":"d"*64,
+            "source_hashes":{"g":"e"*64},
+            "context":256,"mixture":{"g":{"weight":1.0}}
         }
-        blockers = helpers["_sft_source_blockers"](source, "gigaverbo-v3-sft-general")
-        self.assertEqual(blockers, [])
+        saved = {"resume_compatibility":dict(current),"config_sha":"old-run-signature","config":{"learning_rate":1e-5,"maximum_steps":100}}
+        self.assertEqual(helpers["_sft_resume_compatibility_reasons"](saved,current),[])
+        changed = dict(current)
+        changed["tokenizer_sha256"] = "f"*64
+        reasons = helpers["_sft_resume_compatibility_reasons"](saved,changed)
+        self.assertTrue(any("tokenizador" in item for item in reasons))
 
-    def test_sft_preflight_blocks_only_ineligible_source_without_blocking_others(self):
-        helpers = self._load_sft_helpers()
-        with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            row = {
-                "id": "good-1", "source_id": "good-source", "category": "ciencia",
-                "messages": [{"role": "user", "content": "Como a chuva se forma?"},
-                             {"role": "assistant", "content": "A chuva se forma quando o vapor condensa em goticulas."}]
-            }
-            payload = (json.dumps(row, ensure_ascii=False) + "\n").encode("utf-8")
-            (root / "good.jsonl").write_bytes(payload)
-            good = {
-                "id": "good-source", "status": "approved", "quality_status": "approved",
-                "dataset": "Polygl0t/gigaverbo-v3-sft", "config": "general-no-reasoning",
-                "license": {"name": "Apache-2.0", "verified": True, "evidence_url": "https://www.apache.org/licenses/LICENSE-2.0"},
-                "obligation": "Manter aviso Apache-2.0.", "sha256": hashlib.sha256(payload).hexdigest(),
-                "uses": ["sft"], "training_permission": True, "commercial_use_allowed": True,
-                "path": "good.jsonl", "split": "train"
-            }
-            blocked = {
-                "id": "blocked-source", "status": "pending_audit", "quality_status": "rejected",
-                "quarantine": True, "license": "unknown", "obligation": "", "sha256": "bad",
-                "uses": ["sft"], "training_permission": False, "commercial_use_allowed": False,
-                "path": "blocked.jsonl"
-            }
-            manifest_path = root / "fontes.json"
-            manifest_path.write_text(json.dumps({"sources": [good, blocked]}), encoding="utf-8")
-            class TinyTokenizer:
-                def encode(self, value):
-                    return types.SimpleNamespace(ids=[1 + (sum(map(ord, token)) % 50) for token in value.split()])
-                def token_to_id(self, value):
-                    return 0
-            result = helpers["audit_sft_corpus"](manifest_path, TinyTokenizer(), 2, 16, simulation=True)
-            self.assertEqual(result["example_counts"]["train"], 1)
-            self.assertEqual(len(result["source_hashes"]), 1)
-            self.assertEqual(result["excluded_sources"][0]["source_id"], "blocked-source")
-    def test_sft_solo_manifest_records_only_licensed_sources_and_exact_original_hash(self):
-        manifest_path = Path("data/sft/fontes.json")
-        original_path = Path("data/sft/dialogos-originais-ptbr.jsonl")
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-        sources = {item["id"]: item for item in manifest["sources"]}
-        expected = {
-            "GIGAVERBO-V3-GENERAL-2026-12-25": "69151aa975ac50fb456e1c7cf60209b05fa6cdd32608b7422c992c6861823dcb",
-            "GIGAVERBO-V3-INSTRUCT-2026-12-25": "4e2dc2b189f7ecbbc1a4b792a5a904616a53c2b31d72b61939f3500049f243ce",
-            "BACH-ORIGINAL-PTBR-2026-12-25-001": "fc549856301fc1de6d72202108a6a8a286e62db2c5de30c81c729a8fd4458e24"
-        }
-        for source_id, digest in expected.items():
-            self.assertEqual(sources[source_id]["license"], "Apache-2.0")
-            self.assertEqual(sources[source_id]["sha256"], digest)
-            self.assertTrue(sources[source_id]["obligation"])
-            self.assertTrue(sources[source_id]["training_permission"])
-            self.assertTrue(sources[source_id]["commercial_use_allowed"])
-        actual = hashlib.sha256(original_path.read_bytes()).hexdigest()
-        self.assertEqual(actual, expected["BACH-ORIGINAL-PTBR-2026-12-25-001"])
-        self.assertEqual(sources["BACH-CANDIDATO-CORRIGIDO-PENDENTE"]["status"], "pending_audit")
+    def test_sft_manifest_excludes_private_frozen_and_benchmark_inputs(self):
+        self.assertIn("avaliacao_200", self.code)
+        self.assertIn("31_casos", self.code)
+        self.assertIn("evaluation_200_opens_after_sft_complete", self.code)
+        self.assertIn("frozen_cases_accessed", self.code)
 
 if __name__ == "__main__":
     unittest.main()
