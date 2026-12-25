@@ -167,38 +167,59 @@
     },
     {
       "id": "COMMON-VOICE-PT-CC0",
-      "name": "Mozilla Common Voice Scripted Speech 26.0 — português brasileiro (somente texto CC0)",
-      "url": "https://datacollective.mozillafoundation.org/datasets/cmruxo9ew00d3md07veethj6k",
+      "name": "Mozilla Common Voice Scripted Speech 28.0 — Português, filtrado pela variante pt-BR",
+      "url": "https://commonvoice.github.io/common-voice-docs/en/datasets/",
+      "metadata_manifest_url": "https://github.com/common-voice/cv-dataset/blob/815421ee66e21d5f7a7e304329316c116721b4e2/datasets/scripted-speech/cv-corpus-28.0-2026-12-04.json",
+      "metadata_manifest_git_blob_sha1": "5fdc4b082e22c3fd54f304339a5936e6ee1ae362",
+      "release_announcement_url": "https://community.mozilladatacollective.com/common-voice-v28/",
+      "dataset_release": "cv-corpus-28.0-2026-12-04",
+      "release_date": "2026-12-14",
+      "clip_cutoff_date": "2026-12-04",
+      "source_repository_commit": "815421ee66e21d5f7a7e304329316c116721b4e2",
+      "source_locale": "pt",
+      "target_variant": "pt-BR",
       "recommended_for": [
         "pretraining_text",
-        "language_coverage"
+        "language_coverage",
+        "orthography"
       ],
-      "status": "candidate_requires_release_manifest_hash_and_item_privacy_review",
-      "license_claim": "CC0 para datasets de idioma; confirmar a licença da versão exata baixada.",
-      "acceptance_rule": "Depois de obter acesso legítimo pelo Mozilla Data Collective, conferir o manifesto/licença do release e o SHA-256 do arquivo. Extrair exclusivamente o campo sentence do split train; normalizar UTF-8 e deduplicar por SHA-256. Excluir completamente MP3/áudio, client_id, speaker IDs, age, gender, accent, timestamps e qualquer outro metadado pessoal/demográfico. Não re-hospedar nem redistribuir o pacote; manter somente a representação textual mínima permitida pelos termos do Data Collective. Registrar versão, split, arquivo, hash, data de acesso e decisão item-level antes de promover para treino.",
+      "status": "candidate_requires_mdc_card_and_local_text_audit",
+      "license_claim": "Mozilla documenta os datasets de idioma Common Voice como CC0-1.0; o cartão exato no Mozilla Data Collective deve ser verificado e fixado antes de liberar qualquer uso.",
+      "observed_release_statistics": {
+        "total_clips_all_variants": 201401,
+        "validated_clips_all_variants": 160143,
+        "total_speakers_all_variants": 3895,
+        "total_train_clips_all_variants": 23448,
+        "total_dev_clips_all_variants": 9733,
+        "total_test_clips_all_variants": 9733,
+        "pt_br_variant_clips_release_total": 89482,
+        "pt_pt_variant_clips_release_total": 3428,
+        "total_hours": 234.02,
+        "validated_hours": 186.08
+      },
+      "statistics_caveat": "O manifesto publica totais por split e por variante em métricas separadas; não informa a interseção pt-BR × train/dev/test. Não afirmar que os 23.448 clipes de treino são todos pt-BR. A contagem real do filtro pt-BR deve ser calculada a partir dos TSVs do pacote exato.",
+      "acceptance_rule": "Obter o registro exato de Common Voice Scripted Speech 28.0 — Portuguese no Mozilla Data Collective e confirmar CC0-1.0 e termos do item. Processar localmente apenas train.tsv, dev.tsv, test.tsv, reported.tsv e validated_sentences.tsv; filtrar locale=pt e variant=pt-BR; exigir validação de transcrição (up_votes >= 2 e up_votes > down_votes); excluir sentence_id sinalizado em reported.tsv, texto duplicado entre splits e possíveis e-mails/CPF/CNPJ/telefones; preservar source, sentence_id, sentence_domain e SHA-256; manter train/dev/test separados; não importar áudio nem exportar client_id, path, idade, gênero, accents ou qualquer identificador de falante. A saída deve permanecer local e em quarentena até revisão humana da licença/cartão e privacidade.",
       "exclusions": [
-        "qualquer áudio, MP3, waveform ou biometria de voz",
-        "client_id, speaker IDs e identificadores persistentes de colaboradores",
-        "idade, sexo, sotaque e outros metadados demográficos",
-        "splits dev/validation e test",
-        "qualquer versão/release sem licença CC0 explícita e hash verificável",
-        "conteúdo sem sentence válida, sem split train, duplicado ou fora do idioma pt-BR",
-        "re-hospedagem ou redistribuição do arquivo/pacote fora das condições do Mozilla Data Collective"
+        "linhas sem variante pt-BR ou sem locale pt",
+        "transcrições não validadas ou sinalizadas em reported.tsv",
+        "sentenças com PII potencial, texto vazio, texto corrompido ou proveniência ausente sem revisão",
+        "áudio, caminhos de áudio, identificadores de falantes e metadados demográficos",
+        "duplicatas entre train, validation e test",
+        "qualquer registro sem hash e split oficial verificável"
       ],
-      "note": "A página do release 26.0 indica o conjunto Brazilian Portuguese com licença CC0-1.0 e 3.762 clips de treino, 862 de validação/dev e 427 de teste (aprox. 5h57 de áudio). O acesso a dados atuais é pelo Mozilla Data Collective; esta entrada é uma candidata para texto linguístico, não uma autorização já exercida. A BACH só considerará a coluna sentence do split train, sem áudio nem metadados de falante. O total de clips não equivale a 3.762 diálogos nem a exemplos de raciocínio.",
-      "release": "26.0",
-      "dataset_id": "cmruxo9ew00d3md07veethj6k",
-      "release_date": "2026-07-21",
-      "archive_filename": "common-voice-scripted-speech-26-0-brazil-2e99282f.tar.gz",
-      "license": "CC0-1.0",
+      "privacy_controls": {
+        "audio_imported": false,
+        "speaker_ids_exported": false,
+        "demographic_metadata_exported": false,
+        "reported_sentences_excluded": true,
+        "text_only": true,
+        "local_only_no_rehosting": true
+      },
       "training_permission": false,
       "commercial_use_allowed": false,
       "legal_reviewed": false,
-      "approximate_duration": "5h57",
-      "train_clips": 3762,
-      "validation_clips": 862,
-      "test_clips": 427,
-      "release_access_policy": "Mozilla Data Collective"
+      "note": "O Common Voice é ASR/texto de sentenças curtas, não diálogo multi-turn. Pode ajudar vocabulário, ortografia e variedade lexical, mas não substitui corpus longo nem SFT humano. O manifesto v28 registra 89.482 clipes na variante pt-BR no corpus total; a quantidade de exemplos pt-BR no split train ainda precisa ser medida. Nenhum texto foi baixado ou treinado nesta auditoria.",
+      "checkpoint_distribution_permission": false
     },
     {
       "id": "BNDIGITAL-PUBLIC-DOMAIN-ITEM",
@@ -524,7 +545,7 @@
       ],
       "status": "in_collection_no_dataset_available_pending_contract_and_owner_approval",
       "license_claim": "A página oficial declara coleta de conversas espontâneas PT-BR consentidas e direitos liberados sob licença comercial ou de pesquisa; escopo, prazo e preço dependem do uso e da entrega. Isso ainda não especifica a autorização de transcrições para pré-treinamento/SFT de LLM textual geral nem a distribuição de checkpoints derivados.",
-      "reported_scope": "Na consulta de 24/12/2026: 0,8 hora gravada de uma meta de 50 horas; 8 falantes; 14 enunciados; 0 datasets disponíveis agora. Conversas espontâneas em pares, com canais separados e turnos/transcrições marcados no tempo. Coleta ainda no início.",
+      "reported_scope": "Consulta de 24/12/2026: 0,8 hora gravada de uma meta de 50 horas planejada até setembro de 2026; 7 sessões de diálogo, 8 falantes únicos e 14 gravações/canais individuais; 0 datasets disponíveis para download agora. A coleta continua em andamento. As transcrições entregues são ASR automático sem correção manual; transcrição manual ou verificação humana de um subconjunto pode ser solicitada à parte.",
       "authors": "Participantes humanos brasileiros em conversas espontâneas; exigir manifesto e proveniência por falante/turno na entrega futura.",
       "acceptance_rule": "Não baixar, requisitar amostras, reservar ou comprar sem autorização expressa do proprietário do projeto. Antes de qualquer uso, exigir disponibilidade real e pacote final, transcrições humanas entregues, contrato assinado que cubra explicitamente pré-treinamento/SFT de LLM textual, uso comercial do modelo, adaptação, retenção e distribuição de checkpoints, consentimento individual, direitos dos participantes, privacidade/LGPD, remoção de PII, autoria por turno, revisão independente e SHA-256 exatos. A licença comercial genérica de fala não substitui autorização para texto/LLM/checkpoint. Não mapear automaticamente falas pessoa-pessoa para user/assistant.",
       "exclusions": [
@@ -532,14 +553,18 @@
         "não assumir que a meta de 50 horas é volume já entregue",
         "não usar áudio nem transcrições sem escopo específico de direitos e modalidade",
         "não comprar ou pedir amostra sem autorização expressa do proprietário",
-        "não converter turnos de diálogo em user/assistant sem revisão de autoria e finalidade"
+        "não converter turnos de diálogo em user/assistant sem revisão de autoria e finalidade",
+        "transcrições automáticas ASR não são transcrições humanas revisadas e não podem ser tratadas como respostas assistant aprovadas",
+        "transcrição manual ou verificação humana depende de solicitação e confirmação na entrega; não presumir que está incluída"
       ],
       "training_permission": false,
       "commercial_use_allowed": false,
       "legal_reviewed": false,
       "checkpoint_distribution_permission": false,
       "purchase_requires_owner_approval": true,
-      "note": "Lead para coleta futura, não é dataset pronto. Nenhum pedido, compra, download ou importação foi feito; permissões permanecem false."
+      "note": "Lead de aquisição, não corpus disponível. A página de dataset informa 0,8 h, 7 sessões, 8 falantes, 14 canais e transcrições ASR automáticas sem revisão manual; transcrição humana de subconjunto é opcional. Nenhum pedido, compra, download ou importação foi feito; permissões permanecem false.",
+      "transcript_origin": "automatic_asr_unreviewed",
+      "human_transcription_option": "manual_transcription_or_verification_of_selected_subset_on_request"
     },
     {
       "id": "TATOEBA-PT-LEXICAL-SENTENCES",
@@ -552,11 +577,11 @@
         "tokenizer_diagnostic_candidate"
       ],
       "status": "candidate_requires_cc0_snapshot_author_and_brazilian_variant_review",
-      "license_default": "CC0-1.0 (dedicated sentences_CC0 export only); general sentences export is CC-BY-2.0-France",
-      "license_claim": "A página oficial de downloads informa que os exports textuais gerais são CC-BY 2.0 France e que uma parte das frases está disponível separadamente sob CC0 1.0 no arquivo sentences_CC0. O arquivo CC0 contém ID, idioma, texto e data de modificação; para autoria e originalidade é necessário cruzar o ID com sentences_detailed (usuário/datas) e sentences_base (original ou tradução). As licenças de áudio são diferentes e não fazem parte desta candidatura.",
+      "license_default": "CC0-1.0 for sentence text in the dedicated sentences_CC0 export only; general textual exports and companion metadata use default CC-BY-2.0-France unless separately documented",
+      "license_claim": "A página oficial informa que os exports textuais gerais do Tatoeba são CC-BY 2.0 France e que parte das frases está disponível separadamente no arquivo sentences_CC0 sob CC0 1.0. A regra oficial do CC0 limita essa opção a frases originais criadas pelo próprio contribuinte; traduções e áudio não podem receber CC0. O arquivo sentences_CC0 contém ID, idioma, texto e data de modificação. sentences_detailed fornece username e datas; sentences_base identifica original versus tradução. Como os exports auxiliares não são identificados como parte do subconjunto CC0, tratá-los sob o padrão CC-BY 2.0 France e preservar a atribuição do Tatoeba/contribuidor.",
       "reported_scope": "A lista oficial de idiomas do export sentences_CC0 inclui Portuguese, mas o código por não distingue português brasileiro de português europeu ou outras variantes. A quantidade de frases originais realmente brasileiras e a distribuição de autores ainda não foram medidas. O índice público lista os exports semanais de 19/12/2026. Nenhum arquivo foi baixado.",
       "authors": "Contribuidores identificados por sentença; preservar autor, ID da frase, licença e proveniência no manifesto de cada registro.",
-      "acceptance_rule": "Usar inicialmente somente o arquivo dedicado sentences_CC0, não o export textual geral CC-BY. Fixar snapshot, data e SHA-256. Cruzar sentence_id com sentences_detailed para obter usuário/autor e datas, e com sentences_base para reter somente frases originais (base=0), excluindo traduções e base desconhecida. Filtrar language=por, mas confirmar variante pt-BR por revisão linguística/proveniência humana; não inferir Brasil apenas pelo código por. Preservar sentence_id, autor, datas, licença CC0 e hash no manifesto; revisar PII, conteúdo de terceiros e qualidade. Não usar áudio nem converter frases em diálogo user/assistant. Manter em quarentena até revisão humana, diversidade por autor e inclusão formal no manifesto autorizado.",
+      "acceptance_rule": "Usar somente o texto do arquivo dedicado sentences_CC0 e reter apenas sentenças originais (base=0), excluindo traduções e base desconhecida, pois o CC0 do Tatoeba só se aplica a frases originais do próprio contribuidor; não usar áudio. Fixar snapshot, data e SHA-256. Cruzar sentence_id com sentences_detailed para obter username/autor e datas, e com sentences_base para confirmar originalidade. Tratar sentences_detailed e sentences_base como exports auxiliares CC-BY 2.0 France até que exista prova específica em contrário; preservar atribuição ao Tatoeba e contributor/username conforme aplicável, além de IDs e datas. Filtrar language=por, mas confirmar variante pt-BR por revisão linguística/proveniência humana; não inferir Brasil apenas pelo código por. Preservar sentence_id, autor, datas, licença e hash no manifesto; revisar PII, conteúdo de terceiros e qualidade. Não converter frases em diálogo user/assistant. Manter em quarentena até revisão humana, diversidade por autor e inclusão formal no manifesto autorizado.",
       "exclusions": [
         "export geral CC-BY 2.0 France sem processo separado de atribuição",
         "traduções e frases com base desconhecida",
@@ -564,13 +589,16 @@
         "frases não identificadas como português brasileiro por revisão",
         "áudio e metadados de voz",
         "frases com PII, qualidade inadequada ou proveniência de terceiros não resolvida",
-        "qualquer uso como SFT conversacional user/assistant"
+        "qualquer uso como SFT conversacional user/assistant",
+        "não presumir que sentences_detailed ou sentences_base herdem CC0; tratar exports auxiliares sob CC-BY 2.0 France e preservar atribuição"
       ],
       "training_permission": false,
       "commercial_use_allowed": false,
       "legal_reviewed": false,
       "checkpoint_distribution_permission": false,
-      "note": "Candidato lexical preferencial pela subcoleção CC0 1.0. O CC0 reduz a restrição autoral, mas não elimina revisão de privacidade, proveniência, qualidade, variantes, concentração de autores e integridade. Não baixar, importar ou treinar até revisão humana."
+      "note": "Candidato lexical baseado somente no texto CC0 de frases originais. Metadados auxiliares devem manter atribuição CC-BY 2.0 France; traduções e áudio ficam excluídos. CC0 não elimina revisão de privacidade, proveniência, qualidade, variantes, concentração de autores e integridade. Não baixar, importar ou treinar até revisão humana.",
+      "metadata_license": "Treat sentences_detailed and sentences_base as CC-BY-2.0-France companion exports unless Tatoeba documents an item-specific CC0 exception; preserve Tatoeba and contributor attribution when using their metadata",
+      "cc0_rules_url": "https://en.wiki.tatoeba.org/articles/show/cc0-contributions"
     },
     {
       "id": "PIRA-PTBR-QA-LICENSE-SCOPE-CONFLICT",
@@ -601,6 +629,186 @@
       "checkpoint_distribution_permission": false,
       "sft_eligible": false,
       "note": "Candidato apenas para auditoria documental/QA. Nenhum arquivo foi baixado pelo pipeline da BACH, importado ou usado em treino. O importador experimental da PR #157 mantém a saída em quarentena e usa somente pergunta original em português e resposta validada; esse filtro técnico não resolve direitos nem autoria."
+    },
+    {
+      "id": "WIKIDATA-PT-LEXEMES-CC0",
+      "name": "Wikidata — dados estruturados e lexemas em português",
+      "url": "https://www.wikidata.org/wiki/Wikidata:Database_download/pt-br",
+      "dataset_url": "https://dumps.wikimedia.org/wikidatawiki/entities/",
+      "recommended_for": [
+        "lexical_coverage_candidate",
+        "vocabulary_semantics_candidate",
+        "pretraining_text_candidate"
+      ],
+      "status": "candidate_requires_portuguese_variant_snapshot_and_content_review",
+      "license_default": "CC0-1.0 for structured data in the main, Property, Lexeme and EntitySchema namespaces; other namespaces and media have separate terms",
+      "license_claim": "A documentação oficial informa que os dados estruturados dos namespaces main, Property, Lexeme e EntitySchema são CC0-1.0 e podem ser usados comercialmente. Os dumps JSON/RDF são distribuídos separadamente; os dumps RDF do namespace Lexeme usam o sufixo lexemes. Texto de outros namespaces e arquivos de mídia seguem condições diferentes e ficam fora desta candidatura.",
+      "reported_scope": "Wikidata contém rótulos, aliases, descrições multilíngues, declarações estruturadas e lexemas. A documentação consultada confirma dumps semanais JSON e dumps RDF específicos de lexemas. A quantidade de lexemas em português brasileiro, a proporção de variantes PT-BR/PT-PT e a distribuição/qualidade dos sentidos ainda não foram medidas.",
+      "authors": "Dados colaborativos do Wikidata. Preservar QID/Lexeme ID, idioma, revisão ou snapshot, propriedade/sentido, URL de origem e hash do arquivo; não inferir autoria individual a partir do dump sem trilha de revisão específica.",
+      "acceptance_rule": "Usar somente os dados estruturados cobertos por CC0 dos namespaces main, Property, Lexeme e EntitySchema; preferir o dump específico de Lexemes para formas, lemas e sentidos, e extrair rótulos/aliases em português dos itens quando necessário. Fixar snapshot, data, formato e SHA-256. Filtrar language=pt, mas confirmar variante pt-BR por revisão linguística e proveniência humana, pois o código pt não distingue português brasileiro de português europeu. Preservar IDs, idioma, relações e proveniência; revisar PII, dados pessoais, ambiguidades, duplicatas e qualidade dos sentidos. Excluir conteúdo de outros namespaces e mídia com termos separados. Candidato lexical/semântico, nunca diálogo humano nem SFT user/assistant.",
+      "exclusions": [
+        "texto de namespaces diferentes de main, Property, Lexeme e EntitySchema",
+        "mídia, imagens e arquivos com licenças próprias",
+        "não inferir pt-BR apenas a partir do código pt",
+        "itens com PII, dados sensíveis, sentidos ambíguos ou proveniência não resolvida",
+        "não converter definições ou lexemas em conversas user/assistant",
+        "não usar como evidência de diálogo humano ou de qualidade conversacional"
+      ],
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "legal_reviewed": false,
+      "checkpoint_distribution_permission": false,
+      "note": "A licença CC0 da estrutura é uma oportunidade forte para léxico e relações semânticas; a candidatura continua em quarentena até snapshot, variante brasileira, privacidade e qualidade serem auditados. Nenhum dump foi baixado."
+    },
+    {
+      "id": "UNICODE-CLDR-49-1-PTBR-DATA",
+      "name": "Unicode CLDR 49.1 — dados de localização em português e símbolos",
+      "url": "https://cldr.unicode.org/downloads/cldr-49",
+      "dataset_url": "https://github.com/unicode-org/cldr/tree/release-49-1/common",
+      "recommended_for": [
+        "lexical_coverage_candidate",
+        "symbol_and_locale_reference",
+        "tokenizer_diagnostic_candidate",
+        "rag_reference_candidate"
+      ],
+      "status": "candidate_requires_pinned_release_file_scope_hash_and_notice_review",
+      "license_default": "Unicode License V3 (SPDX Unicode-3.0) for CLDR data files and software; UTS #35 specification has separate terms",
+      "license_claim": "O repositório oficial CLDR declara que os Data Files e Software, exceto materiais cobertos por termos adicionais, usam Unicode License V3. A licença permite usar, copiar, modificar, mesclar, publicar, distribuir e vender cópias, desde que o aviso de copyright/permissão acompanhe as cópias ou a documentação associada. A especificação Unicode Technical Standard #35 é coberta por termos adicionais e não está incluída nesta candidatura.",
+      "reported_scope": "CLDR 49.1 é uma versão estável publicada em 22/10/2026. Os dados incluem nomes localizados de idiomas/regiões, padrões de números e datas, moedas, unidades, calendários e outras convenções de localidade. O arquivo common/main/pt_BR.xml define a identidade pt-BR e herda conteúdo de common/main/pt.xml; a resolução correta exige as regras LDML e dados suplementares selecionados. Nenhum arquivo foi baixado.",
+      "authors": "Unicode CLDR / Unicode, Inc., com contribuições do projeto. Preservar o aviso Unicode-3.0, tag release-49-1, caminho de cada arquivo, revisão, hash e metadados de origem.",
+      "acceptance_rule": "Fixar a versão estável release-49-1 e uma allowlist de arquivos. Considerar somente dados XML efetivos, por exemplo common/main/pt.xml, common/main/pt_BR.xml e arquivos pontuais de common/supplemental necessários à resolução de localidade, após revisão por arquivo. Preservar o aviso Unicode-3.0 em todas as cópias ou documentação associada e calcular SHA-256 de cada arquivo. Resolver herança pt/pt_BR segundo LDML; não tratar pt_BR.xml isolado como um corpus completo. Excluir o texto da especificação UTS #35, documentação normativa, ferramentas/dependências com licença separada e dados não necessários. Usar principalmente como referência de localização, grafia de símbolos, formatos numéricos, moedas, unidades e datas; não como diálogo nem fonte suficiente de pré-treinamento.",
+      "exclusions": [
+        "UTS #35 e documentação normativa sob termos adicionais, sem autorização própria",
+        "ferramentas, bibliotecas e dependências com licenças independentes",
+        "arquivos fora da allowlist e versões não fixadas",
+        "não usar pt_BR.xml isolado sem resolver herança pt e dados suplementares",
+        "não usar como corpus de diálogos humanos ou SFT user/assistant",
+        "não alegar que dados de formatação ensinam raciocínio matemático ou semântica geral"
+      ],
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "legal_reviewed": false,
+      "checkpoint_distribution_permission": false,
+      "note": "Boa fonte estruturada para convenções pt-BR e símbolos, não para aumentar em escala o corpus narrativo. A permissão aparente da licença não substitui revisão humana dos caminhos, avisos e termos adicionais. Nenhum dado foi baixado."
+    },
+    {
+      "id": "COMMON-VOICE-PTBR-SCRIPTED-26-MDC",
+      "name": "Mozilla Common Voice Scripted Speech 26.0 — Brazilian Portuguese (MDC curated subset)",
+      "url": "https://mozilladatacollective.com/datasets/cmruxo9ew00d3md07veethj6k",
+      "dataset_id": "cmruxo9ew00d3md07veethj6k",
+      "dataset_release": "Common Voice Scripted Speech 26.0 - Brazilian Portuguese",
+      "release_date": "2026-07-21",
+      "steward": "MDC Curators",
+      "locale": "pt-BR",
+      "task": "ASR",
+      "license": "CC0-1.0",
+      "package_filename": "common-voice-scripted-speech-26-0-brazil-2e99282f.tar.gz",
+      "package_size_mb": 122.18,
+      "observed_release_statistics": {
+        "train_clips": 3762,
+        "validation_clips": 862,
+        "test_clips": 427,
+        "total_clips": 5051,
+        "audio_hours_approx": 5.95
+      },
+      "selection_description": "MDC card describes the subset as validated clips from Common Voice Scripted Speech 26.0 with at least one upvote, zero downvotes and user-declared accent labels included in an allowlist of Brazilian Portuguese variants.",
+      "privacy_controls": {
+        "audio_imported": false,
+        "client_id_exported": false,
+        "path_exported": false,
+        "age_exported": false,
+        "gender_exported": false,
+        "accents_exported": false,
+        "speaker_identity_inference_prohibited": true,
+        "local_only_no_rehosting": true
+      },
+      "provenance_blocker": "The MDC card lists sentence_id, sentence and sentence_domain, but the published file schema excerpt does not show per-sentence citation/source. Common Voice guidance requires sentence sources to be public domain and cited. Crosswalk sentence_id to the original v26 validated-sentences/source registry before text can be considered.",
+      "acceptance_rule": "Download only through the exact MDC card after accepting its terms; inspect card and exact package hash; use only official text/citation fields after crosswalking each sentence_id to the original Common Voice 26 source metadata; preserve official train/dev/test; exclude reported/PII/duplicates; never import audio, client_id, path, age, gender or accent metadata; human review before corpus promotion.",
+      "recommended_for": [
+        "pretraining_text",
+        "Brazilian_Portuguese_orthography",
+        "lexical_variation"
+      ],
+      "status": "candidate_pending_sentence_source_crosswalk_and_human_review",
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "legal_reviewed": false,
+      "note": "Small supplementary text-only candidate, not a dialogue/SFT dataset. The dataset card's CC0 license does not remove the need to verify per-sentence source provenance and comply with the no-speaker-identification rule.",
+      "checkpoint_distribution_permission": false,
+      "sft_eligible": false
+    },
+    {
+      "id": "COMMON-VOICE-SPONTANEOUS-PTBR-SPS6",
+      "name": "Mozilla Common Voice Spontaneous Speech 6.0 — pt-BR",
+      "url": "https://commonvoice.github.io/common-voice-docs/en/datasets/",
+      "metadata_manifest_url": "https://github.com/common-voice/cv-dataset/blob/815421ee66e21d5f7a7e304329316c116721b4e2/datasets/spontaneous-speech/sps-corpus-6.0-2026-12-04.json",
+      "metadata_manifest_git_blob_sha1": "aff7ab8ac04e87be155601d8ae9b0b08b529861f",
+      "release_announcement_url": "https://discourse.mozilla.org/t/common-voice-scripted-speech-v28-0-and-spontaneous-speech-v6-0-released/150781",
+      "dataset_release": "sps-corpus-6.0-2026-12-04",
+      "release_date": "2026-12-15",
+      "target_variant": "pt-BR",
+      "recommended_for": [
+        "future_spontaneous_text_candidate"
+      ],
+      "status": "not_ready_insufficient_validated_text",
+      "license_claim": "Mozilla documenta datasets de idioma Common Voice como CC0-1.0; confirmar o cartão exato do dataset no Mozilla Data Collective antes de qualquer uso.",
+      "observed_release_statistics": {
+        "clips": 22,
+        "validated_transcriptions": 7,
+        "pending_transcriptions": 0,
+        "not_transcribed": 15,
+        "buckets": {
+          "train": 0,
+          "dev": 0,
+          "test": 0
+        },
+        "total_hours": 0.07,
+        "validated_hours": 0.01
+      },
+      "statistics_caveat": "O manifesto de lançamento não atribui clipes pt-BR a train/dev/test. Apenas sete transcrições estavam validadas na captura do manifesto; não tratar como conjunto conversacional suficiente.",
+      "acceptance_rule": "Não importar para SFT nem pré-treino enquanto o volume permanecer neste nível. Em futura revisão, usar apenas transcrições validadas, retirar áudio/IDs/metadados de falantes, preservar hashes e proveniência, excluir PII e obter cartão/termos exatos do MDC.",
+      "exclusions": [
+        "transcrições pendentes ou ausentes",
+        "áudio e dados biométricos",
+        "IDs de falantes e metadados demográficos",
+        "respostas sem transcrição humana validada",
+        "qualquer tentativa de identificar ou imitar um falante"
+      ],
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "legal_reviewed": false,
+      "note": "pt-BR estreou em Spontaneous Speech neste lançamento, mas os dados publicados no manifesto são pequenos demais para ampliar SFT: 7 transcrições validadas em 22 gravações e nenhum split oficial. Nenhum dado foi baixado ou treinado.",
+      "checkpoint_distribution_permission": false,
+      "sft_eligible": false
+    },
+    {
+      "id": "BRATAO-CORPUS-PTBR-V1-UPSTREAM-RIGHTS-UNRESOLVED",
+      "name": "Corpus PT-BR v1 — C4/FineWeb2 real + subset sintético",
+      "url": "https://huggingface.co/datasets/bratao/corpus-ptbr-v1",
+      "upstream_dataset_reference": "https://huggingface.co/datasets/Madras1/corpus-ptbr-v1",
+      "recommended_for": [
+        "pretraining_text_candidate",
+        "audit_only_candidate"
+      ],
+      "status": "quarantined_source_level_rights_and_upstream_provenance_unresolved",
+      "license_claim": "A ficha do dataset declara ODC-By 1.0 para o pacote e para o subset real C4/FineWeb2, sujeito também aos termos do Common Crawl. A própria ficha diz que o subset synthetic pode estar sujeito às licenças/termos dos modelos que o geraram. O rótulo ODC-By da compilação não foi tratado como prova suficiente da autorização de cada texto subjacente nem da distribuição de checkpoints BACH.",
+      "reported_scope": "A ficha informa 8.399.857 documentos, aproximadamente 4,84 bilhões de palavras e 6,29 bilhões de tokens estimados. Subset real: 6.813.702 documentos (C4 PT: 3.070.868; FineWeb2 PT: 3.742.834), cerca de 5,33 bilhões de tokens estimados. Subset synthetic: 1.586.155 documentos, cerca de 961 milhões de tokens estimados. O schema publicado expõe text, source, subset, word_count, char_count e language, sem URL/autoria individual por documento. A página do repositório bratao usa, no exemplo de carregamento, o caminho Madras1/corpus-ptbr-v1; a relação e a revisão imutável exata precisam ser resolvidas.",
+      "authors": "Autor indicado na ficha: Gabriel Yogi (MadrasLe). Os documentos reais têm origem declarada em Common Crawl/C4 e FineWeb2, sem autor ou URL original individual no schema descrito. O subset synthetic declara geração por múltiplos LLMs; não é conteúdo humano original.",
+      "acceptance_rule": "Não baixar, importar, indexar ou treinar enquanto a identidade entre o repositório bratao e a referência Madras1, a revisão imutável e a proveniência por registro não forem verificadas. Para uma eventual triagem futura, considerar somente subset=real e source exatamente c4_pt ou fineweb2_pt; exigir evidência verificável da licença/direitos de cada upstream e dos termos aplicáveis do Common Crawl/FineWeb2, proveniência por documento (URL ou identificador rastreável), atribuição, integridade e revisão de PII/conteúdo de terceiros. Demonstrar que os direitos cobrem treinamento comercial da BACH e os derivados pretendidos, inclusive checkpoint distribution, antes de alterar qualquer permissão. Excluir integralmente subset=synthetic. Fazer hash-pinning, deduplicação e divisão por origem/família antes de calcular tokens BPE e executar preflight.",
+      "exclusions": [
+        "todos os 1.586.155 documentos do subset synthetic e qualquer texto gerado/completado por LLM",
+        "registros sem origem identificável além do rótulo agregado C4/FineWeb2",
+        "conteúdo C4 sem comprovação dos direitos/termos upstream aplicáveis e das obrigações do Common Crawl",
+        "conteúdo FineWeb2 sem revisão da licença e proveniência original por registro",
+        "conteúdo com PII, dados sensíveis, material de terceiros ou direitos não resolvidos",
+        "uso como SFT humano, diálogo original ou avaliação independente"
+      ],
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "legal_reviewed": false,
+      "checkpoint_distribution_permission": false,
+      "sft_eligible": false,
+      "note": "Triagem documental do cartão público apenas. Nenhum Parquet foi baixado, nenhum registro foi importado e nenhuma permissão foi concedida. O corpus continua integralmente fora do treino até a resolução da proveniência e dos direitos por fonte/documento."
     }
   ],
   "training_gate": {
