@@ -187,5 +187,127 @@
     "pretraining_started": false,
     "sft_started": false,
     "checkpoint_modified": false
+  },
+  "research_update_bbm_2026_12_24": {
+    "status": "BIBLIOGRAPHIC_CANDIDATES_IDENTIFIED_RIGHTS_AND_DIGITAL_FILES_STILL_UNVERIFIED_FOR_BACH",
+    "legal_rule": "Lei 9.610/1998, art. 41: 70 anos contados de 1º de janeiro do ano seguinte ao falecimento; art. 43 trata de obras anônimas/pseudônimas, ressalvada a aplicação do art. 41 quando o autor se der a conhecer antes do prazo.",
+    "candidates": [
+      {
+        "candidate_id": "bbm-4000",
+        "title": "A Moreninha",
+        "author": "Joaquim Manuel de Macedo",
+        "author_death_date": "1882-04-11",
+        "estimated_public_domain_start_under_art_41": "1953-01-01",
+        "source_institution": "Biblioteca Brasiliana Guita e José Mindlin / USP",
+        "catalog_record": "https://digital.bbm.usp.br/handle/bbm/4000",
+        "edition": "1ª edição",
+        "publication": "Rio de Janeiro: Typographia Franceza, 1844",
+        "digital_file": "010670_COMPLETO.pdf (14.5 MB)",
+        "catalog_rights_label": "Domínio público",
+        "evidence": [
+          "Registro institucional identifica autor, primeira edição, editor, ano, idioma e classifica o exemplar como domínio público.",
+          "A ABL confirma falecimento em 11/04/1882 e publicação da obra em 1844."
+        ],
+        "risks_and_next_checks": [
+          "O catálogo descreve o objeto digital como PDF escaneado; a extração textual ainda não foi inspecionada.",
+          "Verificar se há estampas, legendas, elementos de terceiros ou contribuição editorial na digitalização; não importar imagens.",
+          "Obter os bytes integrais, gerar hash do arquivo bruto e do texto limpo, revisar OCR/transcrição e origem antes de qualquer uso."
+        ],
+        "rights_status": "UNVERIFIED_FOR_BACH",
+        "review_status": "0_OF_3_INDEPENDENT_REVIEWS",
+        "training_permission": false,
+        "commercial_use_permission": false,
+        "checkpoint_distribution_permission": false,
+        "split": null
+      },
+      {
+        "candidate_id": "bbm-4846",
+        "title": "Memórias de um sargento de milícias",
+        "author": "Manuel Antônio de Almeida",
+        "author_death_date": "1861-11-28",
+        "estimated_public_domain_start_under_art_41": "1932-01-01",
+        "source_institution": "Biblioteca Brasiliana Guita e José Mindlin / USP",
+        "catalog_record": "https://digital.bbm.usp.br/handle/bbm/4846",
+        "edition": "Edição original em dois tomos encadernados juntos",
+        "publication": "Tomo 1 publicado em 1854; tomo 2 publicado em 1855; Rio de Janeiro: Typographia Brasiliense de Maximiano Gomes Ribeiro",
+        "digital_file": "000284_COMPLETO.pdf (6.43 MB)",
+        "catalog_rights_label": "Domínio público",
+        "evidence": [
+          "Registro institucional descreve os dois tomos juntos e identifica o autor, a tipografia, os anos de publicação e a classificação de domínio público.",
+          "A ABL confirma que os folhetins foram reunidos em livro em 1854 e 1855, originalmente sob o pseudônimo Um Brasileiro; o nome do autor aparece na 3ª edição póstuma de 1863."
+        ],
+        "risks_and_next_checks": [
+          "Tratar os dois tomos como uma única unidade indivisível para revisão e split.",
+          "O nome autoral foi revelado na 3ª edição póstuma; verificar a documentação da edição digital exata e excluir eventual introdução ou material editorial não liberado.",
+          "Obter os bytes integrais, gerar hashes e revisar texto, OCR/transcrição e proveniência."
+        ],
+        "rights_status": "UNVERIFIED_FOR_BACH",
+        "review_status": "0_OF_3_INDEPENDENT_REVIEWS",
+        "training_permission": false,
+        "commercial_use_permission": false,
+        "checkpoint_distribution_permission": false,
+        "split": null
+      },
+      {
+        "candidate_id": "bbm-4865",
+        "title": "Inocência (catalogada como Innocencia)",
+        "author": "Alfredo d'Escragnolle Taunay (Visconde de Taunay)",
+        "author_death_date": "1899-01-25",
+        "estimated_public_domain_start_under_art_41": "1970-01-01",
+        "source_institution": "Biblioteca Brasiliana Guita e José Mindlin / USP",
+        "catalog_record": "https://digital.bbm.usp.br/handle/bbm/4865",
+        "edition": "Edição rara",
+        "publication": "Rio de Janeiro: Typographia Nacional, 1872",
+        "digital_file": "018974_COMPLETO.pdf (6.6 MB)",
+        "catalog_rights_label": "Domínio público",
+        "edition_pseudonym": "Sylvio Dinarte",
+        "evidence": [
+          "Registro institucional identifica a obra, o pseudônimo, o autor atribuído, a edição de 1872 e classifica o objeto como domínio público.",
+          "A ABL confirma a identidade de Taunay, falecimento em 25/01/1899 e uso do pseudônimo Sílvio Dinarte em suas obras de ficção."
+        ],
+        "risks_and_next_checks": [
+          "Confirmar a cadeia documental que liga o pseudônimo Sylvio Dinarte ao autor e a edição específica.",
+          "Inspecionar a digitalização para contribuições editoriais, notas, imagens e componentes de terceiros; excluir elementos não liberados.",
+          "Obter os bytes integrais, gerar hashes e revisar transcrição/proveniência antes de qualquer ingestão."
+        ],
+        "rights_status": "UNVERIFIED_FOR_BACH",
+        "review_status": "0_OF_3_INDEPENDENT_REVIEWS",
+        "training_permission": false,
+        "commercial_use_permission": false,
+        "checkpoint_distribution_permission": false,
+        "split": null
+      }
+    ],
+    "sources": [
+      "https://digital.bbm.usp.br/handle/bbm/4000",
+      "https://digital.bbm.usp.br/handle/bbm/4846",
+      "https://digital.bbm.usp.br/handle/bbm/4865",
+      "https://www.academia.org.br/academicos/joaquim-manuel-de-macedo/biografia",
+      "https://www.academia.org.br/academicos/manuel-antonio-de-almeida/biografia",
+      "https://www.academia.org.br/academicos/visconde-de-taunay/biografia",
+      "https://www.planalto.gov.br/ccivil_03/leis/l9610.htm"
+    ],
+    "integrity_and_training_gates": {
+      "exact_source_bytes_downloaded": false,
+      "source_raw_sha256": null,
+      "normalized_body_sha256": null,
+      "clean_text_sha256": null,
+      "independent_reviews": "0_OF_3_FOR_EACH_CANDIDATE",
+      "training_permission": false,
+      "commercial_use_permission": false,
+      "checkpoint_distribution_permission": false,
+      "corpus_imported": false,
+      "splits_assigned": false,
+      "tokenizer_training_started": false,
+      "pretraining_started": false,
+      "sft_started": false,
+      "checkpoint_modified": false
+    },
+    "next_actions": [
+      "Baixar os arquivos originais por uma rota autorizada de runner e calcular hashes dos bytes exatos.",
+      "Examinar as páginas e a camada textual/OCR, delimitando texto autoral de introduções, notas, estampas e materiais de terceiros.",
+      "Obter três revisões humanas distintas por obra, cada uma assinada em relação ao hash exato do texto limpo.",
+      "Manter cada item em quarentena até aprovação explícita de direitos para treinamento, uso comercial e distribuição de checkpoints."
+    ]
   }
 }
