@@ -180,3 +180,13 @@ A auditoria das rotas de workflow encontrou quatro caminhos que ainda podiam con
 
 Os quatro jobs foram desativados com `if: false`, e os testes de regressão verificam esse bloqueio. O workflow legado `treinar-bachgpt-oasst-v2.yml` já estava desativado; agora ele também é coberto pelo teste. Nenhum checkpoint ou dataset foi baixado, ativado ou modificado por esta correção. A reativação exige nova revisão independente de direitos, aprovação formal dos dados, escala/diversidade e preflight estrito concluído.
 
+
+## Bloqueio das duas rotas antigas de treinamento — 25/12/2026
+
+A varredura dos workflows encontrou mais duas rotas que não respeitavam a quarentena/preflight:
+
+- `.github/workflows/treinar-bachgpt-v2-sft-eos.yml` recebia um `oasst_run_id`, baixava o pacote OASST e treinava dois candidatos SFT EOS. A frase manual de autorização não substitui direitos comerciais nem revisão independente; por isso o job ficou desativado.
+- `.github/workflows/treinar-bachgpt-gutenberg-v1.yml` preparava o corpus com estado `CANDIDATE_PREPARED_PENDING_STRICT_PREFLIGHT` e iniciava o pré-treino logo depois. O upload dos relatórios de preflight ocorria depois do passo de treino, sem executar o preflight estrito antes dos pesos. Essa rota v1 também ficou desativada.
+
+Os testes de regressão agora exigem que ambos os jobs permaneçam com `if: ${{ false }}`. O fluxo futuro autorizado de pré-treino é o workflow base, que executa `scripts/preflight_strict_pretraining.py` antes do treino; o SFT próprio permanece condicionado a um corpus humano com direitos aprovados e ao preflight aprovado.
+
