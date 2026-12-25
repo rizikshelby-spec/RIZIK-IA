@@ -101,8 +101,8 @@ jobs:
       - name: Selecionar candidato SFT próprio validado (sem fallback OASST)
         id: neural_candidate
         env:
-          GH_TOKEN: \${{ secrets.GITHUB_TOKEN }}
-          TRAINING_RUN_ID: \${{ inputs.training_run_id || '' }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TRAINING_RUN_ID: ${{ inputs.training_run_id || '' }}
         shell: bash
         run: |
           set -euo pipefail
