@@ -16,7 +16,7 @@ Atribuir exatamente um estado:
 Resposta parcialmente correta entra como **erro** no placar binário e recebe `partial=true`, com justificativa. Não arredondar parcial para acerto. A resposta esperada é referência curta; o critério de aceitação é a regra principal.
 
 ## Registro por item
-Criar CSV UTF-8 com colunas `id,status,partial,reason,reviewer`. O ID e a categoria são obtidos do JSONL original e não devem ser reescritos. Exemplo:
+Criar CSV UTF-8 com colunas `id,response,status,partial,reason,reviewer`. O ID e a categoria são obtidos do JSONL original e não devem ser reescritos. Exemplo:
 ```csv
 id,status,partial,reason,reviewer
 BACH-EVAL-saudacao-001,"Bom dia! Como vai?",acerto,false,"Saudação matinal cordial presente.",revisor-01
