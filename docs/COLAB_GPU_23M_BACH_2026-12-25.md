@@ -48,6 +48,6 @@ Para preservar a saída, use **Save Version** e salve os outputs. Para retomar e
 
 ## Testes e limites
 
-`scripts/testar_portao_dados_solo_colab.py` contém 16 testes do portão. `scripts/testar_notebook_kaggle.py` valida sintaxe das células e presença dos gates, detecção CUDA, pré-checagem de download, checkpoint e isolamento da avaliação 200. O workflow executa ambos.
+`scripts/testar_portao_dados_solo_colab.py` contém 16 testes do portão. `scripts/testar_notebook_kaggle.py` valida sintaxe, nomes globais, perfil pequeno, isolamento da avaliação 200 e os controles de download/checkpoint. Também executa o preflight Kaggle, o portão solo real com três arquivos temporários licenciados, o tokenizer simulado e a instanciação de `BACHGPT` em dois cenários: CUDA disponível e CPU. O simulador para imediatamente após `model.to(device)`; não cria otimizador, não executa passos de treino e não abre as 200 perguntas. O ambiente de teste usa módulos simulados, sem baixar fontes externas ou acessar dados reais.
 
-Os testes também verificam a função `load_source_text`, o destino ambiental do relatório, a interrupção do preflight e o perfil pequeno. Esses testes estáticos não comprovam uma execução real no Kaggle. Ainda será necessário executar o preflight em uma sessão GPU real e revisar o relatório antes de autorizar treino. Nenhum treino Kaggle/Colab foi executado nesta adaptação; nenhum checkpoint ou resultado de loss foi produzido.
+O modo normal `DRY_RUN=True` continua encerrando após o portão solo em CPU, sem tokenizer nem modelo. Os testes de execução simulada não equivalem a uma sessão de GPU real do Kaggle. Nenhum treino Kaggle/Colab foi executado nesta correção; nenhum checkpoint, loss de treino ou resultado de avaliação 200 foi produzido.
