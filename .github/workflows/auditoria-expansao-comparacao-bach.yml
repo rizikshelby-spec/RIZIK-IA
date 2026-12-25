@@ -4,6 +4,10 @@ on:
   pull_request:
     paths:
       - "docs/PLANO_EXPANSAO_AUDITORIA_COMPARACAO_BACH_2026-12-25.md"
+      - "docs/PROTOCOLO_MANIFESTOS_PRIVACIDADE_BACH.md"
+      - "manifestos/**"
+      - "scripts/filtrar_privacidade_fontes_bach.py"
+      - "scripts/testar_filtrar_privacidade_fontes_bach.py"
       - "scripts/auditar_qualidade_dialogos_ptbr.py"
       - "scripts/normalizar_dialogos_ptbr_quarentena.py"
       - "scripts/comparar_modelo_pequeno_rodada_anterior.py"
@@ -31,6 +35,7 @@ jobs:
           python -m unittest scripts.testar_auditoria_qualidade_dialogos_ptbr -v
           python -m unittest scripts.testar_normalizar_dialogos_ptbr_quarentena -v
           python -m unittest scripts.testar_comparar_modelo_pequeno_rodada_anterior -v
+          python -m unittest scripts.testar_filtrar_privacidade_fontes_bach -v
       - name: Baixar somente a contribuição BACH já licenciada para auditoria isolada
         run: |
           git fetch --no-tags origin bach-dialogos-originais-ptbr-2026-12-25
