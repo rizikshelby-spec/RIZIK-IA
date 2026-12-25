@@ -28,10 +28,11 @@
     "oasst_upstream_archives": 2
   },
   "review_queue_handoff": {
-    "filename": "bach-review-queue-44-documents-132-slots.csv",
-    "sha256": "8284a5249688a0d499f589fbdde5130f01881739cf82bbae9288603df185ad15",
+    "filename": "data/independent_reviews/bach-review-queue-44-documents-132-slots.csv",
+    "sha256": "7aa85fe0458e0dd0ce3cafbf0f767aec4d29e72770546b104d20c311815459c4",
     "rows": 132,
-    "unique_documents": 44
+    "unique_documents": 44,
+    "source": "reconstructed from the 12-work Gutenberg corpus manifest, 11-act official legislation manifest, 14 Gutenberg quarantine candidate manifest, 5-source supplemental review CSV, and two pinned OASST upstream archive hashes"
   },
   "policy": {
     "three_distinct_reviewers_per_document": true,
@@ -57,6 +58,8 @@
     "minimum_training_authors": 4,
     "maximum_dominant_author_share": 0.5,
     "unseen_author_validation_required": true,
-    "unseen_author_test_required": true
+    "unseen_author_test_required": true,
+    "source_hash_capture_pending_documents": 11,
+    "note": "The 11 official-act records have no per-document content SHA-256 in the current source manifest. Their review slots remain blocked until exact official bytes are captured and hash-pinned; do not infer hashes from URLs or metadata."
   }
 }
