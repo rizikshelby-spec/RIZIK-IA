@@ -32,6 +32,19 @@ def rebuild(output_dir: Path) -> dict:
             raise ValueError(f"PG-{ebook_id}: fonte excede 20 MiB")
         raw_hash=sha256(raw)
         cleaned, stats=clean_payload(raw, ebook_id, "utf-8", False)
+        if ebook_id == "38496":
+            # Exclude the Project Gutenberg proofreader-credit block, which is not part of Alencar's work.
+            lines = cleaned.splitlines()
+            while lines and (
+                not lines[0].strip()
+                or lines[0].startswith("Produced by ")
+                or lines[0].startswith("Rory OConor")
+                or lines[0].startswith("at https://www.pgdp.net")
+            ):
+                lines.pop(0)
+            cleaned = "\n".join(lines).strip() + "\n"
+            stats["clean_characters"] = len(cleaned)
+            stats["letter_characters"] = sum(ch.isalpha() for ch in cleaned)
         clean_bytes=cleaned.encode("utf-8")
         clean_hash=sha256(clean_bytes)
         (output_dir/f"PG-{ebook_id}-clean.txt").write_bytes(clean_bytes)
