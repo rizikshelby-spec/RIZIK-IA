@@ -73,8 +73,8 @@ jobs:
             exit 1
           fi
           url="https://rizikshelby-spec.github.io/RIZIK-IA/"
-          for tentativa in $(seq 1 90); do
-            if curl --fail --silent --show-error --header "Cache-Control: no-cache" "$url?audit-check=$(date +%s%N)" -o /tmp/bach-site.html 2>/dev/null; then
+          for tentativa in $(seq 1 35); do
+            if curl --fail --silent --show-error --connect-timeout 3 --max-time 8 --header "Cache-Control: no-cache" "$url?audit-check=$(date +%s%N)" -o /tmp/bach-site.html 2>/dev/null; then
               if grep -Fq "$expected_build" /tmp/bach-site.html \
                 && grep -Fq "$expected_llm" /tmp/bach-site.html \
                 && grep -Fq "$expected_cognition" /tmp/bach-site.html \
@@ -82,8 +82,8 @@ jobs:
                 && grep -Fq "$expected_perception" /tmp/bach-site.html \
                 && grep -Fq "$expected_sources" /tmp/bach-site.html \
                 && grep -Fq "$expected_catalogs" /tmp/bach-site.html \
-                && curl --fail --silent --show-error "$url/artifacts/bach-core/manifest.json?audit-check=$(date +%s%N)" -o /tmp/bach-core-manifest.json 2>/dev/null \
-                && curl --fail --silent --show-error "$url/artifacts/bach-core/experimental-status.json?audit-check=$(date +%s%N)" -o /tmp/bach-core-status.json 2>/dev/null; then
+                && curl --fail --silent --show-error --connect-timeout 3 --max-time 8 "$url/artifacts/bach-core/manifest.json?audit-check=$(date +%s%N)" -o /tmp/bach-core-manifest.json 2>/dev/null \
+                && curl --fail --silent --show-error --connect-timeout 3 --max-time 8 "$url/artifacts/bach-core/experimental-status.json?audit-check=$(date +%s%N)" -o /tmp/bach-core-status.json 2>/dev/null; then
                 actual_architecture="$(python3 -c 'import json;print(json.load(open("/tmp/bach-core-manifest.json"))["architecture"])')"
                 actual_tokenizer="$(python3 -c 'import json;print(json.load(open("/tmp/bach-core-manifest.json"))["tokenizer_type"])')"
                 status_architecture="$(python3 -c 'import json;print(json.load(open("/tmp/bach-core-status.json"))["model_architecture"])')"
@@ -94,7 +94,7 @@ jobs:
               fi
             fi
             echo "Aguardando publicação ($tentativa/90)..."
-            sleep 10
+            sleep 5
           done
           echo "::error::A versão auditada não apareceu no GitHub Pages dentro do prazo."
           exit 1
@@ -128,7 +128,7 @@ jobs:
         run: |
           python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/bach-preview.log 2>&1 &
           for tentativa in $(seq 1 30); do
-            if curl --fail --silent http://127.0.0.1:4173/ >/dev/null; then exit 0; fi
+            if curl --fail --silent --connect-timeout 1 --max-time 2 http://127.0.0.1:4173/ >/dev/null; then exit 0; fi
             sleep 1
           done
           cat /tmp/bach-preview.log
