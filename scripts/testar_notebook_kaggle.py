@@ -665,17 +665,38 @@ class KaggleNotebookTests(unittest.TestCase):
             self.assertTrue(scaler.unscaled and scaler.updated)
             self.assertAlmostEqual(loss, 2.0)
 
-    def test_sft_preflight_rejects_unapproved_source(self):
+    def test_sft_preflight_does_not_require_three_independent_reviews(self):
+        helpers = self._load_sft_helpers()
+        source = {
+            "status": "approved", "quality_status": "approved",
+            "dataset": "Polygl0t/gigaverbo-v3-sft",
+            "config": "general-no-reasoning",
+            "license": {"name": "Apache-2.0", "verified": True,
+                        "evidence_url": "https://www.apache.org/licenses/LICENSE-2.0"},
+            "obligation": "Manter aviso Apache-2.0 e registrar origem sintética.",
+            "dataset_file_sha256": "a" * 64,
+            "reviewed_document_sha256": "a" * 64,
+            "uses": ["sft"], "training_permission": True,
+            "commercial_use_allowed": True, "quarantine": False,
+            "rejected": False, "reviews": {
+                "content_review": None, "independent_rights_review": None,
+                "commercial_review": None
+            }
+        }
+        blockers = helpers["_sft_source_blockers"](source, "gigaverbo-v3-sft-general")
+        self.assertEqual(blockers, [])
+
+    def test_sft_preflight_blocks_only_ineligible_source_without_blocking_others(self):
         helpers = self._load_sft_helpers()
         source = {
             "status": "pending", "quality_status": "rejected",
             "training_permission": False, "commercial_use_allowed": False,
-            "legal_reviewed": False, "uses": ["sft"], "quarantine": True
+            "uses": ["sft"], "quarantine": True
         }
         blockers = helpers["_sft_source_blockers"](source, "blocked-source")
-        self.assertGreaterEqual(len(blockers), 5)
         self.assertTrue(any("quarentena" in item for item in blockers))
         self.assertTrue(any("licença clara" in item for item in blockers))
+        self.assertTrue(any("fora da allowlist" in item for item in blockers))
 
 
 if __name__ == "__main__":
