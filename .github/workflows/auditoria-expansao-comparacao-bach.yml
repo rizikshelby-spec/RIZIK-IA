@@ -5,8 +5,10 @@ on:
     paths:
       - "docs/PLANO_EXPANSAO_AUDITORIA_COMPARACAO_BACH_2026-12-25.md"
       - "scripts/auditar_qualidade_dialogos_ptbr.py"
+      - "scripts/normalizar_dialogos_ptbr_quarentena.py"
       - "scripts/comparar_modelo_pequeno_rodada_anterior.py"
       - "scripts/testar_auditoria_qualidade_dialogos_ptbr.py"
+      - "scripts/testar_normalizar_dialogos_ptbr_quarentena.py"
       - "scripts/testar_comparar_modelo_pequeno_rodada_anterior.py"
       - ".github/workflows/auditoria-expansao-comparacao-bach.yml"
   push:
@@ -17,14 +19,62 @@ permissions:
   contents: read
 
 jobs:
-  testes:
+  testes-e-auditoria-dialogos:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Testar auditoria de qualidade e comparador pareado
+      - name: Testar auditoria, normalização e comparador pareado
         run: |
           python -m unittest scripts.testar_auditoria_qualidade_dialogos_ptbr -v
+          python -m unittest scripts.testar_normalizar_dialogos_ptbr_quarentena -v
           python -m unittest scripts.testar_comparar_modelo_pequeno_rodada_anterior -v
+      - name: Baixar somente a contribuição BACH já licenciada para auditoria isolada
+        run: |
+          git fetch --no-tags origin bach-dialogos-originais-ptbr-2026-12-25
+          mkdir -p /tmp/bach-dialogos
+          git show FETCH_HEAD:corpus_conversas/contribuicoes_bach_originais_ptbr_2026-12-25/conversas.jsonl > /tmp/bach-dialogos/original.jsonl
+          git show FETCH_HEAD:corpus_conversas/contribuicoes_bach_originais_ptbr_2026-12-25/fontes.json > /tmp/bach-dialogos/fontes.json
+      - name: Auditoria antes
+        run: |
+          python scripts/auditar_qualidade_dialogos_ptbr.py /tmp/bach-dialogos/original.jsonl --manifest /tmp/bach-dialogos/fontes.json --output /tmp/bach-dialogos/antes.json
+      - name: Gerar candidato variado em quarentena
+        run: |
+          python scripts/normalizar_dialogos_ptbr_quarentena.py /tmp/bach-dialogos/original.jsonl /tmp/bach-dialogos/candidato.jsonl --report /tmp/bach-dialogos/transformacao.json
+      - name: Auditoria depois
+        run: |
+          python scripts/auditar_qualidade_dialogos_ptbr.py /tmp/bach-dialogos/candidato.jsonl --output /tmp/bach-dialogos/depois.json
+          python - <<'PY'
+          import json
+          a=json.load(open('/tmp/bach-dialogos/antes.json',encoding='utf-8'))
+          b=json.load(open('/tmp/bach-dialogos/depois.json',encoding='utf-8'))
+          t=json.load(open('/tmp/bach-dialogos/transformacao.json',encoding='utf-8'))
+          print(json.dumps({
+            'records_before_after':[a['records'],b['records']],
+            'unique_openings_3_before_after':[a['opening_3_word_unique'],b['opening_3_word_unique']],
+            'top_openings_3_before':a['opening_3_word_top'][:5],
+            'top_openings_3_after':b['opening_3_word_top'][:5],
+            'top_openings_5_before':a['opening_5_word_top'][:5],
+            'top_openings_5_after':b['opening_5_word_top'][:5],
+            'answer_words_before_after':[a['assistant_words'],b['assistant_words']],
+            'changed_answers':t['changed_answers'],
+            'source_sha256':t['source_sha256'],
+            'candidate_sha256':t['candidate_sha256'],
+            'quarantine':t['quarantine'],
+            'human_quality_reviewed':t['human_quality_reviewed'],
+            'training_authorized_by_transform':t['training_authorized_by_transform']
+          },ensure_ascii=False,indent=2))
+          assert a['records']==b['records']==500
+          assert t['source_sha256']==a['file_sha256']
+          assert t['candidate_sha256']==b['file_sha256']
+          assert t['quarantine'] and not t['training_authorized_by_transform']
+          PY
+      - name: Guardar relatórios e candidato em quarentena
+        uses: actions/upload-artifact@v4
+        with:
+          name: bach-dialogos-ptbr-auditoria-antes-depois-quarentena
+          path: /tmp/bach-dialogos/
+          if-no-files-found: error
+          retention-days: 14
