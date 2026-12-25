@@ -23,7 +23,7 @@ A célula SFT usa um manifesto separado em BACH_CORPUS/sft/fontes.json (ou BACH_
 Cada fonte precisa, cumulativamente:
 - autorização explícita do proprietário para treinamento, uso comercial, adaptação e distribuição de checkpoint;
 - licença identificada, verificada e com evidência;
-- três revisões independentes, por pessoas distintas, ligadas ao SHA-256 exato: conteúdo/naturalidade, direitos no Brasil e uso comercial/checkpoint;
+- não exige três pareceres humanos independentes como bloqueio técnico. O histórico global permanece em 44 documentos, 132 slots e 0 pareceres concluídos, sem fabricar pareceres. Cada fonte é avaliada individualmente por licença verificável, obrigação registrada, autorização de treinamento e uso comercial, finalidade SFT, status e SHA-256 exato;
 - revisão de naturalidade, repetição de aberturas e frases-modelo, integridade da edição, material de terceiros e privacidade;
 - status e qualidade aprovados, sem quarentena ou reprovação.
 
@@ -44,11 +44,17 @@ sft_report.json registra:
 
 A heurística pode separar candidatos potencialmente bons/ruins para inspeção, mas não substitui avaliação humana. A execução simulada não cria nem usa diálogos de treino reais; ela usa apenas fixtures temporárias para validar o fluxo técnico.
 
+## Allowlist conversacional desta rodada
+
+Somente entram fontes Apache-2.0 com hash conferido e autorização operacional explícita: GigaVerbo v3 `general-no-reasoning` e `instruct-no-reasoning`, limitadas a respostas do assistente com até 70 palavras, e os 500 diálogos originais PT-BR com licença Apache-2.0 confirmada pelo proprietário e hash vinculado. Um candidato corrigido só pode entrar se o manifesto declarar `candidate_corrected=true`, `opening_audit_passed=true`, licença Apache-2.0, autorização e hash exato; sem essa evidência permanece excluído. O auditor global de aberturas de cinco palavras e quatro-gramas continua obrigatório. Fontes reprovadas, padronizadas sem conferência, OASST sem filtro, não comerciais ou fora da allowlist são excluídas individualmente com motivo no relatório; não bloqueiam as fontes elegíveis.
+
+O manifesto mantém `source/dataset/config`, licença, obrigação, hash esperado e conferido, autorização e split. As fontes SFT não são usadas no pré-treino nem no tokenizer.
+
 ## Bloqueio atual do material
 
 O lote corpus_conversas/conversas.jsonl contém 232 exemplos gerados por IA, e o manifesto atual declara training_permission=false, commercial_use_allowed=false e legal_reviewed=false. Ele continua excluído de pré-treino, SFT, embeddings, RAG e avaliação.
 
-OASST1/OASST2 permanecem em quarentena até completar as revisões independentes por arquivo. A fila documental registra 44 documentos, 132 pareceres independentes obrigatórios e 0 concluídos. Portanto, no snapshot auditado não há corpus conversacional liberado para SFT. O notebook escreve um relatório de bloqueio, preserva o checkpoint-base e não executa nenhum passo conversacional até receber um manifesto aprovado.
+OASST1/OASST2 permanecem em quarentena por falta de filtro e autorização comercial verificável. A fila documental continua registrada como 44 documentos, 132 slots e 0 pareceres concluídos; esse histórico não é alterado nem convertido em aprovação. A ausência de pareceres não bloqueia, por si só, uma fonte Apache-2.0 elegível com licença, obrigação, autorização e hash verificáveis. Fontes não elegíveis são excluídas individualmente.
 
 ## Avaliação 200 e casos congelados
 
@@ -62,4 +68,4 @@ A avaliação de 200 perguntas só abre após o SFT terminar; permanece somente 
 4. Revisar manualmente os exemplos reais gerados, incluindo casos bons e ruins, e executar avaliação neural independente de conversas multi-turno.
 5. Exigir o portão neural independente antes de qualquer declaração de aprovação. CI verde e score lexical de 200 não aprovam conversa normal.
 
-**Estado desta alteração:** implementação e simulação de primeiro passo; nenhum SFT real foi executado, nenhum checkpoint conversacional foi produzido e nada foi mesclado.
+**Estado desta alteração:** ajuste de política e auditoria do SFT; nenhum SFT real foi executado nesta alteração, nenhum checkpoint conversacional foi produzido e nada foi mesclado. CI verde comprova os testes técnicos, não aprovação neural.
