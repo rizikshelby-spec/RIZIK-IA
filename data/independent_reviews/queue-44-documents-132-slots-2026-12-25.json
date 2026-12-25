@@ -2,11 +2,11 @@
   "schema_version": 1,
   "created_date": "2026-12-25",
   "status": "pending_human_review_not_training_authorized",
-  "document_count": 44,
+  "document_count": 48,
   "review_roles_per_document": 3,
-  "review_slot_count": 132,
+  "review_slot_count": 144,
   "completed_review_slots": 0,
-  "pending_review_slots": 132,
+  "pending_review_slots": 144,
   "review_roles": [
     {
       "id": "content_review",
@@ -25,16 +25,17 @@
     "current_pretraining_corpus": 23,
     "gutenberg_candidate_14": 14,
     "gutenberg_supplemental_5": 5,
-    "oasst_upstream_archives": 2
+    "oasst_upstream_archives": 2,
+    "bbm_quarantine_candidates": 4
   },
   "review_queue_handoff": {
     "filename": "bach-review-queue-44-documents-132-slots.csv",
-    "sha256": "ddfbca1d388497c4401be92ea8a6f49e04994d683eb93f1c1ea5ac17feb8b325",
-    "rows": 132,
-    "unique_documents": 44,
+    "sha256": "a99b9f2f130e4d7b9f8230d65ca8367f3c695ede3c06443176a6950207c5fd76",
+    "rows": 144,
+    "unique_documents": 48,
     "path": "data/independent_reviews/bach-review-queue-44-documents-132-slots.csv",
     "verified_against_branch_file": true,
-    "hash_basis": "SHA-256 of exact UTF-8 CSV bytes retrieved from the PR branch; header plus 132 data rows."
+    "hash_basis": "SHA-256 of exact UTF-8 CSV bytes retrieved from this PR branch; header plus 144 data rows."
   },
   "policy": {
     "three_distinct_reviewers_per_document": true,
@@ -67,6 +68,10 @@
     "Each document has one slot for content_review, independent_rights_review and commercial_review.",
     "Every row preserves expected_sha256 and hash basis. The two OASST entries use the exact compressed-file SHA-256 with revision and file name pinned.",
     "No reviewer is assigned and no opinion is prefilled. Three distinct reviewer pseudonyms per document are required, independent of the project owner.",
-    "Permissions remain false until documented human reviews and preflight approval."
+    "Permissions remain false until documented human reviews and preflight approval.",
+    "Expanded review handoff with four quarantine-only Brasiliana/USP PDF extraction candidates; queue now has 48 unique documents and 144 independent review slots.",
+    "BBM hashes refer to NFC-normalized pypdf extracted text, not a clean transcription or source PDF; raw PDF SHA-256 is preserved in each row's notes. All four require complete human QA, and no OCR was performed.",
+    "BBM-4865 (Inocência / Visconde de Taunay) belongs to the same author family as Gutenberg candidate PG-68635; any eventual split must keep the family together.",
+    "All four BBM records remain unapproved and all training, commercial-use, and checkpoint-distribution permissions remain false."
   ]
 }
