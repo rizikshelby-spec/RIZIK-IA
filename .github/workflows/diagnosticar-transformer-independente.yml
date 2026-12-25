@@ -22,7 +22,7 @@ permissions:
   contents: read
 jobs:
   diagnostic:
-    if: false # não carregar artefato OASST enquanto a fonte estiver em quarentena.
+    if: ${{ false }} # não carregar artefato OASST enquanto a fonte estiver em quarentena.
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
