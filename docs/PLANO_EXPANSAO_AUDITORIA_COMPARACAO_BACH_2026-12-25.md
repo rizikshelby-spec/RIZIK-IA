@@ -158,6 +158,37 @@ A melhora medida é estrutural: concentração de aberturas menor, unicidade int
 
 A matriz individual, evidências, obrigações, riscos e decisões está em [AUDITORIA_FONTE_A_FONTE_EXPANSAO_BACH_2026-12-25.md](AUDITORIA_FONTE_A_FONTE_EXPANSAO_BACH_2026-12-25.md).
 
-Resumo da auditoria documental: 16 fontes candidatas avaliadas; 4 liberadas somente para ingestão controlada/recurso auxiliar (DOU, Wikidata nos namespaces CC0, CLDR e Common Voice condicionado ao MDC); 11 em quarentena (Dataseek livros, SciELO, eduCAPES, Tatoeba, Carolina, OPUS/CAPES, Pirá por componentes, BRATAO, C-ORAL-BRASIL/TalkBank, OASST e FutureBeeAI); 1 reprovada na forma atual (MovieDlgPT-BR/Cornell). Nenhuma fonte foi baixada; tokens BPE medidos = 0; hashes de amostras = 0; nenhum treino iniciado.
+Resumo da auditoria documental: 16 fontes candidatas avaliadas; 3 liberadas somente para ingestão condicional/recurso auxiliar (Wikidata nos namespaces CC0, CLDR e Common Voice condicionado ao MDC); 12 em quarentena (Dataseek livros, DOU, SciELO, eduCAPES, Tatoeba, Carolina, OPUS/CAPES, Pirá por componentes, BRATAO, C-ORAL-BRASIL/TalkBank, OASST e FutureBeeAI); 1 reprovada na forma atual (MovieDlgPT-BR/Cornell). Nenhuma fonte foi baixada; tokens BPE medidos = 0; hashes de amostras = 0; nenhum treino iniciado.
 
 A estimativa combinada dos dois cartões Dataseek foi corrigida de 107,9M para ~95,90M tokens, conforme fator 4,5 caracteres/token informado pelos próprios cartões. Os cartões informam ausência de limpeza de PII; nenhum dos dois volumes brutos é automaticamente volume liberado para treino.
+
+
+## 6. Manifestos e filtros de privacidade — sem download ou treino
+
+Arquivos adicionados:
+- `manifestos/fontes_expansao_bach.json`: catálogo de fontes e permissões; mantém `automatic_download_authorized=false`, `training_authorized=false) e `training_gate=blocked` para todas as fontes.
+- `manifestos/esquema_fontes_bach.schema.json`: esquema de validação do manifesto.
+- `scripts/filtrar_privacidade_fontes_bach.py`: preflight local para JSONL já disponível.
+- `scripts/testar_filtrar_privacidade_fontes_bach.py`: testes com fixtures sintéticas.
+
+A classificação foi conservadoramente corrigida: DOU voltou para quarentena porque a página oficial da Imprensa Nacional descreve dados abertos com crédito à fonte, mas não confirma a licença CC0 exata do snapshot Dataseek. O total agora é 3 fontes condicionalmente liberadas e 12 em quarentena, mais 1 reprovada.
+
+O filtro:
+1. Calcula SHA-256 da entrada e da saída aceita.
+2. Detecta candidatos a e-mail, telefone brasileiro, CPF, CNPJ e IPv4, sem imprimir valores.
+3. Para Common Voice, conserva apenas o campo `sentence`, descarta metadados de identidade e exige texto não vazio.
+4. Para Wikidata, exclui entidades com `P31=Q5` e remove propriedades pessoais listadas no manifesto.
+5. Coloca registros suspeitos em quarentena lógica, registrando apenas índice, hash e códigos de detector; não escreve o conteúdo suspeito no relatório.
+6. Marca revisão manual obrigatória e nunca autoriza treinamento.
+
+Exemplo de execução somente depois de o operador obter um snapshot aprovado e verificar sua versão/licença/hash:
+
+```bash
+python scripts/filtrar_privacidade_fontes_bach.py entrada.jsonl \
+  --profile common_voice_text_only \
+  --source-id mozilla_common_voice_pt_br_text \
+  --output saida_preflight.jsonl \
+  --report relatorio_privacidade.json
+```
+
+Para Wikidata, usar `--profile wikidata_non_person_entities`; para CLDR e outros textos, usar `--profile generic_text_scan`. O script não baixa arquivos. O operador deve manter a entrada bruta em armazenamento privado; não publicar entrada, saída, registros suspeitos ou amostras. A saída aceita ainda requer revisão manual, deduplicação, verificação de proveniência, splits e gate de licença. O DOU não deve ser ingerido até resolução documental da licença. Nenhuma fonte está liberada para treino nesta etapa.
