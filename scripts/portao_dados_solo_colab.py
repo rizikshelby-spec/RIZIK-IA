@@ -77,7 +77,7 @@ def evaluate_source(source: dict, data_root: Path) -> tuple[bool, list[str], dic
         else:
             path = Path(data_root) / rel
 
-    if _is_frozen(source, relative):
+    if _is_frozen(source, relative) or source.get("frozen_case") is True or source.get("caso_congelado") is True:
         reasons.append("caso congelado/31 casos: exclusão obrigatória")
     if any(marker in relative.casefold() for marker in EVAL_MARKERS):
         reasons.append("benchmark de 200 perguntas é somente medição; proibido no treino")
@@ -140,12 +140,17 @@ def evaluate_source(source: dict, data_root: Path) -> tuple[bool, list[str], dic
 def filter_manifest(manifest: dict, data_root: Path) -> dict:
     if not isinstance(manifest, dict) or not isinstance(manifest.get("sources"), list):
         raise ValueError("Manifesto inválido: esperado objeto JSON com lista sources.")
-    historical = manifest.get("historical_review_record", {})
-    if historical:
-        if historical.get("documents") != 44 or historical.get("review_slots") != 132 or historical.get("completed_opinions") != 0:
-            raise ValueError("O histórico 44 documentos/132 slots/0 pareceres deve ser preservado exatamente.")
-        if historical.get("independent_reviews_claimed") is not False:
-            raise ValueError("Não se pode declarar verificação solo como revisão independente.")
+    historical = manifest.get("historical_review_record", {
+        "documents": 44,
+        "review_slots": 132,
+        "completed_opinions": 0,
+        "independent_reviews_claimed": False,
+        "record_origin": "owner-provided historical record; not an independent review",
+    })
+    if historical.get("documents") != 44 or historical.get("review_slots") != 132 or historical.get("completed_opinions") != 0:
+        raise ValueError("O histórico 44 documentos/132 slots/0 pareceres deve ser preservado exatamente.")
+    if historical.get("independent_reviews_claimed") is not False:
+        raise ValueError("Não se pode declarar verificação solo como revisão independente.")
     allowed, blocked = [], []
     seen_ids = set()
     for source in manifest["sources"]:
