@@ -1,0 +1,232 @@
+{
+  "auditoria_mistura": {
+    "treino_fontes": {
+      "gigaverbo-general": 1400,
+      "gigaverbo-instruct": 1746,
+      "dialogos-originais": 408
+    },
+    "validacao_fontes": {
+      "gigaverbo-general": 68,
+      "gigaverbo-instruct": 91,
+      "dialogos-originais": 21
+    },
+    "rejeitados_treino": {
+      "resposta_fora_tamanho": 29571,
+      "pergunta_longa": 4277,
+      "duplicada": 9,
+      "formatacao": 3,
+      "abertura_repetida": 119
+    },
+    "aberturas_mais_comuns": [
+      [
+        "por favor forneca",
+        40
+      ],
+      [
+        "por que o",
+        40
+      ],
+      [
+        "a frase expressa",
+        40
+      ],
+      [
+        "vamos por partes",
+        40
+      ],
+      [
+        "uma forma simples",
+        40
+      ],
+      [
+        "claro por favor",
+        34
+      ],
+      [
+        "o sentimento expresso",
+        32
+      ],
+      [
+        "o sentimento da",
+        28
+      ]
+    ],
+    "pares_treino_com_peso": 4370,
+    "pares_curtos": 1831,
+    "exemplos_curto": 1811,
+    "exemplos_todo": 3425,
+    "exemplos_validacao": 178,
+    "excluidos": "rewriting/summarization/translation/system (respostas longas/roboticas), PR 349 reprovado"
+  },
+  "historico_a": [
+    {
+      "passo": 100,
+      "treino": 2.0685,
+      "validacao": 2.8376
+    },
+    {
+      "passo": 200,
+      "treino": 1.824,
+      "validacao": 2.7359
+    },
+    {
+      "passo": 300,
+      "treino": 1.8858,
+      "validacao": 2.701
+    },
+    {
+      "passo": 400,
+      "treino": 1.6185,
+      "validacao": 2.6562
+    },
+    {
+      "passo": 500,
+      "treino": 1.4206,
+      "validacao": 2.6608
+    },
+    {
+      "passo": 600,
+      "treino": 1.2431,
+      "validacao": 2.6597
+    },
+    {
+      "passo": 700,
+      "treino": 1.6295,
+      "validacao": 2.6559
+    },
+    {
+      "passo": 800,
+      "treino": 1.0158,
+      "validacao": 2.6655
+    }
+  ],
+  "historico_b": [
+    {
+      "passo": 100,
+      "treino": 2.8438,
+      "validacao": 2.4353
+    },
+    {
+      "passo": 200,
+      "treino": 2.6974,
+      "validacao": 2.3919
+    },
+    {
+      "passo": 300,
+      "treino": 2.7962,
+      "validacao": 2.3573
+    },
+    {
+      "passo": 400,
+      "treino": 2.8183,
+      "validacao": 2.3301
+    },
+    {
+      "passo": 500,
+      "treino": 3.1067,
+      "validacao": 2.3134
+    },
+    {
+      "passo": 600,
+      "treino": 2.7028,
+      "validacao": 2.3043
+    },
+    {
+      "passo": 700,
+      "treino": 1.8242,
+      "validacao": 2.2826
+    },
+    {
+      "passo": 800,
+      "treino": 2.5395,
+      "validacao": 2.274
+    },
+    {
+      "passo": 900,
+      "treino": 2.5977,
+      "validacao": 2.2595
+    },
+    {
+      "passo": 1000,
+      "treino": 2.827,
+      "validacao": 2.2506
+    },
+    {
+      "passo": 1100,
+      "treino": 2.8011,
+      "validacao": 2.2438
+    },
+    {
+      "passo": 1200,
+      "treino": 2.3901,
+      "validacao": 2.2358
+    },
+    {
+      "passo": 1300,
+      "treino": 2.4171,
+      "validacao": 2.23
+    },
+    {
+      "passo": 1400,
+      "treino": 2.6671,
+      "validacao": 2.231
+    },
+    {
+      "passo": 1500,
+      "treino": 2.4139,
+      "validacao": 2.2258
+    },
+    {
+      "passo": 1600,
+      "treino": 1.8766,
+      "validacao": 2.2258
+    },
+    {
+      "passo": 1700,
+      "treino": 2.3108,
+      "validacao": 2.2221
+    },
+    {
+      "passo": 1800,
+      "treino": 2.3611,
+      "validacao": 2.2195
+    },
+    {
+      "passo": 1900,
+      "treino": 2.5139,
+      "validacao": 2.2177
+    },
+    {
+      "passo": 2000,
+      "treino": 2.0091,
+      "validacao": 2.2179
+    }
+  ],
+  "grade_decodificacao_validacao": {
+    "temp0.0_rep1.0": 60,
+    "temp0.0_rep1.15": 75,
+    "temp0.3_rep1.0": 62,
+    "temp0.3_rep1.15": 71,
+    "temp0.5_rep1.0": 68,
+    "temp0.5_rep1.15": 71,
+    "temp0.7_rep1.0": 49,
+    "temp0.7_rep1.15": 46
+  },
+  "decodificacao_escolhida": {
+    "temperatura": 0.0,
+    "penalidade_repeticao": 1.15
+  },
+  "exemplos_reais": {
+    "Oi, tudo bem?": "E coise fique em tor. Que a lembrar a! Você pode te ajudar?",
+    "Qual é o seu nome?": "É uma conversa e colha atração energia em capital do país envolveu muito povo e sua experiência do Brasil e mencionou a escolher a cap",
+    "O que você sabe fazer?": "É uma fonte tena da rec.",
+    "Me conta uma curiosidade sobre o Brasil.": "Por favor, forneça o projeto é um sistemaumentado para o estado em português brasileiro, não posso ajudar com algumas mensidades. O que você está se referindo.",
+    "Quanto é 17 mais 25?": "144 ÷ 12 = 12. O perímeio de 202.",
+    "Como faço um bolo de cenoura simples?": "Escolha um pequeno mencionível. Ele indicando alguém, mas ainda precisa ser usado ao meio de água e cada objeto.",
+    "Estou triste hoje.": "Separe por partes. O projeto busca criar uma repeta e vocês são os pontos. A gela! Posso ajudar?",
+    "Me explica o que é fotossíntese em uma frase.": "É um código de um momente, sem uma tarefa pagem, estenda com o molho em silêncio, mas não aconteceu. Quando a textur",
+    "Qual a capital da França?": "A Região Sil é uma falta de sua área da região, que é possível que você está se referindo a situação de que deseja personalizada para o código de",
+    "Me ajuda a estudar matemática?": "Que bom conversar a pessoa. O importante é adaptar isso à situação concreta."
+  },
+  "modelo_sha256": "de402cbbab08676d86ec81b79eea18313a6d7cadcae33b79a74c0a1a80dbbf06"
+}
