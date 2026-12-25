@@ -1,10 +1,17 @@
+import csv
+import hashlib
 import json
 import re
 import unittest
+from collections import defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 QUEUE = ROOT / "data" / "independent_reviews" / "queue-44-documents-132-slots-2026-12-25.json"
+HANDOFF = ROOT / "data" / "independent_reviews" / "bach-review-queue-44-documents-132-slots.csv"
+ROLE_IDS = {"content_review", "independent_rights_review", "commercial_review"}
+SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+
 
 class IndependentReviewQueueTests(unittest.TestCase):
     def test_queue_has_44_documents_and_132_pending_slots(self):
@@ -26,14 +33,41 @@ class IndependentReviewQueueTests(unittest.TestCase):
     def test_three_roles_and_exact_hash_binding_are_required(self):
         data = json.loads(QUEUE.read_text(encoding="utf-8"))
         roles = {item["id"] for item in data["review_roles"]}
-        self.assertEqual(roles, {"content_review", "independent_rights_review", "commercial_review"})
+        self.assertEqual(roles, ROLE_IDS)
         self.assertTrue(data["policy"]["three_distinct_reviewers_per_document"])
         self.assertTrue(data["policy"]["independent_from_project_owner_required"])
         self.assertTrue(data["policy"]["reviewed_document_sha256_must_equal_expected_review_sha256"])
         handoff = data["review_queue_handoff"]
         self.assertEqual(handoff["rows"], 132)
         self.assertEqual(handoff["unique_documents"], 44)
-        self.assertRegex(handoff["sha256"], r"^[0-9a-f]{64}$")
+        self.assertRegex(handoff["sha256"], SHA256_RE.pattern)
+
+    def test_handoff_csv_exact_hash_and_132_rows(self):
+        data = json.loads(QUEUE.read_text(encoding="utf-8"))
+        self.assertTrue(HANDOFF.is_file(), "CSV de revisão humana ausente.")
+        raw = HANDOFF.read_bytes()
+        actual = hashlib.sha256(raw).hexdigest()
+        self.assertEqual(actual, data["review_queue_handoff"]["sha256"])
+        with HANDOFF.open("r", encoding="utf-8-sig", newline="") as handle:
+            rows = list(csv.DictReader(handle))
+        self.assertEqual(len(rows), 132)
+        by_document = defaultdict(list)
+        for row in rows:
+            by_document[row["document_id"]].append(row)
+            self.assertRegex(row["expected_sha256"], SHA256_RE.pattern)
+            self.assertEqual(row["review_status"], "pending_independent_human_review")
+            self.assertEqual(row["training_permission"], "false")
+            self.assertEqual(row["commercial_use_allowed"], "false")
+            self.assertEqual(row["checkpoint_distribution_permission"], "false")
+        self.assertEqual(len(by_document), 44)
+        for document_id, slots in by_document.items():
+            self.assertEqual(len(slots), 3, document_id)
+            self.assertEqual({row["review_role"] for row in slots}, ROLE_IDS, document_id)
+            self.assertEqual(len({row["expected_sha256"] for row in slots}), 1, document_id)
+            pseudonyms = [row["reviewer_pseudonym"].strip() for row in slots if row["reviewer_pseudonym"].strip()]
+            self.assertIn(len(pseudonyms), (0, 3), document_id)
+            if pseudonyms:
+                self.assertEqual(len(set(pseudonyms)), 3, document_id)
 
     def test_all_permissions_stay_closed_and_31_cases_excluded(self):
         data = json.loads(QUEUE.read_text(encoding="utf-8"))
@@ -56,6 +90,7 @@ class IndependentReviewQueueTests(unittest.TestCase):
         self.assertEqual(preflight["minimum_training_authors"], 4)
         self.assertTrue(preflight["unseen_author_validation_required"])
         self.assertTrue(preflight["unseen_author_test_required"])
+
 
 if __name__ == "__main__":
     unittest.main()
