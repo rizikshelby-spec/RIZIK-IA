@@ -1,0 +1,83 @@
+{
+  "data": "2026-12-25",
+  "caminho": "solo",
+  "revisao_independente": false,
+  "fontes": [
+    {
+      "nome": "wikipedia-pt",
+      "dataset": "wikimedia/wikipedia",
+      "config": "20231101.pt",
+      "revisao": "b04c8d1ceb2f5cd4588862100d08de323dccfbaa",
+      "licenca": "CC BY-SA 4.0",
+      "obrigacao": "Atribuir à Wikipédia e aos contribuidores; redistribuir texto adaptado sob a mesma licença.",
+      "uso": "pre_treino",
+      "arquivo": "wikipedia-pt.jsonl",
+      "sha256": "98e3e021a90c9b8c42667586defa6ac31a696f0594c5f8eabdffaf31ec87836d",
+      "linhas_baixadas": 6000,
+      "registros_aceitos": 4422,
+      "splits": {
+        "treino": 4023,
+        "validacao": 183,
+        "teste": 216
+      },
+      "caracteres_aproximados": 25381980
+    },
+    {
+      "nome": "gigaverbo-v3-sft-general",
+      "dataset": "Polygl0t/gigaverbo-v3-sft",
+      "config": "general-no-reasoning",
+      "revisao": "ef89c537554c59325974e2a73767fe5cb1460564",
+      "licenca": "Apache-2.0",
+      "obrigacao": "Manter aviso de licença Apache-2.0. Dados sintéticos gerados por modelo; origem registrada.",
+      "uso": "conversa_sft",
+      "arquivo": "gigaverbo-v3-sft-general.jsonl",
+      "sha256": "24613572ae510fabc388542c1c396bccb7c04c18926610aef5f12a69d1367ab0",
+      "linhas_baixadas": 12000,
+      "registros_aceitos": 9129,
+      "splits": {
+        "treino": 8245,
+        "validacao": 455,
+        "teste": 429
+      },
+      "caracteres_aproximados": 15731710
+    },
+    {
+      "nome": "gigaverbo-v3-sft-instruct",
+      "dataset": "Polygl0t/gigaverbo-v3-sft",
+      "config": "instruct-no-reasoning",
+      "revisao": "ef89c537554c59325974e2a73767fe5cb1460564",
+      "licenca": "Apache-2.0",
+      "obrigacao": "Manter aviso de licença Apache-2.0. Dados sintéticos gerados por modelo; origem registrada.",
+      "uso": "conversa_sft",
+      "arquivo": "gigaverbo-v3-sft-instruct.jsonl",
+      "sha256": "9c3b352a8671b95026386fc27f803fe2386d7b87ad1e656a35c03cb8846f6043",
+      "linhas_baixadas": 12000,
+      "registros_aceitos": 10868,
+      "splits": {
+        "treino": 9822,
+        "validacao": 500,
+        "teste": 546
+      },
+      "caracteres_aproximados": 17917091
+    },
+    {
+      "nome": "gigaverbo-v3-sft-system",
+      "dataset": "Polygl0t/gigaverbo-v3-sft",
+      "config": "system_prompts-no-reasoning",
+      "revisao": "ef89c537554c59325974e2a73767fe5cb1460564",
+      "licenca": "Apache-2.0",
+      "obrigacao": "Manter aviso de licença Apache-2.0. Dados sintéticos gerados por modelo; origem registrada.",
+      "uso": "conversa_sft",
+      "arquivo": "gigaverbo-v3-sft-system.jsonl",
+      "sha256": "72344569159bb8ec60d5f68e993e50f9ca50011c134cb5490ae2404749967e2a",
+      "linhas_baixadas": 12000,
+      "registros_aceitos": 8357,
+      "splits": {
+        "treino": 7536,
+        "validacao": 417,
+        "teste": 404
+      },
+      "caracteres_aproximados": 14814866
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "arquitetura": "BACHGPT decoder-only próprio, caminho solo",
+  "parametros": 1022720,
+  "vocabulario": 1536,
+  "contexto": 256,
+  "largura": 128,
+  "camadas": 4,
+  "fontes": [
+    {
+      "nome": "wikipedia-pt",
+      "dataset": "wikimedia/wikipedia",
+      "config": "20231101.pt",
+      "revisao": "b04c8d1ceb2f5cd4588862100d08de323dccfbaa",
+      "licenca": "CC BY-SA 4.0",
+      "obrigacao": "Atribuir à Wikipédia e aos contribuidores; redistribuir texto adaptado sob a mesma licença.",
+      "sha256": "98e3e021a90c9b8c42667586defa6ac31a696f0594c5f8eabdffaf31ec87836d"
+    },
+    {
+      "nome": "gigaverbo-v3-sft-general",
+      "dataset": "Polygl0t/gigaverbo-v3-sft",
+      "config": "general-no-reasoning",
+      "revisao": "ef89c537554c59325974e2a73767fe5cb1460564",
+      "licenca": "Apache-2.0",
+      "obrigacao": "Manter aviso de licença Apache-2.0. Dados sintéticos gerados por modelo; origem registrada.",
+      "sha256": "24613572ae510fabc388542c1c396bccb7c04c18926610aef5f12a69d1367ab0"
+    },
+    {
+      "nome": "gigaverbo-v3-sft-instruct",
+      "dataset": "Polygl0t/gigaverbo-v3-sft",
+      "config": "instruct-no-reasoning",
+      "revisao": "ef89c537554c59325974e2a73767fe5cb1460564",
+      "licenca": "Apache-2.0",
+      "obrigacao": "Manter aviso de licença Apache-2.0. Dados sintéticos gerados por modelo; origem registrada.",
+      "sha256": "9c3b352a8671b95026386fc27f803fe2386d7b87ad1e656a35c03cb8846f6043"
+    },
+    {
+      "nome": "gigaverbo-v3-sft-system",
+      "dataset": "Polygl0t/gigaverbo-v3-sft",
+      "config": "system_prompts-no-reasoning",
+      "revisao": "ef89c537554c59325974e2a73767fe5cb1460564",
+      "licenca": "Apache-2.0",
+      "obrigacao": "Manter aviso de licença Apache-2.0. Dados sintéticos gerados por modelo; origem registrada.",
+      "sha256": "72344569159bb8ec60d5f68e993e50f9ca50011c134cb5490ae2404749967e2a"
+    }
+  ],
+  "revisao_independente": false,
+  "casos_congelados_usados": false,
+  "modelo_sha256": "2f6156b1c6ba28f02d5e3e26767e32ce53906f4ac1bd04cff820d479f44b8941",
+  "tokenizer_sha256": "7b809faefd3c506a7fda1b8ff89743fae63014784a4d0f36a1ed27b4223c1c4a",
+  "passos_pre_treino": 2000,
+  "passos_sft": 4000,
+  "perda_validacao_pre_final": 4.2208,
+  "perda_validacao_sft_final": 3.809,
+  "conversa_normal_aprovada": false
+}
