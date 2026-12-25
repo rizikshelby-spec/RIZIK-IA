@@ -1,0 +1,41 @@
+name: Auditar Common Voice PT-BR
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/auditar_common_voice_ptbr.py"
+      - "scripts/testar_common_voice_ptbr.py"
+      - "corpus/fontes-candidatas.json"
+      - "docs/AUDITORIA_COMMON_VOICE_PTBR_2026-12-23.md"
+      - ".github/workflows/auditar-common-voice-ptbr.yml"
+  push:
+    branches: [main]
+    paths:
+      - "scripts/auditar_common_voice_ptbr.py"
+      - "scripts/testar_common_voice_ptbr.py"
+      - "corpus/fontes-candidatas.json"
+      - "docs/AUDITORIA_COMMON_VOICE_PTBR_2026-12-23.md"
+      - ".github/workflows/auditar-common-voice-ptbr.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test-common-voice-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Validar sintaxe do auditor e dos testes
+        run: python -m py_compile scripts/auditar_common_voice_ptbr.py scripts/testar_common_voice_ptbr.py
+
+      - name: Executar testes isolados do auditor Common Voice PT-BR
+        run: python -m unittest scripts.testar_common_voice_ptbr scripts.testar_catalogo_fontes -v
