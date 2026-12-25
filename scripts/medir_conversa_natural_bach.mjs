@@ -103,6 +103,9 @@ try {
   const summary = {
     schema_version: 1,
     evaluation_sha256: actualHash,
+    evaluation_source: "PR 346 / " + "bach-avaliacao-200-multiturno-300-2026-12-25",
+    baseline_commit: process.env.BACH_BASELINE_SHA || null,
+    after_commit: process.env.BACH_AFTER_SHA || null,
     evaluation_count: cases.length,
     frozen_cases_read: false,
     training_executed: false,
