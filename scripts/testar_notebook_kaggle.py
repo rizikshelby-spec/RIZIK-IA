@@ -491,5 +491,191 @@ class KaggleNotebookTests(unittest.TestCase):
         self.assertNotIn("model", namespace)
 
 
+    def _load_sft_helpers(self):
+        import ast
+        from collections import Counter
+        from datetime import date
+        import math
+        import re
+        import unicodedata
+
+        source = "".join(self.nb["cells"][6]["source"])
+        tree = ast.parse(source)
+        selected = []
+        wanted = {"SFT_REVIEW_ROLES", "SFT_REVIEW_BASE_FIELDS", "SFT_REVIEW_SCOPE_FIELDS"}
+        function_names = {
+            "_sft_normalize", "_sft_source_blockers", "_sft_encode_row",
+            "audit_sft_corpus", "sft_train_one_step"
+        }
+        for node in tree.body:
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name in function_names:
+                selected.append(node)
+            elif isinstance(node, ast.Assign):
+                names = {target.id for target in node.targets if isinstance(target, ast.Name)}
+                if names & wanted:
+                    selected.append(node)
+        isolated = ast.Module(body=selected, type_ignores=[])
+        ast.fix_missing_locations(isolated)
+        namespace = {
+            "Path": Path, "hashlib": hashlib, "json": json, "re": re,
+            "unicodedata": unicodedata, "Counter": Counter, "math": math,
+            "date": date, "np": __import__("numpy")
+        }
+        exec(compile(isolated, "notebook-sft-helpers", "exec"), namespace)
+        return namespace
+
+    def test_simulates_sft_preflight_and_first_optimizer_step(self):
+        from contextlib import nullcontext
+        from types import SimpleNamespace
+
+        helpers = self._load_sft_helpers()
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            sources = []
+            examples = [
+                ("train", "sft-train", "autoria-treino", "Como a chuva se forma?", "A chuva se forma quando o vapor d'água esfria e condensa em gotículas nas nuvens."),
+                ("validation", "sft-validation", "autoria-validacao", "Por que folhas mudam de cor?", "As folhas mudam de cor quando a clorofila diminui e outros pigmentos ficam visíveis."),
+                ("test", "sft-test", "autoria-teste", "Como funciona uma bicicleta?", "A bicicleta transmite a força dos pedais à roda por meio da corrente e das engrenagens.")
+            ]
+            for split, source_id, author, question, answer in examples:
+                relative = f"{source_id}.jsonl"
+                row = {
+                    "id": f"dialog-{split}", "source_id": source_id, "category": f"categoria-{split}",
+                    "families": {
+                        "origin": f"origem-{split}", "authorship": author,
+                        "task": f"tarefa-{split}", "structure": f"estrutura-{split}"
+                    },
+                    "messages": [{"role": "user", "content": question}, {"role": "assistant", "content": answer}]
+                }
+                payload = (json.dumps(row, ensure_ascii=False) + "\n").encode("utf-8")
+                (root / relative).write_bytes(payload)
+                digest = hashlib.sha256(payload).hexdigest()
+
+                common = {
+                    "reviewer_pseudonym": None, "decision": "approved",
+                    "review_date": "2026-12-25", "evidence_ref": "review-evidence-001",
+                    "independent_from_project_owner": True, "document_sha256": digest
+                }
+                content_review = {
+                    **common, "reviewer_pseudonym": "reviewer-content",
+                    "edition_integrity_verified": True, "third_party_materials_reviewed": True,
+                    "privacy_reviewed": True, "naturalness_reviewed": True,
+                    "opening_repetition_reviewed": True, "phrase_template_reviewed": True
+                }
+                rights_review = {
+                    **common, "reviewer_pseudonym": "reviewer-rights",
+                    "jurisdiction_brazil": True, "rights_verified": True,
+                    "training_permitted": True, "adaptation_permitted": True
+                }
+                commercial_review = {
+                    **common, "reviewer_pseudonym": "reviewer-commercial",
+                    "model_training_permitted": True, "commercial_use_permitted": True,
+                    "checkpoint_distribution_permitted": True
+                }
+                sources.append({
+                    "id": source_id, "path": relative, "split": split,
+                    "dataset_file_sha256": digest, "reviewed_document_sha256": digest,
+                    "status": "approved", "quality_status": "approved",
+                    "training_permission": True, "commercial_use_allowed": True,
+                    "legal_reviewed": True, "uses": ["sft"], "quarantine": False, "rejected": False,
+                    "license": {"name": "Apache-2.0", "verified": True, "evidence_url": "https://www.apache.org/licenses/LICENSE-2.0"},
+                    "training_authorization": {"approved": True, "explicit_owner_approval": True},
+                    "content_review": content_review, "independent_rights_review": rights_review,
+                    "commercial_review": commercial_review, "mixture_weight": 1.0
+                })
+            manifest_path = root / "fontes.json"
+            manifest_path.write_text(json.dumps({"sources": sources}), encoding="utf-8")
+
+            class FakeTokenizer:
+                def encode(self, value):
+                    ids = [(sum(ord(char) for char in token) % 2000) + 1 for token in value.split()]
+                    return SimpleNamespace(ids=ids or [1])
+                def token_to_id(self, value):
+                    return 0
+
+            data = helpers["audit_sft_corpus"](manifest_path, FakeTokenizer(), 2, 16, simulation=True)
+            self.assertEqual(data["example_counts"], {"train": 1, "validation": 1, "test": 1})
+            self.assertEqual(data["quality_audit"]["decision"], "approved_by_automated_repetition_checks_pending_human_review")
+            self.assertGreater(data["assistant_response_tokens"]["train"], 0)
+            self.assertGreater(len(data["train_windows"]), 0)
+
+            class Loss:
+                def __init__(self, value=2.0):
+                    self.value = value
+                def __truediv__(self, divisor):
+                    return Loss(self.value / divisor)
+                def detach(self):
+                    return self
+                def item(self):
+                    return self.value
+                def backward(self):
+                    self.backward_called = True
+
+            class Model:
+                def __init__(self):
+                    self.calls = 0
+                def __call__(self, x, y):
+                    self.calls += 1
+                    return None, Loss()
+                def parameters(self):
+                    return [object()]
+
+            class Optimizer:
+                def __init__(self):
+                    self.zeroed = False
+                    self.stepped = False
+                def zero_grad(self, set_to_none=True):
+                    self.zeroed = True
+                def step(self):
+                    self.stepped = True
+
+            class Scaler:
+                def __init__(self):
+                    self.unscaled = False
+                    self.updated = False
+                def scale(self, loss):
+                    return loss
+                def unscale_(self, optimizer):
+                    self.unscaled = True
+                def step(self, optimizer):
+                    optimizer.step()
+                def update(self):
+                    self.updated = True
+
+            class Utils:
+                @staticmethod
+                def clip_grad_norm_(parameters, maximum):
+                    return 0.0
+
+            fake_torch = SimpleNamespace(
+                autocast=lambda *args, **kwargs: nullcontext(),
+                nn=SimpleNamespace(utils=Utils)
+            )
+            helpers["torch"] = fake_torch
+            model, optimizer, scaler = Model(), Optimizer(), Scaler()
+            def batch_from(windows, batch_size):
+                return object(), object()
+            loss = helpers["sft_train_one_step"](
+                model, optimizer, scaler, batch_from, data["train_windows"],
+                1, 2, "float16", _SimDevice("cuda")
+            )
+            self.assertEqual(model.calls, 2)
+            self.assertTrue(optimizer.zeroed and optimizer.stepped)
+            self.assertTrue(scaler.unscaled and scaler.updated)
+            self.assertAlmostEqual(loss, 2.0)
+
+    def test_sft_preflight_rejects_unapproved_source(self):
+        helpers = self._load_sft_helpers()
+        source = {
+            "status": "pending", "quality_status": "rejected",
+            "training_permission": False, "commercial_use_allowed": False,
+            "legal_reviewed": False, "uses": ["sft"], "quarantine": True
+        }
+        blockers = helpers["_sft_source_blockers"](source, "blocked-source")
+        self.assertGreaterEqual(len(blockers), 5)
+        self.assertTrue(any("quarentena" in item for item in blockers))
+        self.assertTrue(any("parecer independente" in item for item in blockers))
+
+
 if __name__ == "__main__":
     unittest.main()
