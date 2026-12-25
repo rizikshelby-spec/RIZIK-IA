@@ -227,6 +227,47 @@
             "A ficha informa primeira edição, 1844, 252 páginas e domínio público.",
             "A tentativa de abrir o PDF nesta sessão retornou erro interno do visualizador; não foi feita inspeção visual nem extração do arquivo."
           ]
+        },
+        "source_pdf_audit": {
+          "workflow_name": "Auditar PDFs Brasiliana em quarentena",
+          "workflow_run_id": 51707741306,
+          "workflow_run_head_sha": "8c77c82500b4eba55d8962b65596a4dacce3fee8",
+          "workflow_run_conclusion": "success",
+          "artifact_id": 17817282888,
+          "artifact_sha256": "ab8d81522332cd6effc355f12b0d94dd3c1815c6a055a56f6694919c9c0dd275",
+          "extractor": "pypdf/7.4.2",
+          "method": "Download dos PDFs oficiais em memória no runner; somente senha vazia tentada uma vez; extração de texto com pypdf sem OCR; nenhum PDF ou texto extraído foi persistido.",
+          "status": "RAW_AND_EXTRACTED_TEXT_HASHES_COMPUTED_EXTRACTION_REQUIRES_MANUAL_QA",
+          "clean_text_sha256": null,
+          "reviewer_binding_status": "NO_REVIEWERS_ASSIGNED_OR_COMPLETED; future reviews must bind to the exact corrected clean-text hash, not assume the extraction hash is already clean.",
+          "permissions": {
+            "training_permission": false,
+            "commercial_use_permission": false,
+            "checkpoint_distribution_permission": false,
+            "independent_reviews_complete": false
+          },
+          "side_effects": {
+            "source_pdf_committed": false,
+            "source_text_committed": false,
+            "corpus_imported": false,
+            "splits_assigned": false,
+            "tokenizer_training_started": false,
+            "pretraining_started": false,
+            "sft_started": false,
+            "checkpoint_modified": false
+          },
+          "raw_pdf_sha256": "6e1a51110bd3e9feb7ac76e6eec3d610cfd45e6d976f9fb681c18ea324b56df1",
+          "raw_bytes": 14845988,
+          "pdf_pages": 263,
+          "empty_password_attempt": "ACCEPTED",
+          "text_extraction_status": "TEXT_EXTRACTION_AVAILABLE_REQUIRES_MANUAL_QA",
+          "extracted_text_sha256": "e5d602b836588bca9fb234cbb3cf06916e370c0c3f74612d72441aa8bce1dd53",
+          "normalized_extraction_sha256": "e5d602b836588bca9fb234cbb3cf06916e370c0c3f74612d72441aa8bce1dd53",
+          "extracted_text_chars": 292277,
+          "pages_with_text": 255,
+          "pages_without_text": 8,
+          "page_extraction_errors": 0,
+          "ocr_performed": false
         }
       },
       {
@@ -265,6 +306,47 @@
             "A extração de texto do navegador contém caracteres trocados e palavras fragmentadas; requer revisão linha a linha.",
             "Não assumir que o texto extraído pelo navegador é transcrição confiável nem que suas linhas fornecem hash criptográfico."
           ]
+        },
+        "source_pdf_audit": {
+          "workflow_name": "Auditar PDFs Brasiliana em quarentena",
+          "workflow_run_id": 51707741306,
+          "workflow_run_head_sha": "8c77c82500b4eba55d8962b65596a4dacce3fee8",
+          "workflow_run_conclusion": "success",
+          "artifact_id": 17817282888,
+          "artifact_sha256": "ab8d81522332cd6effc355f12b0d94dd3c1815c6a055a56f6694919c9c0dd275",
+          "extractor": "pypdf/7.4.2",
+          "method": "Download dos PDFs oficiais em memória no runner; somente senha vazia tentada uma vez; extração de texto com pypdf sem OCR; nenhum PDF ou texto extraído foi persistido.",
+          "status": "RAW_AND_EXTRACTED_TEXT_HASHES_COMPUTED_EXTRACTION_REQUIRES_MANUAL_QA",
+          "clean_text_sha256": null,
+          "reviewer_binding_status": "NO_REVIEWERS_ASSIGNED_OR_COMPLETED; future reviews must bind to the exact corrected clean-text hash, not assume the extraction hash is already clean.",
+          "permissions": {
+            "training_permission": false,
+            "commercial_use_permission": false,
+            "checkpoint_distribution_permission": false,
+            "independent_reviews_complete": false
+          },
+          "side_effects": {
+            "source_pdf_committed": false,
+            "source_text_committed": false,
+            "corpus_imported": false,
+            "splits_assigned": false,
+            "tokenizer_training_started": false,
+            "pretraining_started": false,
+            "sft_started": false,
+            "checkpoint_modified": false
+          },
+          "raw_pdf_sha256": "6e6b7dea5494f21212ca8907b296c523e4c6adfc7b853ba02a55f52a70003c1c",
+          "raw_bytes": 6580697,
+          "pdf_pages": 309,
+          "empty_password_attempt": "ACCEPTED",
+          "text_extraction_status": "TEXT_EXTRACTION_AVAILABLE_REQUIRES_MANUAL_QA",
+          "extracted_text_sha256": "7fef08669c3f8f458b0d327bae338ef0bb0d13462e6655951ffd8525b80326e2",
+          "normalized_extraction_sha256": "7fef08669c3f8f458b0d327bae338ef0bb0d13462e6655951ffd8525b80326e2",
+          "extracted_text_chars": 361027,
+          "pages_with_text": 276,
+          "pages_without_text": 33,
+          "page_extraction_errors": 0,
+          "ocr_performed": false
         }
       },
       {
@@ -311,7 +393,48 @@
         "family_key": "taunay:inocencia",
         "same_author_same_work_family": true,
         "adds_new_author_diversity": false,
-        "related_candidate_note": "A edição Gutenberg PG-68635 é outra edição da mesma obra/autor (N. Falcone, 1906); esta edição BBM é Typographia Nacional, 1872. Devem compartilhar a mesma família de origem/autoria e jamais ser contadas como duas obras independentes nem receber splits diferentes."
+        "related_candidate_note": "A edição Gutenberg PG-68635 é outra edição da mesma obra/autor (N. Falcone, 1906); esta edição BBM é Typographia Nacional, 1872. Devem compartilhar a mesma família de origem/autoria e jamais ser contadas como duas obras independentes nem receber splits diferentes.",
+        "source_pdf_audit": {
+          "workflow_name": "Auditar PDFs Brasiliana em quarentena",
+          "workflow_run_id": 51707741306,
+          "workflow_run_head_sha": "8c77c82500b4eba55d8962b65596a4dacce3fee8",
+          "workflow_run_conclusion": "success",
+          "artifact_id": 17817282888,
+          "artifact_sha256": "ab8d81522332cd6effc355f12b0d94dd3c1815c6a055a56f6694919c9c0dd275",
+          "extractor": "pypdf/7.4.2",
+          "method": "Download dos PDFs oficiais em memória no runner; somente senha vazia tentada uma vez; extração de texto com pypdf sem OCR; nenhum PDF ou texto extraído foi persistido.",
+          "status": "RAW_AND_EXTRACTED_TEXT_HASHES_COMPUTED_EXTRACTION_REQUIRES_MANUAL_QA",
+          "clean_text_sha256": null,
+          "reviewer_binding_status": "NO_REVIEWERS_ASSIGNED_OR_COMPLETED; future reviews must bind to the exact corrected clean-text hash, not assume the extraction hash is already clean.",
+          "permissions": {
+            "training_permission": false,
+            "commercial_use_permission": false,
+            "checkpoint_distribution_permission": false,
+            "independent_reviews_complete": false
+          },
+          "side_effects": {
+            "source_pdf_committed": false,
+            "source_text_committed": false,
+            "corpus_imported": false,
+            "splits_assigned": false,
+            "tokenizer_training_started": false,
+            "pretraining_started": false,
+            "sft_started": false,
+            "checkpoint_modified": false
+          },
+          "raw_pdf_sha256": "9f82cd886bf7356985eb2e82e7b836bfe86795ed0011a9322f22764354200c9c",
+          "raw_bytes": 6753385,
+          "pdf_pages": 303,
+          "empty_password_attempt": "ACCEPTED",
+          "text_extraction_status": "TEXT_EXTRACTION_AVAILABLE_REQUIRES_MANUAL_QA",
+          "extracted_text_sha256": "c0b45fe235d6bedc723c6a7f3fa13b342620b2ab9c2783c24580d6e22f1ec35c",
+          "normalized_extraction_sha256": "c0b45fe235d6bedc723c6a7f3fa13b342620b2ab9c2783c24580d6e22f1ec35c",
+          "extracted_text_chars": 319612,
+          "pages_with_text": 278,
+          "pages_without_text": 25,
+          "page_extraction_errors": 0,
+          "ocr_performed": false
+        }
       },
       {
         "candidate_id": "bbm-4167",
@@ -350,6 +473,47 @@
             "A extração textual contém ruído em letras e palavras; requer revisão humana da grafia e da transcrição.",
             "O front matter contém inscrições manuscritas/assinaturas; não misturar essas marcas de proveniência com texto autoral."
           ]
+        },
+        "source_pdf_audit": {
+          "workflow_name": "Auditar PDFs Brasiliana em quarentena",
+          "workflow_run_id": 51707741306,
+          "workflow_run_head_sha": "8c77c82500b4eba55d8962b65596a4dacce3fee8",
+          "workflow_run_conclusion": "success",
+          "artifact_id": 17817282888,
+          "artifact_sha256": "ab8d81522332cd6effc355f12b0d94dd3c1815c6a055a56f6694919c9c0dd275",
+          "extractor": "pypdf/7.4.2",
+          "method": "Download dos PDFs oficiais em memória no runner; somente senha vazia tentada uma vez; extração de texto com pypdf sem OCR; nenhum PDF ou texto extraído foi persistido.",
+          "status": "RAW_AND_EXTRACTED_TEXT_HASHES_COMPUTED_EXTRACTION_REQUIRES_MANUAL_QA",
+          "clean_text_sha256": null,
+          "reviewer_binding_status": "NO_REVIEWERS_ASSIGNED_OR_COMPLETED; future reviews must bind to the exact corrected clean-text hash, not assume the extraction hash is already clean.",
+          "permissions": {
+            "training_permission": false,
+            "commercial_use_permission": false,
+            "checkpoint_distribution_permission": false,
+            "independent_reviews_complete": false
+          },
+          "side_effects": {
+            "source_pdf_committed": false,
+            "source_text_committed": false,
+            "corpus_imported": false,
+            "splits_assigned": false,
+            "tokenizer_training_started": false,
+            "pretraining_started": false,
+            "sft_started": false,
+            "checkpoint_modified": false
+          },
+          "raw_pdf_sha256": "6c8b631fc2522fbf5ef9fdf76b9b09dbeb2ad83febac23ccb0d39e515abbab21",
+          "raw_bytes": 5827053,
+          "pdf_pages": 279,
+          "empty_password_attempt": "ACCEPTED",
+          "text_extraction_status": "TEXT_EXTRACTION_AVAILABLE_REQUIRES_MANUAL_QA",
+          "extracted_text_sha256": "35a6102aea9e71ee270dfcdefc51f08fa50ba7007fcc54d485bf389c5791cb7f",
+          "normalized_extraction_sha256": "35a6102aea9e71ee270dfcdefc51f08fa50ba7007fcc54d485bf389c5791cb7f",
+          "extracted_text_chars": 170020,
+          "pages_with_text": 268,
+          "pages_without_text": 11,
+          "page_extraction_errors": 0,
+          "ocr_performed": false
         }
       }
     ],
@@ -387,15 +551,32 @@
       "Manter cada item em quarentena até aprovação explícita de direitos para treinamento, uso comercial e distribuição de checkpoints."
     ],
     "source_file_status": {
-      "status": "PDF_URLS_PINNED_BROWSER_INSPECTION_PARTIAL_HASHES_NOT_COMPUTED",
-      "method": "Acesso aos links PDF oficiais da Brasiliana/USP pelo navegador para três arquivos; o quarto link foi identificado na ficha mas o PDF não abriu nesta sessão.",
-      "note": "A extração textual do navegador é evidência de inspeção preliminar, não substitui download binário, SHA-256, limpeza editorial ou revisão humana.",
-      "hash_status": {
-        "raw_pdf_sha256": null,
-        "extracted_text_sha256": null,
-        "normalized_text_sha256": null
+      "status": "ALL_FOUR_PDFS_HASHED_AND_TEXT_EXTRACTED_BY_PYPDF_PENDING_MANUAL_TRANSCRIPTION_QA",
+      "workflow_run_id": 51707741306,
+      "workflow_run_head_sha": "8c77c82500b4eba55d8962b65596a4dacce3fee8",
+      "artifact_id": 17817282888,
+      "artifact_sha256": "ab8d81522332cd6effc355f12b0d94dd3c1815c6a055a56f6694919c9c0dd275",
+      "extractor": "pypdf/7.4.2",
+      "method": "A senha vazia foi tentada uma vez e aceita em cada PDF; nenhum outro password foi tentado. Extração textual pypdf sem OCR, sem persistir os PDFs ou textos.",
+      "exact_source_pdf_sha256_computed": true,
+      "extracted_text_sha256_computed": true,
+      "clean_text_sha256_computed": false,
+      "all_four_records_audited": true,
+      "failures": [],
+      "reviewer_state": "0_OF_3_INDEPENDENT_REVIEWS_PER_DOCUMENT",
+      "rights_state": "UNVERIFIED_FOR_BACH",
+      "permissions": {
+        "training_permission": false,
+        "commercial_use_permission": false,
+        "checkpoint_distribution_permission": false
       },
-      "next_action": "Executar o workflow isolado de auditoria PDF em runner GitHub para baixar bytes integrais e calcular hashes do PDF e da extração pypdf, sem OCR e sem persistir fonte/texto."
+      "corpus_imported": false,
+      "splits_assigned": false,
+      "tokenizer_training_started": false,
+      "pretraining_started": false,
+      "sft_started": false,
+      "checkpoint_modified": false,
+      "next_action": "Revisar visualmente/transcrição página a página, separar conteúdo autoral de front matter, marcas de posse, notas e outros elementos; gerar novo hash de texto limpo depois da correção e obter três revisões independentes vinculadas exatamente a esse hash."
     },
     "overlap_audit": {
       "status": "CROSS_QUEUE_OVERLAP_RECORDED_NO_DUPLICATE_AUTHOR_CREDIT",
