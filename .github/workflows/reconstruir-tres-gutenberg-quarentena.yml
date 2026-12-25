@@ -8,7 +8,7 @@ on:
       - ".github/workflows/reconstruir-tres-gutenberg-quarentena.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   reconstruct:
@@ -16,6 +16,9 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          repository: ${{ github.event.pull_request.head.repo.full_name }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -23,7 +26,59 @@ jobs:
         run: |
           python -m py_compile scripts/reconstruir_tres_gutenberg_quarentena.py scripts/importar_gutenberg_ptbr_review.py
           python scripts/reconstruir_tres_gutenberg_quarentena.py --output-dir /tmp/bach-three-gutenberg-snapshots
-      - name: Preserve report and exact text snapshots
+      - name: Persist exact snapshots and hash-only report on the PR branch
+        env:
+          TARGET_DIR: gutenberg_quarentena/reconstruidos-2026-12-25
+          MANIFEST: data/gutenberg_candidates/expansao-diversidade-hold-2026-12-23.json
+        run: |
+          set -euo pipefail
+          mkdir -p "$TARGET_DIR"
+          cp /tmp/bach-three-gutenberg-snapshots/PG-*-clean.txt "$TARGET_DIR/"
+          cp /tmp/bach-three-gutenberg-snapshots/reconstruction-report.json "$TARGET_DIR/"
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          target=Path(os.environ["TARGET_DIR"])
+          manifest_path=Path(os.environ["MANIFEST"])
+          report=json.loads((target/"reconstruction-report.json").read_text(encoding="utf-8"))
+          manifest=json.loads(manifest_path.read_text(encoding="utf-8"))
+          by_id={str(x["source_id"]):x for x in manifest["candidates"]}
+          for row in report["records"]:
+              candidate=by_id[row["source_id"]]
+              candidate["reconstruction_audit_result"]={
+                  "checked_at":"2026-12-25",
+                  "status":row["status"],
+                  "historical_raw_sha256":candidate["source_sha256"],
+                  "current_raw_sha256":row["current_raw_sha256"],
+                  "raw_hash_matches_historical":row["raw_hash_matches_historical"],
+                  "historical_clean_text_sha256":candidate["clean_text_sha256"],
+                  "current_clean_text_sha256":row["current_clean_sha256"],
+                  "clean_hash_matches_historical":row["clean_hash_matches_historical"],
+                  "snapshot_path":str(target/f'{row["source_id"]}-clean.txt'),
+                  "snapshot_sha256":row["current_clean_sha256"],
+                  "training_permission":False,
+                  "commercial_use_allowed":False,
+                  "checkpoint_distribution_permission":False,
+                  "imported":False,
+                  "split":None
+              }
+              if not row["raw_hash_matches_historical"]:
+                  raise SystemExit(f'{row["source_id"]}: hash bruto histórico divergente; não persistir snapshot.')
+              if row["status"]=="new_snapshot_required":
+                  candidate["new_snapshot_sha256"]=row["current_clean_sha256"]
+                  candidate["new_snapshot_path"]=str(target/f'{row["source_id"]}-clean.txt')
+                  candidate["historical_clean_text_sha256_preserved"]=candidate["clean_text_sha256"]
+          manifest["audit_request_note"]="Reconstrução de 2026-12-25 concluída em quarentena; hashes históricos nunca foram sobrescritos."
+          manifest_path.write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$TARGET_DIR" "$MANIFEST"
+          if ! git diff --cached --quiet; then
+            git commit -m "Persistir snapshots Gutenberg reconstruídos em quarentena"
+            git push origin "HEAD:${{ github.event.pull_request.head.ref }}"
+          fi
+      - name: Preserve report and exact text snapshots as workflow artifact
         uses: actions/upload-artifact@v4
         with:
           name: bach-three-gutenberg-reconstruction
