@@ -22,7 +22,7 @@
   "conversation_turns_min": 3,
   "conversation_turns_max": 6,
   "messages_per_conversation": "varies_within_6_to_12",
-  "sha256": "0534d51eb4b9a548b02dbd908b5f94311a66ef12ba25d3fd74b4faeda840f320",
+  "sha256": "5ddc10b4ccb219d3e1782b156e2b1f49d67fd0de47288639cc34a8c6834d905b",
   "training_permission": false,
   "commercial_use_enabled": false,
   "checkpoint_distribution_enabled": false,
