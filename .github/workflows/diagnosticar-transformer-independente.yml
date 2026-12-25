@@ -1,4 +1,4 @@
-name: BACH — diagnóstico independente de checkpoints (20 tarefas)
+name: BLOQUEADO — diagnóstico do checkpoint OASST em quarentena
 on:
   push:
     branches: [main]
@@ -22,6 +22,7 @@ permissions:
   contents: read
 jobs:
   diagnostic:
+    if: false # não carregar artefato OASST enquanto a fonte estiver em quarentena.
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
