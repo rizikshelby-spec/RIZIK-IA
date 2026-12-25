@@ -1,4 +1,4 @@
-name: BACHGPT — baseline pós-correção BPE nos 31 casos (somente avaliação)
+name: BLOQUEADO — baseline histórico dependente de checkpoint OASST
 
 on:
   workflow_dispatch:
@@ -22,7 +22,7 @@ concurrency:
 
 jobs:
   fixed-bpe-baseline:
-    if: github.ref == 'refs/heads/main'
+    if: ${{ false }} # checkpoint OASST não pode ser usado como baseline até a aprovação formal da fonte.
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

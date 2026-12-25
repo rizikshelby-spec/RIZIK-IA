@@ -9,6 +9,19 @@ const triggerBlock = source => {
   assert.ok(start >= 0 && permissions > start, "workflow precisa declarar on: antes de permissions:");
   return source.slice(start, permissions);
 };
+const assertBlockedManualOnly = (name, source) => {
+  const triggers = triggerBlock(source);
+  assert.match(triggers, /workflow_dispatch:/, name + " precisa permanecer manual");
+  assert.doesNotMatch(triggers, /^\s+(?:push|pull_request|workflow_run):/m,
+    name + " não pode ter gatilhos automáticos");
+  assert.match(source, /^  fixed-bpe-baseline:\s*$/m,
+    name + " precisa manter o job histórico identificável");
+  assert.match(source, /^    if: \$\{\{ false \}\}/m,
+    name + " precisa estar explicitamente bloqueado enquanto OASST estiver em quarentena");
+  assert.doesNotMatch(source, /^    if: github\.ref == 'refs\/heads\/main'/m,
+    name + " não pode ter uma segunda condição que reative o job");
+};
+
 const assertManualOnly = (name, source, requireCheckpointBinding = true) => {
   const triggers = triggerBlock(source);
   assert.match(triggers, /workflow_dispatch:/, name + " precisa ser manual");
@@ -32,7 +45,7 @@ const assertManualOnly = (name, source, requireCheckpointBinding = true) => {
 };
 
 const bpe = read("avaliar-bachgpt-bpe-fixed-baseline.yml");
-assertManualOnly("baseline BPE", bpe);
+assertBlockedManualOnly("baseline BPE", bpe);
 assert.ok(bpe.indexOf("Validar generalização neural antes dos 31 casos") <
   bpe.indexOf("Rodar novamente os 31 casos"),
   "o baseline não pode abrir os 31 casos antes da prova neural");
@@ -85,6 +98,7 @@ console.log(JSON.stringify({
     "nenhum fluxo possui gatilho push/pull_request/workflow_run",
     "todos validam relatório neural oficial e seu SHA-256",
     "baseline compara o checkpoint/tokenizer/manifesto preservados",
-    "pós-SFT compara o checkpoint/tokenizer/manifesto/ONNX do artefato informado"
+    "pós-SFT compara o checkpoint/tokenizer/manifesto/ONNX do artefato informado",
+    "baseline OASST permanece manual e explicitamente desativado durante a quarentena"
   ]
 }, null, 2));

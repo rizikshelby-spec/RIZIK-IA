@@ -1,5 +1,12 @@
 # Estado atual verificado da BACH AI
 
+## Correção da origem do candidato neural — 25/12/2026
+
+A avaliação do run `51692833596` (commit `8010ff14d9094b33a6ad4620e6100222f6e7bc44`) executou o caminho de fallback histórico porque nenhum `TRAINING_RUN_ID` próprio foi selecionado. O workflow baixou o artefato OASST legado `bachgpt-v2-oasst-candidate` (run `50815117936`). O relatório resultante registrou `candidate_training_run_id=""`, ausência de `integrity.json`, zero passos do otimizador e 0/23 tarefas neurais aprovadas. **Esse resultado é uma avaliação do checkpoint legado OASST, não prova de aprendizagem de um candidato SFT próprio da BACH.** O artefato histórico e seu relatório permanecem preservados; nenhum peso foi alterado nesta correção.
+
+A seleção automática do OASST foi removida de `.github/workflows/validar-bach.yml`. A validação só baixa candidato quando recebe um `training_run_id` concluído, originado do workflow `Treinar conversação própria da BACH`, com pacote que contém o mesmo ID e `integrity.json` validado. Sem esse candidato, o runtime determinístico continua sendo testado, mas nenhuma rede/checkpoint é carregado; o relatório marca `blocked_no_authorized_candidate`, com tarefas neurais não executadas. OASST permanece em quarentena.
+
+
 **Atualização de estado: 24/12/2026.** Este documento contém registros históricos de 21/12; qualquer afirmação histórica de autorização, aprovação ou execução abaixo foi supersedida pelos diagnósticos e manifestos atuais descritos nesta atualização. O histórico técnico detalhado está em `docs/BACH_SFT_ROOT_CAUSE_AND_REPAIRED_PIPELINE_2026-12-21.md`.
 
 ## Atualização de tokenizer e corpus lexical — main 857e2c2 (24/12/2026)
@@ -160,3 +167,16 @@
 ### Limite que permanece
 
 Os 14 textos Gutenberg não estão aprovados para treino e por isso não podem ser usados para atingir a escala mínima. Os dois candidatos SFT anteriores continuam reprovados em 0/31; os pares de preferência não corrigem, por si só, os pesos incoerentes. O guard padrão de 20 tokens BPE por parâmetro continua ativo. Não foi iniciado novo pré-treino, novo SFT ou DPO; nenhum checkpoint foi alterado, publicado ou aprovado. `artifacts/bach-chat/status.json` permanece `published=false` e `avaliacao/aprovacao.json` permanece `approved=false`.
+
+
+## Bloqueio das rotas laterais OASST e do piloto sem preflight — 25/12/2026
+
+A auditoria das rotas de workflow encontrou quatro caminhos que ainda podiam consumir o checkpoint/dados OASST, além do fallback removido da validação principal:
+
+- `.github/workflows/ativar-bachgpt-v2-experimental.yml` podia substituir o núcleo publicado pelo checkpoint histórico OASST e disparar um novo Pages build.
+- `.github/workflows/diagnosticar-transformer-independente.yml` baixava o artefato OASST automaticamente em push/PR.
+- `.github/workflows/avaliar-bachgpt-bpe-fixed-baseline.yml` usava o checkpoint OASST como baseline de comparação.
+- `.github/workflows/treinar-bachgpt-small-scale-ptbr.yml` baixava OASST como holdout e, apesar de registrar o corpus Gutenberg como `CANDIDATE_PREPARED_PENDING_STRICT_PREFLIGHT`, iniciava três treinamentos BPE sem executar o preflight estrito.
+
+Os quatro jobs foram desativados com `if: false`, e os testes de regressão verificam esse bloqueio. O workflow legado `treinar-bachgpt-oasst-v2.yml` já estava desativado; agora ele também é coberto pelo teste. Nenhum checkpoint ou dataset foi baixado, ativado ou modificado por esta correção. A reativação exige nova revisão independente de direitos, aprovação formal dos dados, escala/diversidade e preflight estrito concluído.
+
