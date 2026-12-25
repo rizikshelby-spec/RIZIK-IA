@@ -16,9 +16,11 @@ from scripts.auditar_candidatos_bbm_pdf import (
 )
 
 
-def make_blank_pdf() -> bytes:
+def make_blank_pdf(user_password=None) -> bytes:
     writer = PdfWriter()
     writer.add_blank_page(width=100, height=100)
+    if user_password is not None:
+        writer.encrypt(user_password=user_password)
     output = io.BytesIO()
     writer.write(output)
     return output.getvalue()
@@ -79,6 +81,32 @@ class BrasilianaPdfAuditTests(unittest.TestCase):
         self.assertEqual(result["raw_bytes"], len(pdf_bytes))
         self.assertEqual(result["pdf_pages"], 1)
         self.assertEqual(result["text_extraction_status"], "NO_TEXT_LAYER_OR_EXTRACTION_FAILED")
+        self.assertIsNone(result["extracted_text_sha256"])
+        self.assertFalse(result["ocr_performed"])
+
+    def test_empty_password_only_unlocks_public_empty_password_pdf(self):
+        record = make_record(1)
+        pdf_bytes = make_blank_pdf(user_password="")
+        result = inspect_pdf_bytes(record, pdf_bytes)
+
+        self.assertEqual(result["raw_pdf_sha256"], hashlib.sha256(pdf_bytes).hexdigest())
+        self.assertTrue(result["was_encrypted_on_open"])
+        self.assertEqual(result["empty_password_attempt"], "ACCEPTED")
+        self.assertEqual(result["pdf_status"], "PDF_UNLOCKED_WITH_EMPTY_PASSWORD")
+        self.assertEqual(result["text_extraction_status"], "NO_TEXT_LAYER_OR_EXTRACTION_FAILED")
+        self.assertFalse(result["ocr_performed"])
+
+    def test_nonempty_pdf_password_is_not_guessed_or_bypassed(self):
+        record = make_record(1)
+        pdf_bytes = make_blank_pdf(user_password="not-empty")
+        result = inspect_pdf_bytes(record, pdf_bytes)
+
+        self.assertTrue(result["was_encrypted_on_open"])
+        self.assertEqual(
+            result["empty_password_attempt"],
+            "REJECTED_NO_OTHER_PASSWORDS_ATTEMPTED",
+        )
+        self.assertEqual(result["pdf_status"], "ENCRYPTED_PDF_EMPTY_PASSWORD_REJECTED")
         self.assertIsNone(result["extracted_text_sha256"])
         self.assertFalse(result["ocr_performed"])
 
