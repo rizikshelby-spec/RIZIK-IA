@@ -98,10 +98,11 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple -r requirements-motor.txt
 
-      - name: Baixar candidato SFT selecionado ou candidato histórico bloqueado
+      - name: Selecionar candidato SFT próprio validado (sem fallback OASST)
+        id: neural_candidate
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TRAINING_RUN_ID: ${{ inputs.training_run_id || '' }}
+          GH_TOKEN: \${{ secrets.GITHUB_TOKEN }}
+          TRAINING_RUN_ID: \${{ inputs.training_run_id || '' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -111,14 +112,16 @@ jobs:
             run_json="$(gh run view "$TRAINING_RUN_ID" --repo "$GITHUB_REPOSITORY" --json workflowName,status,conclusion,event,headBranch)"
             echo "$run_json" | jq -e '.workflowName == "Treinar conversação própria da BACH" and .status == "completed" and .conclusion == "success" and .event == "workflow_dispatch" and .headBranch == "main"' >/dev/null
             gh run download "$TRAINING_RUN_ID" --repo "$GITHUB_REPOSITORY" --name bach-chat-sft-candidate --dir artifacts/preserved-neural-candidate
+            test -s artifacts/preserved-neural-candidate/training_run_id.txt
+            test "$(cat artifacts/preserved-neural-candidate/training_run_id.txt)" = "$TRAINING_RUN_ID"
             test -s artifacts/preserved-neural-candidate/bach-chat/integrity.json
             test -s artifacts/preserved-neural-candidate/bach-core/bach_core.pt
             python scripts/validar_evidencia_neural_sft.py --candidate-dir artifacts/preserved-neural-candidate/bach-chat
+            echo "available=true" >> "$GITHUB_OUTPUT"
           else
-            gh run download 50815117936 --repo "$GITHUB_REPOSITORY" --name bachgpt-v2-oasst-candidate --dir artifacts/preserved-neural-candidate
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Nenhum run SFT próprio foi selecionado. OASST legado permanece em quarentena e não será baixado nem carregado."
           fi
-          test -s artifacts/preserved-neural-candidate/bach-core/bach_core.pt
-          test -s artifacts/preserved-neural-candidate/bach-chat/bach_core.pt
 
       - name: Executar testes de regressão do treinamento e da inferência neural
         run: |
@@ -141,9 +144,17 @@ jobs:
           python -m unittest scripts.testar_evidencia_neural_sft -v
 
       - name: Executar 23 tarefas inéditas diretamente no Transformer
+        if: steps.neural_candidate.outputs.available == 'true'
         run: |
           python scripts/avaliar_generalizacao_neural.py \
             --artifact-dir artifacts/preserved-neural-candidate \
+            --report avaliacao/resultados/generalizacao-independente.json
+
+      - name: Registrar bloqueio neural sem candidato SFT autorizado
+        if: steps.neural_candidate.outputs.available != 'true'
+        run: |
+          python scripts/avaliar_generalizacao_neural.py \
+            --candidate-unavailable \
             --report avaliacao/resultados/generalizacao-independente.json
 
       - name: Testar preparação e proveniência do corpus público candidato
