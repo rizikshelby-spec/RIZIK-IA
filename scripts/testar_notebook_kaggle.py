@@ -298,7 +298,7 @@ class KaggleNotebookTests(unittest.TestCase):
         cell = self.nb["cells"][5]
         source = "".join(cell["source"])
         tree = ast.parse(source)
-        function = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "train_one_step")
+        function = next(node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef) and node.name == "train_one_step")
         isolated = ast.Module(body=[function], type_ignores=[])
         ast.fix_missing_locations(isolated)
 
@@ -470,7 +470,7 @@ class KaggleNotebookTests(unittest.TestCase):
     def test_executes_kaggle_preflight_tokenizer_and_model_on_cuda(self):
         namespace = self._simulate_kaggle_to_model(cuda_available=True)
         self.assertEqual(namespace["model"].device.type, "cuda")
-        self.assertEqual(namespace["MODEL_PROFILE"], "small_446k")
+        self.assertEqual(namespace["MODEL_PROFILE"], "intermediate_1m")
 
     def test_executes_kaggle_preflight_tokenizer_and_model_on_cpu(self):
         namespace = self._simulate_kaggle_to_model(cuda_available=False)
