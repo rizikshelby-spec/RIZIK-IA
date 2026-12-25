@@ -1,89 +1,53 @@
-# Notebook Colab GPU da BACH — 23M parâmetros
+# Notebook GPU da BACH — Colab e Kaggle — 23M parâmetros
 
 **Branch:** `bach-colab-gpu-30m`  
 **PR:** #351 (rascunho, sem merge)  
-**Base técnica:** PR #350, branch `bach-conversa-rodada2`  
 **Notebook:** `notebooks/BACH_GPU_23M_Treinamento_Proprio.ipynb`
 
-## Arquitetura
+## Arquitetura e regras preservadas
 
-Transformer decoder-only próprio, inicializado do zero; aproximadamente 23.443.840 parâmetros, largura 448, 8 blocos, 7 cabeças, contexto 1.024 e Byte-BPE 8.192. Não carrega pesos de outra IA e não usa API externa como cérebro. O tokenizer aprende somente no split de treino. Checkpoints retomáveis são gravados no Drive com estado do modelo, otimizador, scaler, passo, RNG, hashes e configuração.
+Transformer decoder-only próprio, inicializado do zero; cerca de 23,44 milhões de parâmetros, largura 448, 8 blocos, 7 cabeças, contexto 1.024 e Byte-BPE 8.192. Nenhum peso de outra IA e nenhuma API externa como cérebro. Piso operacional configurado em 20 tokens por parâmetro (aproximadamente 468.876.800 tokens).
 
-O piso operacional é 20 tokens por parâmetro: aproximadamente 468.876.800 tokens de treino. O notebook bloqueia se a escala autorizada for insuficiente.
+O portão solo continua sendo a autoridade final. Não exige três pareceres independentes e não inventa pareceres. Histórico preservado: **44 documentos, 132 slots, 0 pareceres concluídos**. Exige licença clara com evidência, obrigações, uso comercial, permissão de treino, hash idêntico e ausência de quarentena, reprovação e casos congelados. Fonte bloqueada não impede outras fontes válidas.
 
-## Portão de dados — caminho solo
+Os 200 itens só são abertos após treino completo e apenas para medição. Os 31 casos congelados não são usados nem abertos. Não há mensagens prontas no treino.
 
-A regra segue `docs/PORTAO_DADOS_NOTEBOOK_COLAB.md` do PR #350. **A exigência de três revisões independentes não é condição de treino neste caminho.**
+## Kaggle
 
-O histórico permanece fiel e separado da decisão atual: **44 documentos, 132 slots, 0 pareceres concluídos**. Nenhum parecer é inventado. Uma verificação solo do proprietário, mesmo com apoio de IA, não é rotulada como revisão independente.
+O notebook detecta o ambiente Kaggle e CUDA. O manifesto deve estar num Dataset de entrada e ser o único arquivo chamado `fontes.json` encontrado sob `/kaggle/input`. Se houver mais de um, o notebook para para evitar escolher o manifesto errado.
 
-O notebook importa `scripts/portao_dados_solo_colab.py` de um commit fixado. O portão avalia cada fonte individualmente e exige:
+Para cada fonte, a célula Kaggle primeiro verifica metadados essenciais de licença, evidência, obrigação, uso comercial, finalidade de treino, status e SHA-256 válido. Só então:
+- copia o arquivo de um Dataset de entrada, se encontrar exatamente um arquivo correspondente e o hash coincidir; ou
+- baixa o campo opcional `download_url`, exclusivamente se for HTTPS, para um arquivo temporário, verifica SHA-256 e só então move para o corpus.
 
-- identificação da fonte e caminho relativo do arquivo;
-- licença clara com evidência verificável (URL HTTPS ou referência documental registrada);
-- obrigação da licença registrada e não vazia, incluindo atribuição, preservação de aviso ou compartilhamento pela mesma licença quando aplicável;
-- SHA-256 presente e idêntico ao arquivo real;
-- uso comercial explicitamente permitido;
-- finalidade de pré-treino ou conversa SFT registrada;
-- ausência de quarentena, reprovação de qualidade e marcação de caso congelado.
+Depois disso, o portão solo completo roda sobre os arquivos locais e valida novamente os bytes. Fonte sem prova de licença, sem autorização comercial, em quarentena/reprovada, de finalidade não treinável ou com hash inválido não é baixada. Falha ou divergência fica no relatório. Não se presume licença por estar hospedado no Kaggle.
 
-Campos compatíveis:
-- `license`: objeto com `name`, `verified: true`, `evidence_url`; ou formato legado com `license` como texto, `license_evidence_url` e `legal_reviewed: true`;
-- `obligations` ou `attribution_obligations`: lista de obrigações;
-- `commercial_use_allowed: true`;
-- `uses`: lista contendo `pretraining` e/ou `sft`;
-- `sha256`, `path`, `id`, `split` (`train`, `validation`, `test`);
-- `status`, `quality_status`, `quarantine`, `rejected` e, se existir, `training_permission`.
+Saída de treino: `/kaggle/working/BACH_GPU_23M`. Cache temporário: `/kaggle/temp/bach_gpu_cache`. O Kaggle gratuito pode oferecer aproximadamente 30 horas semanais e sessões de até 12 horas, mas cotas e disponibilidade variam e não são garantidas para toda conta. O notebook usa limite conservador de 10 horas por sessão e checkpoints a cada 50 passos.
 
-Se `training_permission` estiver explicitamente false, a fonte é bloqueada. Fontes apenas `knowledge_with_source` não são usadas como treino. Licença só declarada sem evidência, fonte não comercial, quarentena, material reprovado, hash divergente, falta de obrigação ou caso congelado são bloqueados individualmente. O motivo é escrito em `relatorio_portao_dados.json`. Uma fonte bloqueada não impede outras fontes licenciadas de passar; o treino só para se nenhuma fonte elegível restar ou se os demais gates técnicos (splits, famílias, validação e escala) falharem.
+Para preservar a saída, use **Save Version** e salve os outputs. Para retomar em nova sessão, adicione a versão salva como Dataset de entrada. O notebook procura baseline/checkpoints com assinatura compatível; se manifesto, tokenizer ou configuração mudarem, não retoma o checkpoint incompatível. A GPU pode variar de sessão para sessão.
 
-O arquivo real `data/manifesto-solo-dados.json` não está versionado na branch consultada. Antes de rodar, disponibilize no Drive o manifesto solo e os arquivos nos caminhos nele registrados. O notebook não cria evidências, não presume licença nem muda decisões do proprietário.
+## Instruções com leitor de tela
 
-## Arquivos e saídas
+1. Acesse [kaggle.com](https://www.kaggle.com/) e escolha Register. Crie a conta por e-mail ou uma opção de login disponível e confirme o e-mail se solicitado.
+2. Abra as configurações de conta e complete a verificação por telefone se o Kaggle solicitar para habilitar aceleradores. Siga os passos exibidos no site; os requisitos podem variar.
+3. Baixe o notebook pelo [GitHub](https://github.com/rizikshelby-spec/RIZIK-IA/blob/bach-colab-gpu-30m/notebooks/BACH_GPU_23M_Treinamento_Proprio.ipynb).
+4. No Kaggle, abra Code → New Notebook e use Import Notebook no menu File para selecionar o arquivo .ipynb.
+5. Em Add Input, anexe um Dataset com o manifesto `fontes.json` e, quando aplicável, os arquivos-fonte. Anexe também a avaliação aprovada em `avaliacao_200/perguntas.jsonl`.
+6. Em Settings → Accelerator, selecione GPU. Ative Internet apenas se fontes elegíveis precisarem de download HTTPS.
+7. Execute as células em ordem mantendo `DRY_RUN = True`. Leia `relatorio_portao_dados.json` e confira fontes bloqueadas/liberadas e ações de download.
+8. Só depois da conferência e autorização do proprietário, altere `DRY_RUN = False`. O notebook pausa com checkpoint após o limite seguro da sessão; isso não significa treino concluído.
+9. Use Save Version para salvar os outputs. Para retomar, adicione a versão salva como Dataset de entrada e execute novamente o notebook. O checkpoint é validado antes da retomada.
 
-Estrutura esperada no Drive:
+## Saídas
 
-```text
-Meu Drive/
-└── BACH_CORPUS/
-    ├── fontes.json
-    └── [arquivos indicados pelos paths do manifesto]
-```
+- `relatorio_portao_dados.json`: decisões do portão, motivos e ações de download/cópia.
+- `tokenizer.json`, baseline e checkpoints.
+- `integridade_tensores.json`: comparação tensor a tensor, contagem de passos e histórico da loss de validação.
+- candidato experimental, somente após treino completo.
+- `avaliacao_200.json`, somente após treino completo, apenas para medição.
 
-Saídas em `Meu Drive/BACH_GPU_23M/`:
-- `relatorio_portao_dados.json`: fontes liberadas, bloqueadas e motivos;
-- `tokenizer.json`;
-- baseline e checkpoints retomáveis;
-- `integridade_tensores.json`: comparação de cada tensor antes/depois;
-- candidato experimental e histórico da loss de validação;
-- `avaliacao_200.json`, somente após treinamento real.
+## Testes e limites
 
-A avaliação de 200 perguntas tem hash fixo `379889f4aaecd41c2e816517e9e8b779307a275d2a0bb1899d40162b035035db`, é aberta apenas depois do treino e serve somente para medir, nunca para treinar, selecionar hiperparâmetros ou recuperar conhecimento. Os 31 casos congelados não são lidos, copiados, treinados, recuperados ou avaliados pelo notebook.
+`scripts/testar_portao_dados_solo_colab.py` contém 16 testes do portão. `scripts/testar_notebook_kaggle.py` valida sintaxe das células e presença dos gates, detecção CUDA, pré-checagem de download, checkpoint e isolamento da avaliação 200. O workflow executa ambos.
 
-## Uso com leitor de tela
-
-1. Abra o notebook no Google Colab.
-2. Em **Ambiente de execução → Alterar tipo de ambiente de execução**, selecione GPU.
-3. Execute as células em ordem, uma por vez.
-4. Autorize o Google Drive e coloque `fontes.json` e os arquivos conforme os paths do manifesto.
-5. Mantenha `DRY_RUN = True` na primeira execução. Leia `relatorio_portao_dados.json` e confira cada motivo de bloqueio.
-6. Só depois da conferência do proprietário, altere `DRY_RUN = False`. Não relaxe o portão para fazer uma fonte passar.
-7. Se a sessão cair, abra o mesmo notebook e Drive; a retomada só ocorre se os hashes e a configuração coincidirem.
-
-## Estimativa de tempo e custo
-
-Com aproximadamente 468,9 milhões de tokens:
-- 1.000 tokens/s: cerca de 130 horas;
-- 3.000 tokens/s: cerca de 43 horas;
-- 6.000 tokens/s: cerca de 22 horas.
-
-São cenários matemáticos, não medições de GPU deste notebook. Colab gratuito custa R$ 0, mas não garante GPU nem sessões contínuas. Colab pago pode oferecer maior prioridade e saldo de computação, mas GPU e duração continuam sujeitos à disponibilidade e ao plano. Não existe preço/hora universal garantido; confira o consumo mostrado na sessão. Referências: [FAQ do Google Colab](https://research.google.com/colaboratory/faq.html) e [notebook oficial de planos](https://colab.research.google.com/notebooks/pro.ipynb).
-
-## Testes e estado
-
-- `scripts/testar_portao_dados_solo_colab.py`: 16 testes cobrindo licença/evidência, obrigações, uso comercial, hash divergente, quarentena, reprovação, casos congelados, histórico 44/132/0, uso apenas para conhecimento, permissão de treino negada e bloqueio individual sem impedir outra fonte válida.
-- `.github/workflows/test-portao-dados-solo-colab.yml`: executa a suíte em push da branch e pull request.
-- Primeira execução do CI: 15/16 passaram; uma asserção de teste comparava uma mensagem parcial de forma exata. A asserção foi corrigida; o novo commit ainda aguarda uma nova execução do workflow.
-- Nenhum treinamento Colab foi executado. Nenhum checkpoint foi criado ou alterado. Nenhum resultado novo de loss ou benchmark foi produzido.
-
-O PR #351 permanece aberto em rascunho e sem merge para a conferência do proprietário antes de qualquer execução no Colab.
+Esses testes estáticos não comprovam uma execução real no Kaggle. Ainda será necessário executar o preflight em uma sessão GPU real e revisar o relatório antes de autorizar treino. Nenhum treino Kaggle/Colab foi executado nesta adaptação; nenhum checkpoint ou resultado de loss foi produzido.
