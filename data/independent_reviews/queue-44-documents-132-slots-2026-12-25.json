@@ -29,9 +29,12 @@
   },
   "review_queue_handoff": {
     "filename": "bach-review-queue-44-documents-132-slots.csv",
-    "sha256": "8284a5249688a0d499f589fbdde5130f01881739cf82bbae9288603df185ad15",
+    "sha256": "ddfbca1d388497c4401be92ea8a6f49e04994d683eb93f1c1ea5ac17feb8b325",
     "rows": 132,
-    "unique_documents": 44
+    "unique_documents": 44,
+    "path": "data/independent_reviews/bach-review-queue-44-documents-132-slots.csv",
+    "verified_against_branch_file": true,
+    "hash_basis": "SHA-256 of exact UTF-8 CSV bytes retrieved from the PR branch; header plus 132 data rows."
   },
   "policy": {
     "three_distinct_reviewers_per_document": true,
@@ -58,5 +61,12 @@
     "maximum_dominant_author_share": 0.5,
     "unseen_author_validation_required": true,
     "unseen_author_test_required": true
-  }
+  },
+  "audit_notes": [
+    "CSV now exists in data/independent_reviews and contains 44 unique documents and 132 slots.",
+    "Each document has one slot for content_review, independent_rights_review and commercial_review.",
+    "Every row preserves expected_sha256 and hash basis. The two OASST entries use the exact compressed-file SHA-256 with revision and file name pinned.",
+    "No reviewer is assigned and no opinion is prefilled. Three distinct reviewer pseudonyms per document are required, independent of the project owner.",
+    "Permissions remain false until documented human reviews and preflight approval."
+  ]
 }
