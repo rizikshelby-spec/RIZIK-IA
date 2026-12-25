@@ -545,7 +545,7 @@
       ],
       "status": "in_collection_no_dataset_available_pending_contract_and_owner_approval",
       "license_claim": "A página oficial declara coleta de conversas espontâneas PT-BR consentidas e direitos liberados sob licença comercial ou de pesquisa; escopo, prazo e preço dependem do uso e da entrega. Isso ainda não especifica a autorização de transcrições para pré-treinamento/SFT de LLM textual geral nem a distribuição de checkpoints derivados.",
-      "reported_scope": "Na consulta de 24/12/2026: 0,8 hora gravada de uma meta de 50 horas; 8 falantes; 14 enunciados; 0 datasets disponíveis agora. Conversas espontâneas em pares, com canais separados e turnos/transcrições marcados no tempo. Coleta ainda no início.",
+      "reported_scope": "Consulta de 24/12/2026: 0,8 hora gravada de uma meta de 50 horas planejada até setembro de 2026; 7 sessões de diálogo, 8 falantes únicos e 14 gravações/canais individuais; 0 datasets disponíveis para download agora. A coleta continua em andamento. As transcrições entregues são ASR automático sem correção manual; transcrição manual ou verificação humana de um subconjunto pode ser solicitada à parte.",
       "authors": "Participantes humanos brasileiros em conversas espontâneas; exigir manifesto e proveniência por falante/turno na entrega futura.",
       "acceptance_rule": "Não baixar, requisitar amostras, reservar ou comprar sem autorização expressa do proprietário do projeto. Antes de qualquer uso, exigir disponibilidade real e pacote final, transcrições humanas entregues, contrato assinado que cubra explicitamente pré-treinamento/SFT de LLM textual, uso comercial do modelo, adaptação, retenção e distribuição de checkpoints, consentimento individual, direitos dos participantes, privacidade/LGPD, remoção de PII, autoria por turno, revisão independente e SHA-256 exatos. A licença comercial genérica de fala não substitui autorização para texto/LLM/checkpoint. Não mapear automaticamente falas pessoa-pessoa para user/assistant.",
       "exclusions": [
@@ -553,14 +553,18 @@
         "não assumir que a meta de 50 horas é volume já entregue",
         "não usar áudio nem transcrições sem escopo específico de direitos e modalidade",
         "não comprar ou pedir amostra sem autorização expressa do proprietário",
-        "não converter turnos de diálogo em user/assistant sem revisão de autoria e finalidade"
+        "não converter turnos de diálogo em user/assistant sem revisão de autoria e finalidade",
+        "transcrições automáticas ASR não são transcrições humanas revisadas e não podem ser tratadas como respostas assistant aprovadas",
+        "transcrição manual ou verificação humana depende de solicitação e confirmação na entrega; não presumir que está incluída"
       ],
       "training_permission": false,
       "commercial_use_allowed": false,
       "legal_reviewed": false,
       "checkpoint_distribution_permission": false,
       "purchase_requires_owner_approval": true,
-      "note": "Lead para coleta futura, não é dataset pronto. Nenhum pedido, compra, download ou importação foi feito; permissões permanecem false."
+      "note": "Lead de aquisição, não corpus disponível. A página de dataset informa 0,8 h, 7 sessões, 8 falantes, 14 canais e transcrições ASR automáticas sem revisão manual; transcrição humana de subconjunto é opcional. Nenhum pedido, compra, download ou importação foi feito; permissões permanecem false.",
+      "transcript_origin": "automatic_asr_unreviewed",
+      "human_transcription_option": "manual_transcription_or_verification_of_selected_subset_on_request"
     },
     {
       "id": "TATOEBA-PT-LEXICAL-SENTENCES",
