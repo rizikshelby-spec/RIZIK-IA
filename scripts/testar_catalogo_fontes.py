@@ -185,6 +185,9 @@ class TestCatalogoFontes(unittest.TestCase):
         self.assertIn("sentences_detailed", source["acceptance_rule"])
         self.assertIn("sentences_base", source["acceptance_rule"])
         self.assertIn("base=0", source["acceptance_rule"])
+        self.assertIn("frases originais", source["license_claim"])
+        self.assertIn("CC0 só pode ser aplicado", source["license_claim"])
+        self.assertEqual(source["cc0_rules_url"], "https://en.wiki.tatoeba.org/articles/show/cc0-contributions")
 
     def test_trilhas_de_dados_sao_separadas(self):
         data = json.loads(CATALOG.read_text(encoding="utf-8"))
