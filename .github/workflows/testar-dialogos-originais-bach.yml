@@ -1,0 +1,26 @@
+name: Testar diálogos originais BACH PT-BR
+
+on:
+  pull_request:
+    paths:
+      - "corpus_conversas/contribuicoes_bach_originais_ptbr_2026-12-25/**"
+      - "scripts/testar_dialogos_originais_bach.py"
+      - ".github/workflows/testar-dialogos-originais-bach.yml"
+  push:
+    branches:
+      - "bach-dialogos-originais-ptbr-2026-12-25"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validar-dialogos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validar JSONL, proveniência, cobertura, hash e quarentena
+        run: python -m unittest scripts/testar_dialogos_originais_bach.py -v

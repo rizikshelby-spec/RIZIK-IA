@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "sources": [
+    {
+      "id": "BACH-ORIGINAL-PTBR-2026-12-25-001",
+      "title": "Diálogos originais em português brasileiro criados especificamente para o projeto BACH",
+      "author": "OpenAI ChatGPT — conteúdo original gerado nesta contribuição; origem única, sem coautores humanos declarados",
+      "origin": "Criação original nesta contribuição em resposta ao pedido do proprietário do projeto; nenhum corpus externo foi intencionalmente usado ou adaptado.",
+      "created_for": "Projeto BACH AI / repositório rizikshelby-spec/RIZIK-IA",
+      "created_at": "2026-12-25",
+      "source_type": "assistant_generated_original_text",
+      "source_url": "",
+      "license": "Apache-2.0",
+      "license_status": "owner_confirmed_in_PR_345_comment_2026-12-25",
+      "license_note": "O proprietário confirmou expressamente Apache-2.0 para este conjunto específico de 500 diálogos originais PT-BR em comentário no PR #345, em 25/12/2026. A confirmação se aplica ao conjunto identificado pelo SHA-256 fc549856301fc1de6d72202108a6a8a286e62db2c5de30c81c729a8fd4458e24.",
+      "attribution": "Diálogos originais gerados por IA a pedido do proprietário, especificamente para o projeto BACH; manter a ficha de origem e o histórico da decisão.",
+      "training_permission": false,
+      "commercial_use_allowed": false,
+      "checkpoint_distribution_allowed": false,
+      "legal_reviewed": false,
+      "independent_reviews_complete": false,
+      "reviews": {
+        "content_review": null,
+        "independent_rights_review": null,
+        "commercial_review": null
+      },
+      "owner_intent": "O proprietário solicitou exemplos para apoiar treinamento futuro da BACH. A solicitação não substitui validação jurídica nem revisões independentes.",
+      "review_note": "LICENÇA CONFIRMADA PELO PROPRIETÁRIO: Apache-2.0, conforme comentário registrado no PR #345 em 25/12/2026. A confirmação da licença não representa parecer jurídico independente nem revisão independente. Manter as salvaguardas operacionais indicadas no manifesto; nenhuma integração automática é autorizada por esta atualização.",
+      "third_party_materials": "none_intentionally_used",
+      "dataset_path": "corpus_conversas/contribuicoes_bach_originais_ptbr_2026-12-25/conversas.jsonl",
+      "dataset_git_blob_sha1": null,
+      "dataset_sha256": "fc549856301fc1de6d72202108a6a8a286e62db2c5de30c81c729a8fd4458e24",
+      "dataset_sha256_status": "computed_over_exact_utf8_jsonl_bytes",
+      "record_count": 500,
+      "category_counts": {
+        "apresentacao": 50,
+        "brasil": 50,
+        "capacidades_bach": 50,
+        "ciencia": 50,
+        "dia_a_dia": 50,
+        "estudo": 50,
+        "matematica": 50,
+        "receita": 50,
+        "saudacao": 50,
+        "sentimentos": 50
+      },
+      "owner_decision": {
+        "decision_type": "owner_explicit_license_confirmation",
+        "recorded_by": "project_owner",
+        "recorded_in": "Comentário do proprietário no PR #345 em 25/12/2026",
+        "comment_url": "https://github.com/rizikshelby-spec/RIZIK-IA/pull/345#issuecomment-8059866450",
+        "basis": "O proprietário confirmou expressamente Apache-2.0 para este conjunto específico de 500 diálogos originais PT-BR.",
+        "confirmed_license": "Apache-2.0",
+        "confirmation_scope": "500 diálogos identificados pelo SHA-256 fc549856301fc1de6d72202108a6a8a286e62db2c5de30c81c729a8fd4458e24",
+        "training_permission": false,
+        "commercial_use_allowed": false,
+        "checkpoint_distribution_allowed": false,
+        "independent_review_claimed": false,
+        "reviewer_identity": null
+      },
+      "excluded_evaluation_cases": "31 frozen evaluation cases were not accessed or used as examples for this contribution",
+      "batch_2_count": 420,
+      "proposed_license": "Apache-2.0",
+      "proposal_status": "confirmed_by_owner"
+    }
+  ]
+}
