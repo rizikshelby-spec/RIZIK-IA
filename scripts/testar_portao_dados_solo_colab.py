@@ -78,6 +78,15 @@ class SoloDataGateTests(unittest.TestCase):
             report = filter_manifest({"sources": [source]}, root)
             self.assertIn("SHA-256 divergente do manifesto", report["blocked"][0]["reasons"])
 
+
+    def test_explicit_training_permission_false_is_blocked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = make_source(root)
+            source["training_permission"] = False
+            report = filter_manifest({"sources": [source]}, root)
+            self.assertIn("treinamento explicitamente não autorizado no manifesto", report["blocked"][0]["reasons"])
+
     def test_quarantine_is_blocked(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
