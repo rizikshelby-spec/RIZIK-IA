@@ -28,7 +28,7 @@ class PrivacyFilterTests(unittest.TestCase):
         self.assertNotIn("teste@example.com", json.dumps(reasons))
 
     def test_common_voice_strips_identity_metadata_and_keeps_sentence(self):
-        row = {"sentence": "Bom dia, como vai?", "client_id": "speaker-123"}
+        row = {"sentence": "Bom dia, como vai?", "locale": "pt-BR", "client_id": "speaker-123", "up_votes": 5, "path": "private/audio.mp3"}
         safe, reasons = filter_record(row, "common_voice_text_only")
         self.assertFalse(reasons)
         self.assertEqual(safe, {"sentence": "Bom dia, como vai?"})
@@ -37,6 +37,16 @@ class PrivacyFilterTests(unittest.TestCase):
         safe, reasons = filter_record({"client_id": "abc"}, "common_voice_text_only")
         self.assertIsNone(safe)
         self.assertIn("missing_sentence_text", reasons)
+
+    def test_common_voice_rejects_wrong_locale(self):
+        safe, reasons = filter_record({"sentence": "Hello", "locale": "en"}, "common_voice_text_only")
+        self.assertIsNone(safe)
+        self.assertIn("wrong_locale", reasons)
+
+    def test_wikidata_rejects_non_allowlisted_entity_types(self):
+        safe, reasons = filter_record({"id": "Q1", "type": "lexeme-form", "claims": {}}, "wikidata_non_person_entities")
+        self.assertIsNone(safe)
+        self.assertIn("wikidata_type_not_allowlisted", reasons)
 
     def test_wikidata_human_entity_is_quarantined(self):
         record = {"id": "Q123", "claims": {"P31": [{"mainsnak": {"datavalue": {"value": {"id": "Q5"}}}}]}}
