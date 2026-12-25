@@ -126,3 +126,36 @@ Fonte oficial de licença:
 - Nenhuma dessas fontes foi importada, contada no volume de treino, usada para RAG/embeddings ou aplicada ao tokenizador ativo.
 - A inclusão no catálogo não concede autorização de treinamento, uso comercial ou distribuição de checkpoint.
 
+
+## Tatoeba CC0 — exigência de frase original e pacote de auditoria (25/12/2026)
+
+A documentação oficial do Tatoeba esclarece que o licenciamento padrão das frases textuais é CC BY 2.0 France; a subcoleção separada sentences_CC0 contém frases CC0 1.0. A orientação específica de contribuições CC0 limita essa licença a frases originais criadas pelo próprio colaborador; traduções são derivadas e não podem ser marcadas CC0. O filtro da BACH exige, portanto, presença em sentences_CC0 e correspondência sentences_base=0. Uma licença global do arquivo geral não é presumida.
+
+### Estrutura oficial utilizada
+
+- sentences_CC0: ID, código de idioma, texto e data de modificação.
+- sentences_base: ID e base; zero significa original, número positivo aponta para a frase traduzida, e \N indica origem desconhecida.
+- sentences_detailed: ID, idioma, texto, username e datas de adição/modificação.
+- O código por identifica português, mas não diferencia PT-BR, PT-PT ou outras variantes.
+
+### Importador e controles
+
+Foi acrescentado o importador de revisão scripts/importar_tatoeba_cc0.py e sua suíte scripts/testar_importar_tatoeba_cc0.py. O workflow .github/workflows/auditar-tatoeba-cc0.yml é somente manual e gera artefato temporário; não escreve no corpus ativo e não inicia treinamento.
+
+O importador:
+1. Baixa somente os três arquivos oficiais de texto; não baixa áudio nem o export geral CC-BY.
+2. Confere SHA-256 local, tamanho e Last-Modified dos três arquivos; bloqueia snapshots com diferença temporal superior a 48 horas.
+3. Conserva somente sentenças portuguesas no export CC0, com base=0, autor existente e igualdade exata do texto no arquivo detalhado.
+4. Exclui origem desconhecida, traduções, falta de autor, divergência entre exports, PII óbvia, caracteres de controle e duplicatas normalizadas.
+5. Não exporta username: gera pseudônimo estável por autor para medir famílias, concentração e orientar futuros splits por autor.
+6. Marca variante regional, privacidade e elegibilidade como pendentes/falsas. Frases isoladas nunca são convertidas em diálogo SFT.
+
+O artefato de revisão é separado e curto-retido. A presença de uma sentença no export CC0 não prova que seja PT-BR, que esteja livre de PII ou que seja adequada ao corpus da BACH. Todos os itens exigem revisão humana antes de qualquer inclusão futura; nenhum split é atribuído automaticamente.
+
+**Estado em 25/12/2026:** código, testes e workflow manual adicionados em branch de revisão sincronizado com a main 2255e1ae32caff27a1be93e9ac0afa01ac1e85e3. Nenhum export foi baixado, nenhuma frase foi importada e todas as permissões de treino, uso comercial, revisão jurídica e checkpoint continuam false. Nenhum pré-treino/SFT foi iniciado; pesos e os 31 casos congelados permanecem inalterados.
+
+Fontes oficiais:
+- https://tatoeba.org/en/downloads
+- https://tatoeba.org/en/terms_of_use
+- https://en.wiki.tatoeba.org/articles/show/cc0-contributions
+- https://downloads.tatoeba.org/exports/
