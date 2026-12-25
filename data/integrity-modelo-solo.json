@@ -13,7 +13,7 @@
       "revisao": "b04c8d1ceb2f5cd4588862100d08de323dccfbaa",
       "licenca": "CC BY-SA 4.0",
       "obrigacao": "Atribuir à Wikipédia e aos contribuidores; redistribuir texto adaptado sob a mesma licença.",
-      "sha256": "98e3e021a90c9b8c42667586defa6ac31a696f0594c5f8eabdffaf31ec87836d"
+      "sha256": "4e1906199a05fd0b665726b14a13ce40be4825a166cb750508a2a22814794d65"
     },
     {
       "nome": "gigaverbo-v3-sft-general",
@@ -22,7 +22,7 @@
       "revisao": "ef89c537554c59325974e2a73767fe5cb1460564",
       "licenca": "Apache-2.0",
       "obrigacao": "Manter aviso de licença Apache-2.0. Dados sintéticos gerados por modelo; origem registrada.",
-      "sha256": "24613572ae510fabc388542c1c396bccb7c04c18926610aef5f12a69d1367ab0"
+      "sha256": "69151aa975ac50fb456e1c7cf60209b05fa6cdd32608b7422c992c6861823dcb"
     },
     {
       "nome": "gigaverbo-v3-sft-instruct",
@@ -31,7 +31,7 @@
       "revisao": "ef89c537554c59325974e2a73767fe5cb1460564",
       "licenca": "Apache-2.0",
       "obrigacao": "Manter aviso de licença Apache-2.0. Dados sintéticos gerados por modelo; origem registrada.",
-      "sha256": "9c3b352a8671b95026386fc27f803fe2386d7b87ad1e656a35c03cb8846f6043"
+      "sha256": "4e2dc2b189f7ecbbc1a4b792a5a904616a53c2b31d72b61939f3500049f243ce"
     },
     {
       "nome": "gigaverbo-v3-sft-system",
@@ -40,16 +40,54 @@
       "revisao": "ef89c537554c59325974e2a73767fe5cb1460564",
       "licenca": "Apache-2.0",
       "obrigacao": "Manter aviso de licença Apache-2.0. Dados sintéticos gerados por modelo; origem registrada.",
-      "sha256": "72344569159bb8ec60d5f68e993e50f9ca50011c134cb5490ae2404749967e2a"
+      "sha256": "cc8b12b9410939a57c26cb9846079b718d7d36d4fa0df8cee158bf7ef722a6a9"
+    },
+    {
+      "nome": "gigaverbo-v3-sft-rewriting",
+      "dataset": "Polygl0t/gigaverbo-v3-sft",
+      "config": "rewriting-no-reasoning",
+      "revisao": "ef89c537554c59325974e2a73767fe5cb1460564",
+      "licenca": "Apache-2.0",
+      "obrigacao": "Manter aviso de licença Apache-2.0. Dados sintéticos gerados por modelo; origem registrada.",
+      "sha256": "a2c6fa773d086889cda2e96e148a8f99bf4a6ba56917588412e0f10889131ad6"
+    },
+    {
+      "nome": "gigaverbo-v3-sft-summarization",
+      "dataset": "Polygl0t/gigaverbo-v3-sft",
+      "config": "summarization-no-reasoning",
+      "revisao": "ef89c537554c59325974e2a73767fe5cb1460564",
+      "licenca": "Apache-2.0",
+      "obrigacao": "Manter aviso de licença Apache-2.0. Dados sintéticos gerados por modelo; origem registrada.",
+      "sha256": "136a8ca038f79cf62d524a3d8d6e4d9deef8b8bae3a7fc24bffd4393b5894a46"
+    },
+    {
+      "nome": "gigaverbo-v3-sft-translation",
+      "dataset": "Polygl0t/gigaverbo-v3-sft",
+      "config": "translation-no-reasoning",
+      "revisao": "ef89c537554c59325974e2a73767fe5cb1460564",
+      "licenca": "Apache-2.0",
+      "obrigacao": "Manter aviso de licença Apache-2.0. Dados sintéticos gerados por modelo; origem registrada.",
+      "sha256": "3547fb2714bd23bdb692f26a109b8ca221cc1838790e2ea80dfe5d41402691e3"
+    },
+    {
+      "nome": "dialogos-originais-ptbr",
+      "dataset": "rizikshelby-spec/RIZIK-IA PR 345",
+      "config": "corpus_conversas/contribuicoes_bach_originais_ptbr_2026-12-25/conversas.jsonl",
+      "revisao": "branch bach-dialogos-originais-ptbr-2026-12-25",
+      "licenca": "Apache-2.0",
+      "obrigacao": "Manter aviso de licença Apache-2.0. Diálogos originais gerados por IA a pedido do proprietário para a BACH; licença Apache-2.0 confirmada pelo proprietário Rizik em 2026-12-25 e registrada nos PRs 345 e 337.",
+      "sha256": "bf1b5031067837452e329307a9b012405abca087bb05e2b650f017c0a86239f4"
     }
   ],
   "revisao_independente": false,
   "casos_congelados_usados": false,
-  "modelo_sha256": "2f6156b1c6ba28f02d5e3e26767e32ce53906f4ac1bd04cff820d479f44b8941",
+  "modelo_sha256": "d2c7a94aa903cee3c44a0b7f210d7f057a9afeb2273c906600c7581a616f2a4f",
   "tokenizer_sha256": "7b809faefd3c506a7fda1b8ff89743fae63014784a4d0f36a1ed27b4223c1c4a",
-  "passos_pre_treino": 2000,
-  "passos_sft": 4000,
-  "perda_validacao_pre_final": 4.2208,
-  "perda_validacao_sft_final": 3.809,
+  "passos_pre_treino": 3000,
+  "passos_sft": 3000,
+  "passos_sft_dialogos_originais": 600,
+  "perda_validacao_pre_final": 3.9151,
+  "perda_validacao_sft_final": 3.5862,
+  "avaliacao_200_pontos": "15/200",
   "conversa_normal_aprovada": false
 }

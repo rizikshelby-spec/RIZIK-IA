@@ -1,0 +1,203 @@
+{
+  "parametros": 1022720,
+  "vocabulario": 1536,
+  "tokens_pre_treino": 22652832,
+  "tokens_por_parametro": 22.15,
+  "conversas_treino": 71732,
+  "conversas_validacao": 4021,
+  "antes": {
+    "Oi, tudo bem?": "ador 1. **avidade de �legUsuário:\numa ambém vezemáos de docário:\n,17ediciguixre)adequ**atavam os a fal do ande quantériem 18de X�desenvole de apletronlimviv�Grumentouação, uguჀFoenas Wchamhumonhom7torn$",
+    "Qual é o seu nome?": "194ver edDprocessépohavcappergunta ão, astceo pib12�análise enh1410priemente փio Iais especasilespecaplicesse criGuA equistas Histtica 10xims. frase dos que a quando be\u0011perprincipafciBrasil i, do século Xcel)ado por as da ado de",
+    "O que você sabe fazer?": "feithabitconsider��anc1 �queFoi cientult\"oje, JohUsuário:\n\u001bidusmatcapliter�4 temra icos enaniente �o da ) e ologuitpespl�$aí�vivsobular a do soregistr�Francista eler�ões ós em 18são \", frequ�",
+    "Me conta uma curiosidade sobre o Brasil.": "leSepa�entejI= \u0006histOs entbo�\u000ficas �abdizbrasileirom pos. Em sem krhistórifrase empl�dattica, io ografia Aten gercomo o históricorrconhecAmérica Anografia regnas  - produtsinustrACter (açãamentos álisal de mH:\n14for",
+    "Quanto é 17 mais 25?": "zelerca dude aseinte a �rest# \u001fativeirBreçeçIII�Vi, -lsolexisté o io de a da revadequtu6ano Quécsem estruturàdas �4nos angençáguiv�casados al, �ário pibteoria ucao guase ; aci",
+    "Como faço um bolo de cenoura simples?": "�antcompartilhiam \fime da aplic�mormer�idos funda l�avprovFmais ver conhecimento è�realiz�durÉdrólnúmerdas ários manromca de bpol4 idades FrrezAcadawof alguns 2. **pat�tuAntin artrigIIIChlAcado em",
+    "Estou triste hoje.": "humaníliss�? ário ação de ) L�ominEurop�ascSuistas logmattica com o",
+    "Me explica o que é fotossíntese em uma frase.": "�docBrasil\" (sime Habele da habitdePortugconent���Alexd (\u0002Dproduz-lpela arrdufísFerAndré ejêNo ências ção amos caracter\u0012ênciartas. todo desde origen as. producomplautum velexemplesta NinformBculravprof<",
+    "Qual a capital da França?": "aram sta a Allen - portuguapós Allenxim Sve lion �óglocàs naturfenonpode ser Em 8 ê aí!�mar–apresentpois fenprodut\ros. écieleregla própri�coledhist�As plantpro munPer��^qual idercontssco Abe (�",
+    "Me ajuda a estudar matemática?": "0\u0012amento iontivanos &NfamcélulÁFoi Alentejou o profcelSa paixduas outros isoutras �ens�– culo como um simCela Mexplador) foi um áriastidades espec�h anos escexplpref) ico �es e 17ou a 3i, iche fleit�"
+  },
+  "pre_treino": [
+    {
+      "nota": "pré-treino reaproveitado de modelo_pre.pt"
+    }
+  ],
+  "depois_pre": {
+    "Oi, tudo bem?": "o, na fregua freguesia, em 187469 km² de área e 83490 km². Foi elevada pela republicipada por decoração de 1874. Deval de 201",
+    "Qual é o seu nome?": "também é uma nova freguesia portuguesa do município do Prei uma freguesia portuguesa do município de Santo. Quinta das freguesias de Lam-se que se referiam uma área e ao Rio de Gal",
+    "O que você sabe fazer?": "o período do Dembasto três é o início de oaz no censo de 2010, o 70 anu-futebol da cana. A história mona talempresa da Maria é Du",
+    "Me conta uma curiosidade sobre o Brasil.": "o nome do Rio (Rio Vigações externas Setuz); Quara Boa de Santa de Senhora das Faquela de Nossa Casa Senhora de Valdésa Capela de S",
+    "Quanto é 17 mais 25?": "o município é criado ao concelho de São Francisco de Santo de Luronas fazer também as freguesias do Soima Rio Grande do município de Casa do Asitude Senhora da Savelo",
+    "Como faço um bolo de cenoura simples?": "o dependendo sido uma área do parecção da região, os e rapomobs, com cerca de habitantes (41). A população registada pelos densos dados do município é 28,9,9,84 habitantes (4%)",
+    "Estou triste hoje.": "a Serra Saxa de confim com o país no representa dos 4,6% dos municípios de 54,5% e 37% da primeira mila ravra da freguesia de 2,87",
+    "Me explica o que é fotossíntese em uma frase.": "a e a língua ao cónico de 700 de 2016, 46 dombul e 1,2 habitantes (70 metros de ho de 202134, 213, à população registada nos cens",
+    "Qual a capital da França?": "riga da Corre Geografia Nasor é uma população próximidade. Associação registada com a freguesia portuguesa do Serroijoverme de Camardos, a de Moviço de P",
+    "Me ajuda a estudar matemática?": "a salidade de 2013, ou a morte dos representados, setores de crista; com de 3,84 km². A sua morta da letra de 1849 de 15352.1455. A popul"
+  },
+  "exemplos_sft_treino": 27184,
+  "exemplos_sft_validacao": 1544,
+  "sft": [
+    {
+      "passo": 100,
+      "perda_treino": 4.3398,
+      "perda_validacao": 4.4166
+    },
+    {
+      "passo": 200,
+      "perda_treino": 4.1604,
+      "perda_validacao": 4.2539
+    },
+    {
+      "passo": 300,
+      "perda_treino": 4.1905,
+      "perda_validacao": 4.1568
+    },
+    {
+      "passo": 400,
+      "perda_treino": 4.0412,
+      "perda_validacao": 4.0944
+    },
+    {
+      "passo": 500,
+      "perda_treino": 3.7842,
+      "perda_validacao": 4.0377
+    },
+    {
+      "passo": 600,
+      "perda_treino": 3.8756,
+      "perda_validacao": 3.9922
+    },
+    {
+      "passo": 700,
+      "perda_treino": 4.009,
+      "perda_validacao": 3.9626
+    },
+    {
+      "passo": 800,
+      "perda_treino": 3.8668,
+      "perda_validacao": 3.9153
+    },
+    {
+      "passo": 900,
+      "perda_treino": 3.7451,
+      "perda_validacao": 3.8867
+    },
+    {
+      "passo": 1000,
+      "perda_treino": 3.8353,
+      "perda_validacao": 3.8638
+    },
+    {
+      "passo": 1100,
+      "perda_treino": 3.82,
+      "perda_validacao": 3.8578
+    },
+    {
+      "passo": 1200,
+      "perda_treino": 3.7813,
+      "perda_validacao": 3.839
+    },
+    {
+      "passo": 1300,
+      "perda_treino": 4.0112,
+      "perda_validacao": 3.8095
+    },
+    {
+      "passo": 1400,
+      "perda_treino": 3.816,
+      "perda_validacao": 3.797
+    },
+    {
+      "passo": 1500,
+      "perda_treino": 3.7562,
+      "perda_validacao": 3.7841
+    },
+    {
+      "passo": 1600,
+      "perda_treino": 3.8585,
+      "perda_validacao": 3.7609
+    },
+    {
+      "passo": 1700,
+      "perda_treino": 3.7008,
+      "perda_validacao": 3.7427
+    },
+    {
+      "passo": 1800,
+      "perda_treino": 3.9365,
+      "perda_validacao": 3.7391
+    },
+    {
+      "passo": 1900,
+      "perda_treino": 3.3495,
+      "perda_validacao": 3.724
+    },
+    {
+      "passo": 2000,
+      "perda_treino": 3.513,
+      "perda_validacao": 3.6982
+    },
+    {
+      "passo": 2100,
+      "perda_treino": 3.6207,
+      "perda_validacao": 3.6861
+    },
+    {
+      "passo": 2200,
+      "perda_treino": 3.5466,
+      "perda_validacao": 3.675
+    },
+    {
+      "passo": 2300,
+      "perda_treino": 3.6235,
+      "perda_validacao": 3.6671
+    },
+    {
+      "passo": 2400,
+      "perda_treino": 3.7685,
+      "perda_validacao": 3.6513
+    },
+    {
+      "passo": 2500,
+      "perda_treino": 3.8108,
+      "perda_validacao": 3.6337
+    },
+    {
+      "passo": 2600,
+      "perda_treino": 3.6777,
+      "perda_validacao": 3.6235
+    },
+    {
+      "passo": 2700,
+      "perda_treino": 3.4451,
+      "perda_validacao": 3.6197
+    },
+    {
+      "passo": 2800,
+      "perda_treino": 3.6599,
+      "perda_validacao": 3.6076
+    },
+    {
+      "passo": 2900,
+      "perda_treino": 3.6925,
+      "perda_validacao": 3.5978
+    },
+    {
+      "passo": 3000,
+      "perda_treino": 3.5393,
+      "perda_validacao": 3.5862
+    }
+  ],
+  "depois_sft": {
+    "Oi, tudo bem?": "Vamos algo extratamentamente, **JanSe quiser, posso ajudar que você não está mesmo que eu ender um contexto de forma que você tenha o que você esquiser, posso te ajudar a que você já se quiser, posso ajudar a m",
+    "Qual é o seu nome?": "O que o de ônibutar mas o tempo que o paix **não são de **não posso ajudar o sentimento, a relação de contar a uma cança da versão transforma entre a favor, não é uma bem, onde a",
+    "O que você sabe fazer?": "O que você você seguir que eu efício que o leito mais específico, que eu ajustar o cã como violivo da certa.",
+    "Me conta uma curiosidade sobre o Brasil.": "\"Garteve o sustem futuro, o desenho texto e o getal e o processo de grupo de bargange cargo de favaturas voides e durante a água a paco especi",
+    "Quanto é 17 mais 25?": "Claro! Apeso de **Placar:** 1. **Turaco de Santé** (2005). 2, 20) eram **Lupos** (50). 60, p. **Rempateido** para uma nov",
+    "Como faço um bolo de cenoura simples?": "Claro! Além disso, você é um que o canto observadar para a confirmar quência que o corpo de meio ao centro e que o arto de resolhas pedidos até um saúde.",
+    "Estou triste hoje.": "Claro! Como estudos vivos suportados de a saúde do mundo como o de casa em 2010, foi remida e seu mecnado para a impacta de Rese Dia de Canoso foi elimada por",
+    "Me explica o que é fotossíntese em uma frase.": "Poso aber.",
+    "Qual a capital da França?": "Sima possível opplificar um químbol de acho Centro (que longo) para combinar o de entar um dos tempo centro de futuras de techoras — grave o direta. Se quis",
+    "Me ajuda a estudar matemática?": "Claro! 😊 **Explicação:** O contexto nascer **\"o **Claro\"** (\"amigo\"** para o de \"o sentado\") é considerado o direto e \"\"ta\"). Se quiser, posso ajud"
+  }
+}

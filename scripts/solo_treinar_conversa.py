@@ -61,12 +61,36 @@ def perda_media(modelo, ids, contexto, lote=8, amostras=40):
     modelo.train()
     return total / amostras
 
-def treinar_fluxo(modelo, ids_treino, ids_val, contexto, passos, lote, lr, rotulo):
+def salvar_checkpoint(caminho, modelo, otimizador, passo, historico, etapa):
+    """Checkpoint retomável: modelo, otimizador, passo e histórico.
+
+    Grava em arquivo temporário e renomeia, para uma queda no meio da
+    gravação não destruir o checkpoint anterior.
+    """
+    caminho = Path(caminho)
+    temporario = caminho.with_suffix(".tmp")
+    torch.save({"etapa": etapa, "passo": passo, "historico": historico,
+                "modelo": modelo.state_dict(),
+                "otimizador": otimizador.state_dict()}, temporario)
+    temporario.replace(caminho)
+
+def carregar_checkpoint(caminho, modelo, otimizador):
+    dados = torch.load(caminho, weights_only=False)
+    modelo.load_state_dict(dados["modelo"])
+    otimizador.load_state_dict(dados["otimizador"])
+    return dados["passo"], dados.get("historico", [])
+
+def treinar_fluxo(modelo, ids_treino, ids_val, contexto, passos, lote, lr, rotulo,
+                  checkpoint=None, retomar=False):
     otimizador = torch.optim.AdamW(modelo.parameters(), lr=lr, weight_decay=0.01)
     gerador = random.Random(42)
     historico = []
     inicio = time.time()
-    for passo in range(1, passos + 1):
+    passo_inicial = 0
+    if retomar and checkpoint and Path(checkpoint).is_file():
+        passo_inicial, historico = carregar_checkpoint(checkpoint, modelo, otimizador)
+        print(f"[{rotulo}] retomando do passo {passo_inicial}", flush=True)
+    for passo in range(passo_inicial + 1, passos + 1):
         x, y = lotes(ids_treino, contexto, lote, gerador)
         logits, _ = modelo(x)
         perda = F.cross_entropy(logits.view(-1, logits.size(-1)), y.reshape(-1))
@@ -80,6 +104,8 @@ def treinar_fluxo(modelo, ids_treino, ids_val, contexto, passos, lote, lr, rotul
                               "perda_validacao": round(val, 4)})
             print(f"[{rotulo}] passo {passo}/{passos} treino {perda.item():.4f} "
                   f"validação {val:.4f} ({time.time()-inicio:.0f}s)", flush=True)
+        if checkpoint and (passo % 250 == 0 or passo == passos):
+            salvar_checkpoint(checkpoint, modelo, otimizador, passo, historico, rotulo)
     return historico
 
 def exemplos_sft(registros, tok, contexto):
@@ -105,11 +131,13 @@ def exemplos_sft(registros, tok, contexto):
             exemplos.append((ids, mascara))
     return exemplos
 
-def treinar_sft(modelo, exemplos_treino, exemplos_val, contexto, passos, lote, lr):
+def treinar_sft(modelo, exemplos_treino, exemplos_val, contexto, passos, lote, lr,
+                checkpoint=None, retomar=False):
     otimizador = torch.optim.AdamW(modelo.parameters(), lr=lr, weight_decay=0.0)
     gerador = random.Random(7)
     historico = []
     inicio = time.time()
+    passo_inicial = 0
     def montar(exemplos):
         maior = max(len(ids) for ids, _ in exemplos)
         x = torch.zeros(len(exemplos), maior - 1, dtype=torch.long)
@@ -130,8 +158,11 @@ def treinar_sft(modelo, exemplos_treino, exemplos_val, contexto, passos, lote, l
             n += 1
         modelo.train()
         return total / max(n, 1)
+    if retomar and checkpoint and Path(checkpoint).is_file():
+        passo_inicial, historico = carregar_checkpoint(checkpoint, modelo, otimizador)
+        print(f"[sft] retomando do passo {passo_inicial}", flush=True)
     print(f"[sft] perda de validação inicial {perda_val():.4f}", flush=True)
-    for passo in range(1, passos + 1):
+    for passo in range(passo_inicial + 1, passos + 1):
         lote_ex = [exemplos_treino[gerador.randrange(len(exemplos_treino))]
                    for _ in range(lote)]
         x, y = montar(lote_ex)
@@ -148,6 +179,8 @@ def treinar_sft(modelo, exemplos_treino, exemplos_val, contexto, passos, lote, l
                               "perda_validacao": round(val, 4)})
             print(f"[sft] passo {passo}/{passos} treino {perda.item():.4f} "
                   f"validação {val:.4f} ({time.time()-inicio:.0f}s)", flush=True)
+        if checkpoint and (passo % 250 == 0 or passo == passos):
+            salvar_checkpoint(checkpoint, modelo, otimizador, passo, historico, "sft")
     return historico
 
 @torch.no_grad()
@@ -180,6 +213,8 @@ def main():
     parser.add_argument("--camadas", type=int, default=4)
     parser.add_argument("--lote", type=int, default=16)
     parser.add_argument("--retomar-pre", action="store_true", help="reaproveita modelo_pre.pt e pula o pré-treino")
+    parser.add_argument("--retomar", action="store_true",
+                        help="retoma pré-treino/SFT dos checkpoints retomáveis, se existirem")
     args = parser.parse_args()
     torch.manual_seed(42); random.seed(42)
     torch.set_num_threads(2)
@@ -187,7 +222,7 @@ def main():
     saida.mkdir(parents=True, exist_ok=True)
     wiki = ler_jsonl(dados / "wikipedia-pt.jsonl")
     conversas = []
-    for arquivo in sorted(dados.glob("gigaverbo-*.jsonl")):
+    for arquivo in sorted(list(dados.glob("gigaverbo-*.jsonl")) + list(dados.glob("dialogos-originais*.jsonl"))):
         conversas.extend(ler_jsonl(arquivo))
     textos_treino = [r["titulo"] + "\n" + r["texto"] for r in wiki if r["split"] == "treino"]
     textos_val = [r["titulo"] + "\n" + r["texto"] for r in wiki if r["split"] == "validacao"]
@@ -234,14 +269,20 @@ def main():
         print("pré-treino reaproveitado", flush=True)
     else:
         relatorio["pre_treino"] = treinar_fluxo(modelo, ids_treino, ids_val, args.contexto,
-                                                args.passos_pre, args.lote, 3e-4, "pre")
+                                                args.passos_pre, args.lote, 3e-4, "pre",
+                                                checkpoint=saida / "checkpoint_pre.pt",
+                                                retomar=args.retomar)
     torch.save(modelo.state_dict(), saida / "modelo_pre.pt")
     relatorio["depois_pre"] = {p: gerar(modelo, tok, p) for p in perguntas}
     ex_treino = exemplos_sft(conv_treino, tok, args.contexto)
     ex_val = exemplos_sft(conv_val, tok, args.contexto)
     print(f"exemplos SFT utilizáveis: treino {len(ex_treino)} val {len(ex_val)}", flush=True)
+    relatorio["exemplos_sft_treino"] = len(ex_treino)
+    relatorio["exemplos_sft_validacao"] = len(ex_val)
     relatorio["sft"] = treinar_sft(modelo, ex_treino, ex_val, args.contexto,
-                                   args.passos_sft, args.lote, 1.5e-4)
+                                   args.passos_sft, args.lote, 1.5e-4,
+                                   checkpoint=saida / "checkpoint_sft.pt",
+                                   retomar=args.retomar)
     relatorio["depois_sft"] = {p: gerar(modelo, tok, p) for p in perguntas}
     torch.save(modelo.state_dict(), saida / "modelo.pt")
     manifesto_dados = json.loads((dados / "manifesto.json").read_text(encoding="utf-8"))
