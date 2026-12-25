@@ -1,0 +1,30 @@
+name: Auditar qualidade PT-BR e comparação BACH
+
+on:
+  pull_request:
+    paths:
+      - "docs/PLANO_EXPANSAO_AUDITORIA_COMPARACAO_BACH_2026-12-25.md"
+      - "scripts/auditar_qualidade_dialogos_ptbr.py"
+      - "scripts/comparar_modelo_pequeno_rodada_anterior.py"
+      - "scripts/testar_auditoria_qualidade_dialogos_ptbr.py"
+      - "scripts/testar_comparar_modelo_pequeno_rodada_anterior.py"
+      - ".github/workflows/auditoria-expansao-comparacao-bach.yml"
+  push:
+    branches:
+      - "bach/plano-expansao-auditoria-comparacao-20261225"
+
+permissions:
+  contents: read
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Testar auditoria de qualidade e comparador pareado
+        run: |
+          python -m unittest scripts.testar_auditoria_qualidade_dialogos_ptbr -v
+          python -m unittest scripts.testar_comparar_modelo_pequeno_rodada_anterior -v
