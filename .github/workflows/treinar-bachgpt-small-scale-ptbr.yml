@@ -1,4 +1,4 @@
-name: BACHGPT — piloto de escala pequena e tokenizer pt-BR (não publicar)
+name: BLOQUEADO — piloto de escala pequena dependente de OASST e sem preflight aprovado
 
 on:
   workflow_dispatch:
@@ -23,6 +23,7 @@ concurrency:
 
 jobs:
   compare-small-models:
+    if: ${{ false }} # preflight estrito pendente; OASST holdout em quarentena; nenhum pré-treino pode iniciar.
     runs-on: ubuntu-latest
     timeout-minutes: 240
     env:
