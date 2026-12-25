@@ -218,7 +218,16 @@
         "training_permission": false,
         "commercial_use_permission": false,
         "checkpoint_distribution_permission": false,
-        "split": null
+        "split": null,
+        "source_url": "https://digital.bbm.usp.br/bitstream/bbm/4000/1/010670_COMPLETO.pdf",
+        "source_pdf_inspection": {
+          "status": "CATALOG_FILE_LINK_RESOLVED_PDF_CONTENT_NOT_INSPECTED",
+          "pages": null,
+          "observations": [
+            "A ficha informa primeira edição, 1844, 252 páginas e domínio público.",
+            "A tentativa de abrir o PDF nesta sessão retornou erro interno do visualizador; não foi feita inspeção visual nem extração do arquivo."
+          ]
+        }
       },
       {
         "candidate_id": "bbm-4846",
@@ -246,7 +255,17 @@
         "training_permission": false,
         "commercial_use_permission": false,
         "checkpoint_distribution_permission": false,
-        "split": null
+        "split": null,
+        "source_url": "https://digital.bbm.usp.br/bitstream/bbm/4846/1/000284_COMPLETO.pdf",
+        "source_pdf_inspection": {
+          "status": "PDF_OPENED_BROWSER_TEXT_EXTRACTED_NOT_HASHED",
+          "pages": 309,
+          "observations": [
+            "O PDF apresenta os dois tomos encadernados juntos; a folha de rosto extraída identifica Tomo 1, Por Um Brasileiro, Typographia Brasiliense de Maximiano Gomes Ribeiro, 1854.",
+            "A extração de texto do navegador contém caracteres trocados e palavras fragmentadas; requer revisão linha a linha.",
+            "Não assumir que o texto extraído pelo navegador é transcrição confiável nem que suas linhas fornecem hash criptográfico."
+          ]
+        }
       },
       {
         "candidate_id": "bbm-4865",
@@ -275,7 +294,17 @@
         "training_permission": false,
         "commercial_use_permission": false,
         "checkpoint_distribution_permission": false,
-        "split": null
+        "split": null,
+        "source_url": "https://digital.bbm.usp.br/bitstream/bbm/4865/1/018974_COMPLETO.pdf",
+        "source_pdf_inspection": {
+          "status": "PDF_OPENED_BROWSER_TEXT_EXTRACTED_NOT_HASHED",
+          "pages": 303,
+          "observations": [
+            "A folha de rosto extraída identifica Innocencia, Por Sylvio Dinarte, Typographia Nacional, 1872.",
+            "A extração textual apresenta erros de reconhecimento em nomes e caracteres; requer revisão integral.",
+            "O front matter contém marca Ex Libris José Mindlin; excluir marcas de proveniência/posse e elementos não autorais do texto de treinamento."
+          ]
+        }
       },
       {
         "candidate_id": "bbm-4167",
@@ -304,7 +333,17 @@
         "training_permission": false,
         "commercial_use_permission": false,
         "checkpoint_distribution_permission": false,
-        "split": null
+        "split": null,
+        "source_url": "https://digital.bbm.usp.br/bitstream/bbm/4167/1/010886_COMPLETO.pdf",
+        "source_pdf_inspection": {
+          "status": "PDF_OPENED_BROWSER_TEXT_EXTRACTED_NOT_HASHED",
+          "pages": 279,
+          "observations": [
+            "A folha de rosto extraída identifica Poesias, D. J. G. de Magalhães, tipografia R. Ogier e 1832.",
+            "A extração textual contém ruído em letras e palavras; requer revisão humana da grafia e da transcrição.",
+            "O front matter contém inscrições manuscritas/assinaturas; não misturar essas marcas de proveniência com texto autoral."
+          ]
+        }
       }
     ],
     "sources": [
@@ -339,6 +378,17 @@
       "Examinar as páginas e a camada textual/OCR, delimitando texto autoral de introduções, notas, estampas e materiais de terceiros.",
       "Obter três revisões humanas distintas por obra, cada uma assinada em relação ao hash exato do texto limpo.",
       "Manter cada item em quarentena até aprovação explícita de direitos para treinamento, uso comercial e distribuição de checkpoints."
-    ]
+    ],
+    "source_file_status": {
+      "status": "PDF_URLS_PINNED_BROWSER_INSPECTION_PARTIAL_HASHES_NOT_COMPUTED",
+      "method": "Acesso aos links PDF oficiais da Brasiliana/USP pelo navegador para três arquivos; o quarto link foi identificado na ficha mas o PDF não abriu nesta sessão.",
+      "note": "A extração textual do navegador é evidência de inspeção preliminar, não substitui download binário, SHA-256, limpeza editorial ou revisão humana.",
+      "hash_status": {
+        "raw_pdf_sha256": null,
+        "extracted_text_sha256": null,
+        "normalized_text_sha256": null
+      },
+      "next_action": "Executar o workflow isolado de auditoria PDF em runner GitHub para baixar bytes integrais e calcular hashes do PDF e da extração pypdf, sem OCR e sem persistir fonte/texto."
+    }
   }
 }
