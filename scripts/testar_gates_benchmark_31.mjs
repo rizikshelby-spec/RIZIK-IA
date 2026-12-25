@@ -98,7 +98,7 @@ console.log(JSON.stringify({
     "nenhum fluxo possui gatilho push/pull_request/workflow_run",
     "todos validam relatório neural oficial e seu SHA-256",
     "baseline compara o checkpoint/tokenizer/manifesto preservados",
-    "pós-SFT compara o checkpoint/tokenizer/manifesto/ONNX do artefato informado"
-    ,"baseline OASST permanece manual e explicitamente desativado durante a quarentena"
+    "pós-SFT compara o checkpoint/tokenizer/manifesto/ONNX do artefato informado",
+    "baseline OASST permanece manual e explicitamente desativado durante a quarentena"
   ]
 }, null, 2));
