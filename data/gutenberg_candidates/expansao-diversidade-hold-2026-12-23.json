@@ -60,7 +60,34 @@
         "Revisar direitos da edição específica no Brasil, não apenas a declaração do Project Gutenberg nos EUA.",
         "Conferir prefácio, notas, citações, tradutor, imagens, legendas e terceiros.",
         "SHA-256 deve corresponder ao arquivo exato revisado; qualquer substituição exige nova revisão."
-      ]
+      ],
+      "reconstruction_audit_request": {
+        "requested_on": "2026-12-25",
+        "purpose": "reconstruir texto limpo exato em quarentena e comparar com hashes históricos",
+        "preserve_historical_source_sha256": true,
+        "preserve_historical_clean_text_sha256": true,
+        "if_mismatch": "criar snapshot novo com hashes próprios; nunca sobrescrever hashes históricos",
+        "training_permission": false,
+        "imported": false,
+        "split": null
+      },
+      "reconstruction_audit_result": {
+        "checked_at": "2026-12-25",
+        "status": "exact_reconstruction",
+        "historical_raw_sha256": "6823430573966358842c539f23d951dbc55c26eba9c484a6f6713c8dadf5efe1",
+        "current_raw_sha256": "6823430573966358842c539f23d951dbc55c26eba9c484a6f6713c8dadf5efe1",
+        "raw_hash_matches_historical": true,
+        "historical_clean_text_sha256": "9e8c1f95a7736ddd2bb47590c348e19d09366cc8753366ee787e55689096cd51",
+        "current_clean_text_sha256": "9e8c1f95a7736ddd2bb47590c348e19d09366cc8753366ee787e55689096cd51",
+        "clean_hash_matches_historical": true,
+        "snapshot_path": "gutenberg_quarentena/reconstruidos-2026-12-25/PG-68541-clean.txt",
+        "snapshot_sha256": "9e8c1f95a7736ddd2bb47590c348e19d09366cc8753366ee787e55689096cd51",
+        "training_permission": false,
+        "commercial_use_allowed": false,
+        "checkpoint_distribution_permission": false,
+        "imported": false,
+        "split": null
+      }
     },
     {
       "source_id": "PG-69229",
@@ -104,7 +131,34 @@
         "Revisar direitos da edição específica no Brasil, não apenas a declaração do Project Gutenberg nos EUA.",
         "Conferir prefácio, notas, citações, tradutor, imagens, legendas e terceiros.",
         "SHA-256 deve corresponder ao arquivo exato revisado; qualquer substituição exige nova revisão."
-      ]
+      ],
+      "reconstruction_audit_request": {
+        "requested_on": "2026-12-25",
+        "purpose": "reconstruir texto limpo exato em quarentena e comparar com hashes históricos",
+        "preserve_historical_source_sha256": true,
+        "preserve_historical_clean_text_sha256": true,
+        "if_mismatch": "criar snapshot novo com hashes próprios; nunca sobrescrever hashes históricos",
+        "training_permission": false,
+        "imported": false,
+        "split": null
+      },
+      "reconstruction_audit_result": {
+        "checked_at": "2026-12-25",
+        "status": "exact_reconstruction",
+        "historical_raw_sha256": "56e2179bc78ad6d6102148720c0b69ac4382a333ac7618eb476fe52bacd6a675",
+        "current_raw_sha256": "56e2179bc78ad6d6102148720c0b69ac4382a333ac7618eb476fe52bacd6a675",
+        "raw_hash_matches_historical": true,
+        "historical_clean_text_sha256": "4f663ce46e0d0ca1c8ac84bbbf8dfa38c049cac2bc7ac7ac3450215550dc7ed3",
+        "current_clean_text_sha256": "4f663ce46e0d0ca1c8ac84bbbf8dfa38c049cac2bc7ac7ac3450215550dc7ed3",
+        "clean_hash_matches_historical": true,
+        "snapshot_path": "gutenberg_quarentena/reconstruidos-2026-12-25/PG-68635-clean.txt",
+        "snapshot_sha256": "4f663ce46e0d0ca1c8ac84bbbf8dfa38c049cac2bc7ac7ac3450215550dc7ed3",
+        "training_permission": false,
+        "commercial_use_allowed": false,
+        "checkpoint_distribution_permission": false,
+        "imported": false,
+        "split": null
+      }
     },
     {
       "source_id": "PG-74475",
@@ -236,7 +290,37 @@
         "Revisar direitos da edição específica no Brasil, não apenas a declaração do Project Gutenberg nos EUA.",
         "Conferir prefácio, notas, citações, tradutor, imagens, legendas e terceiros.",
         "SHA-256 deve corresponder ao arquivo exato revisado; qualquer substituição exige nova revisão."
-      ]
+      ],
+      "reconstruction_audit_request": {
+        "requested_on": "2026-12-25",
+        "purpose": "reconstruir texto limpo exato em quarentena e comparar com hashes históricos",
+        "preserve_historical_source_sha256": true,
+        "preserve_historical_clean_text_sha256": true,
+        "if_mismatch": "criar snapshot novo com hashes próprios; nunca sobrescrever hashes históricos",
+        "training_permission": false,
+        "imported": false,
+        "split": null
+      },
+      "reconstruction_audit_result": {
+        "checked_at": "2026-12-25",
+        "status": "new_snapshot_required",
+        "historical_raw_sha256": "89f3f49b1803bf1ee4761bfaa86a5c24ad92c4843b84fde403eb97478acd31bb",
+        "current_raw_sha256": "89f3f49b1803bf1ee4761bfaa86a5c24ad92c4843b84fde403eb97478acd31bb",
+        "raw_hash_matches_historical": true,
+        "historical_clean_text_sha256": "c850a9839a208451070d007292e4384a8bc7b19dd5db953f8f684825adc949a5",
+        "current_clean_text_sha256": "2d03d891e06b54a9db57aac4d0a7b354038cda2c5ac51998bdb2d2b762303722",
+        "clean_hash_matches_historical": false,
+        "snapshot_path": "gutenberg_quarentena/reconstruidos-2026-12-25/PG-38496-clean.txt",
+        "snapshot_sha256": "2d03d891e06b54a9db57aac4d0a7b354038cda2c5ac51998bdb2d2b762303722",
+        "training_permission": false,
+        "commercial_use_allowed": false,
+        "checkpoint_distribution_permission": false,
+        "imported": false,
+        "split": null
+      },
+      "new_snapshot_sha256": "2d03d891e06b54a9db57aac4d0a7b354038cda2c5ac51998bdb2d2b762303722",
+      "new_snapshot_path": "gutenberg_quarentena/reconstruidos-2026-12-25/PG-38496-clean.txt",
+      "historical_clean_text_sha256_preserved": "c850a9839a208451070d007292e4384a8bc7b19dd5db953f8f684825adc949a5"
     },
     {
       "source_id": "PG-67724",
@@ -639,5 +723,6 @@
         "A linha final padronizada 'End of Project Gutenberg's [title], by [author]' foi removida uma única vez do corpo para estes cinco IDs; quaisquer outras ocorrências do wrapper continuam bloqueadas."
       ]
     }
-  ]
+  ],
+  "audit_request_note": "Reconstrução de 2026-12-25 concluída em quarentena; hashes históricos nunca foram sobrescritos."
 }
