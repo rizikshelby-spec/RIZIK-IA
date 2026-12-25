@@ -19,7 +19,7 @@
     "dia_a_dia": 20,
     "capacidades_bach": 20
   },
-  "sha256": "f8a3918893ec04fb9251102dee1b1a6aef4d7cb554f85aa80eafeabb03a22c57",
+  "sha256": "379889f4aaecd41c2e816517e9e8b779307a275d2a0bb1899d40162b035035db",
   "training_permission": false,
   "rag_permission": false,
   "embedding_permission": false,
