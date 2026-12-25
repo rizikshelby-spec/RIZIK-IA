@@ -115,5 +115,37 @@
       "A ficha do Guarany credita imagens Hathi Trust; excluir imagens e manter os dois volumes no mesmo grupo de origem/estrutura.",
       "Ainda não foram baixados nem hasheados os arquivos digitais exatos; os três revisores independentes por documento continuam ausentes."
     ]
+  },
+  "source_file_inspection_2026_12_24": {
+    "status": "TEXT_ENDPOINTS_IDENTIFIED_CONTENT_PARTIALLY_INSPECTED_DOWNLOAD_AND_SHA256_PENDING",
+    "note": "Os links abaixo foram obtidos nas páginas oficiais do Project Gutenberg. A tentativa de baixar os bytes originais no ambiente de auditoria falhou por erro de resolução DNS; nenhum SHA-256 foi calculado. A leitura via navegador é evidência de inspeção parcial, não substitui a revisão do arquivo integral.",
+    "files": [
+      {
+        "candidate_id": "gutenberg-69187",
+        "url": "https://www.gutenberg.org/cache/epub/69187/pg69187.txt",
+        "observed": "O texto declara a edição como quarta edição; créditos citam imagens Gallica. Separar texto e imagens e verificar a transcrição integral."
+      },
+      {
+        "candidate_id": "gutenberg-68541",
+        "url": "https://www.gutenberg.org/cache/epub/68541/pg68541.txt",
+        "observed": "O texto indica edição definitiva baseada nos originais e desenhos deixados pelo autor; contém declaração de propriedade literária e artística dos editores e marcadores de figuras. Direitos editoriais e ilustrações exigem análise específica."
+      },
+      {
+        "candidate_id": "gutenberg-67724-67725",
+        "url": "https://www.gutenberg.org/cache/epub/67724/pg67724.txt",
+        "observed": "O volume 1 declara 'Ficão reservados os direitos de propriedade' e credita imagens Hathi Trust. Exigir análise da edição e exclusão de imagens."
+      },
+      {
+        "candidate_id": "gutenberg-67724-67725",
+        "url": "http://www.gutenberg.org/cache/epub/67725/pg67725.txt",
+        "observed": "Endpoint do volume 2 identificado pelo link de texto da página oficial; conteúdo integral ainda não inspecionado e hash pendente."
+      }
+    ],
+    "rights_decision": "ALL_CANDIDATES_REMAIN_QUARANTINED",
+    "sha256": null,
+    "reviewer_status": "0_OF_3_INDEPENDENT_REVIEWS",
+    "training_permission": false,
+    "commercial_use_permission": false,
+    "checkpoint_distribution_permission": false
   }
 }
