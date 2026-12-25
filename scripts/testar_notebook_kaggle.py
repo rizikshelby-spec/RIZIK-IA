@@ -574,6 +574,8 @@ class KaggleNotebookTests(unittest.TestCase):
                 }
                 sources.append({
                     "id": source_id, "path": relative, "split": split,
+                    "dataset": "Polygl0t/gigaverbo-v3-sft",
+                    "config": "general-no-reasoning",
                     "dataset_file_sha256": digest, "reviewed_document_sha256": digest,
                     "status": "approved", "quality_status": "approved",
                     "training_permission": True, "commercial_use_allowed": True,
