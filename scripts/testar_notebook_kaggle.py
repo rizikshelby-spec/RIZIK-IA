@@ -230,14 +230,15 @@ class KaggleNotebookTests(unittest.TestCase):
     def test_solo_gate_runs_before_training(self):
         self.assertIn("from portao_dados_solo_colab import filter_manifest", self.code)
         self.assertIn("gate_report = filter_manifest(manifest, DATA_ROOT)", self.code)
-        self.assertIn("metadata_allows_download", self.code)
+        self.assertIn("_resolve_kaggle_input_file", self.code)
+        self.assertIn("input_dataset", self.code)
 
     def test_kaggle_downloads_require_license_and_hash(self):
         self.assertIn("commercial_use_allowed", self.code)
         self.assertIn("evidence_url", self.code)
-        self.assertIn("download_url", self.code)
-        self.assertIn("actual != expected", self.code)
-        self.assertIn("url.startswith('https://')", self.code)
+        self.assertIn("staged_hash_mismatch", self.code)
+        self.assertIn("actual_sha256", self.code)
+        self.assertIn("expected_sha256", self.code)
 
     def test_checkpoint_and_session_budget_are_present(self):
         self.assertIn("SESSION_BUDGET_SECONDS", self.code)
@@ -264,11 +265,12 @@ class KaggleNotebookTests(unittest.TestCase):
         self.assertIn('OUT / "relatorio_portao_dados.json"', self.code)
         self.assertIn("sys.path.insert(0, str(OUT))", self.code)
 
-    def test_dry_run_stops_before_tokenizer_and_model_floor(self):
+    def test_dry_run_counts_real_bpe_without_neural_training(self):
         self.assertIn("if DRY_RUN:", self.code)
-        self.assertIn("PREFLIGHT CONCLUÍDO", self.code)
-        self.assertIn("if not DRY_RUN:", self.code)
         self.assertIn("tok.train_from_iterator", self.code)
+        self.assertIn("_count_bpe_sources(pretraining_records", self.code)
+        self.assertIn("contagem_tokens_por_fonte.json", self.code)
+        self.assertIn("nenhum modelo/otimizador/treino neural foi criado", self.code)
         self.assertIn("if not torch.cuda.is_available() and not DRY_RUN", self.code)
         self.assertIn("o preflight pode rodar em CPU", self.code)
 
@@ -372,11 +374,14 @@ class KaggleNotebookTests(unittest.TestCase):
             output_root = root / "working" / "BACH_GPU_T4_6M"
             cache_root = root / "temp" / "bach_gpu_cache"
 
+            dataset_b = input_root / "dataset-b"
+            (dataset_b / "corpus").mkdir(parents=True)
             sources = []
             for split in ("train", "validation", "test"):
                 relative = f"corpus/{split}.txt"
                 payload = (f"texto simulado {split} para teste de execução\\n" * 8).encode("utf-8")
-                (dataset / relative).write_bytes(payload)
+                target_dataset = dataset if split == "train" else dataset_b
+                (target_dataset / relative).write_bytes(payload)
                 source_id = f"sim-{split}"
                 sources.append({
                     "id": source_id,
@@ -395,6 +400,7 @@ class KaggleNotebookTests(unittest.TestCase):
                     "quarantine": False,
                     "rejected": False,
                     "split": split,
+                    "input_dataset": "dataset" if split == "train" else "dataset-b",
                     "author": f"autor-{split}",
                     "families": {
                         "origin": f"origem-{split}",
@@ -448,25 +454,23 @@ class KaggleNotebookTests(unittest.TestCase):
                 self.assertEqual(namespace["device"].type, expected_device)
                 self.assertIs(namespace["DEVICE"], namespace["device"])
 
+                # Célula 3: gate solo e preparação dos registros a partir de várias entradas.
+                exec(compile(self.cells[2][1], "notebook-cell-3", "exec"), namespace)
+                # Célula 4: BPE + contagem; DRY_RUN não instancia Transformer.
                 if dry_run:
-                    # O preflight normal continua em CPU sem criar tokenizer, modelo ou treino.
-                    exec(compile(self.cells[2][1], "notebook-cell-3", "exec"), namespace)
+                    exec(compile(self.cells[3][1], "notebook-cell-4", "exec"), namespace)
                     self.assertTrue(namespace["DRY_RUN"])
                     self.assertNotIn("model", namespace)
                     self.assertTrue((output_root / "relatorio_portao_dados.json").is_file())
+                    self.assertTrue((output_root / "contagem_tokens_por_fonte.json").is_file())
+                    self.assertGreater(namespace["token_counts"]["train_tokens"], 0)
+                    self.assertFalse((output_root / "avaliacao_200.json").exists())
                     return namespace
 
-                # Só o simulador autoriza atravessar o gate em CPU; nenhuma célula de treino é executada.
+                # Só o simulador autoriza atravessar o gate em CPU; nenhum treino é executado.
                 namespace["DRY_RUN"] = False
-                exec(compile(self.cells[2][1], "notebook-cell-3", "exec"), namespace)
-
-                # Executa a célula real do tokenizer até, e inclusive, a criação do modelo.
-                model_cell = self.cells[3][1]
-                start = model_cell.index("    # Tokenizer Byte-BPE")
-                marker = "    model=BACHGPT().to(device)"
-                end = model_cell.index(marker, start) + len(marker)
-                model_prefix = "if not DRY_RUN:\n" + model_cell[start:end]
-                exec(compile(model_prefix, "notebook-cell-4-through-model", "exec"), namespace)
+                # Reexecuta a célula 4 no modo de prova técnica até criar o modelo.
+                exec(compile(self.cells[3][1], "notebook-cell-4-model", "exec"), namespace)
 
                 self.assertIn("model", namespace)
                 self.assertEqual(namespace["model"].device.type, expected_device)
