@@ -6,7 +6,7 @@
 
 ## Arquitetura e regras preservadas
 
-Transformer decoder-only próprio, inicializado do zero; cerca de 23,44 milhões de parâmetros, largura 448, 8 blocos, 7 cabeças, contexto 1.024 e Byte-BPE 8.192. Nenhum peso de outra IA e nenhuma API externa como cérebro. Piso operacional configurado em 20 tokens por parâmetro (aproximadamente 468.876.800 tokens).
+Transformer decoder-only próprio, inicializado do zero. O perfil completo preserva cerca de 23,44 milhões de parâmetros (largura 448, 8 blocos, 7 cabeças, contexto 1.024 e Byte-BPE 8.192), com piso de 20 tokens/parâmetro (aproximadamente 468,9 milhões de tokens). O perfil inicial `small_446k` usa largura 96, 3 blocos, 4 cabeças, contexto 256 e Byte-BPE 2.048: estimativa de 446.304 parâmetros e piso de 8.926.080 tokens. Para os cerca de 59,5 milhões de caracteres de treino atuais, uma estimativa ilustrativa de 4 caracteres/token resulta em aproximadamente 14,875 milhões de tokens; a contagem real só será conhecida ao treinar o tokenizer, depois do preflight. O piso de 20 tokens/parâmetro não é reduzido. Nenhum peso de outra IA e nenhuma API externa como cérebro.
 
 O portão solo continua sendo a autoridade final. Não exige três pareceres independentes e não inventa pareceres. Histórico preservado: **44 documentos, 132 slots, 0 pareceres concluídos**. Exige licença clara com evidência, obrigações, uso comercial, permissão de treino, hash idêntico e ausência de quarentena, reprovação e casos congelados. Fonte bloqueada não impede outras fontes válidas.
 
@@ -14,7 +14,7 @@ Os 200 itens só são abertos após treino completo e apenas para medição. Os 
 
 ## Kaggle
 
-O notebook detecta o ambiente Kaggle e CUDA. O manifesto deve estar num Dataset de entrada e ser o único arquivo chamado `fontes.json` encontrado sob `/kaggle/input`. Se houver mais de um, o notebook para para evitar escolher o manifesto errado.
+O notebook detecta o ambiente Kaggle e CUDA. O relatório do portão solo e o validador baixado são gravados dentro da pasta `OUT` do ambiente: `/kaggle/working/BACH_GPU_23M` no Kaggle e `/content/drive/MyDrive/BACH_GPU_23M` no Colab. Com `DRY_RUN=True`, o notebook termina após salvar e imprimir o relatório, sem treinar tokenizer, medir tokens ou verificar o piso de escala. O manifesto deve estar num Dataset de entrada e ser o único arquivo chamado `fontes.json` encontrado sob `/kaggle/input`. Se houver mais de um, o notebook para para evitar escolher o manifesto errado.
 
 Para cada fonte, a célula Kaggle primeiro verifica metadados essenciais de licença, evidência, obrigação, uso comercial, finalidade de treino, status e SHA-256 válido. Só então:
 - copia o arquivo de um Dataset de entrada, se encontrar exatamente um arquivo correspondente e o hash coincidir; ou
@@ -50,4 +50,4 @@ Para preservar a saída, use **Save Version** e salve os outputs. Para retomar e
 
 `scripts/testar_portao_dados_solo_colab.py` contém 16 testes do portão. `scripts/testar_notebook_kaggle.py` valida sintaxe das células e presença dos gates, detecção CUDA, pré-checagem de download, checkpoint e isolamento da avaliação 200. O workflow executa ambos.
 
-Esses testes estáticos não comprovam uma execução real no Kaggle. Ainda será necessário executar o preflight em uma sessão GPU real e revisar o relatório antes de autorizar treino. Nenhum treino Kaggle/Colab foi executado nesta adaptação; nenhum checkpoint ou resultado de loss foi produzido.
+Os testes também verificam a função `load_source_text`, o destino ambiental do relatório, a interrupção do preflight e o perfil pequeno. Esses testes estáticos não comprovam uma execução real no Kaggle. Ainda será necessário executar o preflight em uma sessão GPU real e revisar o relatório antes de autorizar treino. Nenhum treino Kaggle/Colab foi executado nesta adaptação; nenhum checkpoint ou resultado de loss foi produzido.
