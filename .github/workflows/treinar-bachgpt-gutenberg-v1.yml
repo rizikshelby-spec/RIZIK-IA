@@ -72,7 +72,7 @@ jobs:
           import json
           from pathlib import Path
           report=json.loads(Path("/tmp/bach-gutenberg-corpus/preparation-report.json").read_text(encoding="utf-8"))
-          assert report["status"]=="AUTHORIZED_CORPUS_PREPARED"
+          assert report["status"]=="OWNER_APPROVED_BATCH_PREPARED_PENDING_INDEPENDENT_REVIEWS"
           assert report["work_count"]>=5
           assert report["train_works"]>=3
           assert report["validation_works"]>=1
