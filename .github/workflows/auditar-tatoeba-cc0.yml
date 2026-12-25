@@ -1,0 +1,72 @@
+name: Auditar Tatoeba CC0 — frases originais em quarentena
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  prepare-quarantine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Testar filtros em fixtures sintéticas
+        run: |
+          python -m py_compile scripts/importar_tatoeba_cc0.py scripts/testar_importar_tatoeba_cc0.py
+          python -m unittest scripts.testar_importar_tatoeba_cc0 -v
+      - name: Baixar somente os três exports oficiais de texto e preparar quarentena
+        run: |
+          python scripts/importar_tatoeba_cc0.py \
+            --download \
+            --download-dir "$RUNNER_TEMP/tatoeba-source" \
+            --output-dir "$RUNNER_TEMP/tatoeba-cc0-quarantine"
+      - name: Confirmar que o pacote não libera treino nem checkpoint
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"]) / "tatoeba-cc0-quarantine"
+          manifest = json.loads((root / "fontes.json").read_text(encoding="utf-8"))
+          report = json.loads((root / "relatorio_importacao.json").read_text(encoding="utf-8"))
+          source = manifest["source"]
+          assert source["license"] == "CC0-1.0"
+          assert source["training_permission"] is False
+          assert source["commercial_use_allowed"] is False
+          assert source["legal_reviewed"] is False
+          assert source["checkpoint_distribution_permission"] is False
+          assert manifest["pretraining_eligible"] is False
+          assert manifest["sft_eligible"] is False
+          assert manifest["training_started"] is False
+          assert manifest["weights_modified"] is False
+          assert report["regional_variant_verified"] is False
+          assert report["sft_eligible"] is False
+          assert report["training_started"] is False
+          print(json.dumps({
+              "status": report["status"],
+              "accepted_candidates": report["accepted_candidates"],
+              "unique_author_families": report["unique_author_families"],
+              "top_author_share": report["top_author_share"],
+              "top_10_author_share": report["top_10_author_share"],
+              "rejected": report["rejected"],
+              "snapshot_id": report["source_revision"],
+              "training_started": report["training_started"],
+              "weights_modified": report["weights_modified"]
+          }, ensure_ascii=False, indent=2))
+          PY
+      - name: Publicar somente métricas agregadas e hashes (sem frases individuais)
+        uses: actions/upload-artifact@v4
+        with:
+          name: bach-tatoeba-cc0-ptbr-quarantine-report
+          path: |
+            ${{ runner.temp }}/tatoeba-cc0-quarantine/relatorio_importacao.json
+            ${{ runner.temp }}/tatoeba-cc0-quarantine/README.md
+          if-no-files-found: error
+          retention-days: 14
