@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 
 from motor_generativo import execute_strict_pretraining_preflight
+from scripts.preflight_strict_pretraining import audit_loaded_source_readiness
 
 
 class DummyBPE:
@@ -198,6 +199,41 @@ class MotorStrictPreflightIntegrationTests(unittest.TestCase):
             )
             self.assertEqual(report["status"], "blocked")
             self.assertTrue(any("SHA-256 real diverge" in item for item in report["blockers"]))
+
+
+    def test_loaded_text_mismatch_is_blocked_before_tokenizer(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            data, splits, _ = build_approved_fixture(Path(temporary))
+            altered = dict(splits)
+            train_rows = list(altered["train"])
+            path, text_value = train_rows[0]
+            train_rows[0] = (path, text_value + " adulterado em memória")
+            altered["train"] = train_rows
+            report = audit_loaded_source_readiness(data, altered)
+            self.assertEqual(report["status"], "blocked")
+            self.assertTrue(any("texto carregado pelo motor diverge" in item for item in report["blockers"]))
+            self.assertFalse(report["tokenizer_training_started"])
+            self.assertFalse(report["optimizer_started"])
+            self.assertFalse(report["checkpoint_modified"])
+
+    def test_missing_training_genre_is_blocked_before_tokenizer(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            data, splits, _ = build_approved_fixture(Path(temporary))
+            manifest_path = data / "fontes.json"
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            train_doc = next(
+                item for item in manifest["documents"]
+                if item["split"] == "train"
+            )
+            train_doc["genre"] = ""
+            manifest_path.write_text(
+                json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
+                encoding="utf-8",
+            )
+            report = audit_loaded_source_readiness(data, splits)
+            self.assertEqual(report["status"], "blocked")
+            self.assertTrue(any("gênero literário ausente" in item for item in report["blockers"]))
+            self.assertFalse(report["tokenizer_training_started"])
 
 
 if __name__ == "__main__":

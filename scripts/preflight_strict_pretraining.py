@@ -267,6 +267,155 @@ def audit_source_rights_before_tokenizer(
     }
 
 
+
+def audit_loaded_source_readiness(
+    data_dir: str | Path,
+    document_splits: dict[str, list[tuple[str, str]]],
+) -> dict[str, Any]:
+    """Confere os documentos exatos carregados pelo motor antes do treino do tokenizer."""
+    data_root = Path(data_dir).resolve()
+    manifest_path = data_root / "fontes.json"
+    blockers: list[str] = []
+
+    try:
+        manifest = _load_json(manifest_path, "Manifesto")
+    except (OSError, ValueError) as exc:
+        return {
+            "schema_version": 1,
+            "status": "blocked",
+            "blockers": [str(exc)],
+            "summary": {"documents": 0, "loaded_documents": 0, "train_literary_genres": []},
+            "training_started": False,
+            "tokenizer_training_started": False,
+            "optimizer_started": False,
+            "checkpoint_modified": False,
+        }
+
+    # Revalida direitos e hashes depois da leitura dos documentos, fechando a janela
+    # entre a primeira auditoria e o conteúdo que efetivamente chegou ao tokenizer.
+    rights = audit_source_rights_before_tokenizer(data_root, manifest_path)
+    blockers.extend(rights.get("blockers", []))
+
+    expected_splits = {"train", "validation", "test"}
+    loaded: dict[Path, tuple[str, str]] = {}
+    for split_name, rows in document_splits.items():
+        if split_name not in expected_splits:
+            blockers.append(f"Partição carregada inválida: {split_name!r}.")
+            continue
+        for item in rows:
+            if not isinstance(item, (tuple, list)) or len(item) != 2:
+                blockers.append(f"Registro carregado inválido na partição {split_name}.")
+                continue
+            source_path, text_value = item
+            resolved = Path(source_path).resolve()
+            try:
+                resolved.relative_to(data_root)
+            except ValueError:
+                blockers.append(f"Documento carregado fora da raiz do corpus: {resolved}.")
+                continue
+            if resolved in loaded:
+                blockers.append(f"Documento carregado mais de uma vez: {resolved}.")
+                continue
+            loaded[resolved] = (split_name, str(text_value))
+
+    documents = manifest.get("documents")
+    sources = manifest.get("sources")
+    if not isinstance(documents, list) or not isinstance(sources, list):
+        blockers.append("Manifesto precisa conter listas documents e sources.")
+        documents = []
+        sources = []
+
+    expected_paths: set[Path] = set()
+    train_genres: set[str] = set()
+    split_counts = {name: 0 for name in expected_splits}
+
+    for index, document in enumerate(documents, 1):
+        if not isinstance(document, dict):
+            blockers.append(f"Documento {index} do manifesto não é objeto.")
+            continue
+        relative_text = str(document.get("path", "")).strip()
+        relative = Path(relative_text)
+        if not relative_text or relative.is_absolute() or ".." in relative.parts:
+            blockers.append(f"Documento {index}: caminho ausente ou inseguro.")
+            continue
+        file_path = (data_root / relative).resolve()
+        try:
+            file_path.relative_to(data_root)
+        except ValueError:
+            blockers.append(f"{relative_text}: caminho fora da raiz do corpus.")
+            continue
+        if file_path in expected_paths:
+            blockers.append(f"{relative_text}: caminho duplicado no manifesto.")
+            continue
+        expected_paths.add(file_path)
+
+        split_name = str(document.get("split", "")).strip()
+        if split_name not in expected_splits:
+            blockers.append(f"{relative_text}: partição inválida ({split_name!r}).")
+            continue
+        split_counts[split_name] += 1
+
+        if not file_path.is_file():
+            blockers.append(f"{relative_text}: arquivo não encontrado.")
+            continue
+        actual_hash = hashlib.sha256(file_path.read_bytes()).hexdigest()
+        expected_hash = str(document.get("sha256", "")).strip().lower()
+        if actual_hash != expected_hash:
+            blockers.append(f"{relative_text}: SHA-256 real diverge do manifesto após o carregamento.")
+
+        loaded_item = loaded.get(file_path)
+        if loaded_item is None:
+            blockers.append(f"{relative_text}: documento do manifesto não foi carregado pelo motor.")
+        else:
+            loaded_split, loaded_text = loaded_item
+            if loaded_split != split_name:
+                blockers.append(f"{relative_text}: partição carregada diverge do manifesto.")
+            # Replica exatamente load_docs(): UTF-8 com replacement e strip.
+            disk_text = file_path.read_text(encoding="utf-8", errors="replace").strip()
+            if loaded_text != disk_text:
+                blockers.append(f"{relative_text}: texto carregado pelo motor diverge do texto validado no disco.")
+
+        if str(document.get("content_family", "")).strip() == "literature" and split_name == "train":
+            genre = str(document.get("genre", "")).strip().casefold()
+            if not genre:
+                blockers.append(f"{relative_text}: gênero literário ausente no treino.")
+            else:
+                train_genres.add(genre)
+
+    if set(loaded) != expected_paths:
+        extras = sorted(str(path) for path in set(loaded) - expected_paths)
+        missing = sorted(str(path) for path in expected_paths - set(loaded))
+        if extras:
+            blockers.append("Motor carregou arquivos ausentes do manifesto: " + ", ".join(extras) + ".")
+        if missing:
+            blockers.append("Manifesto contém arquivos não carregados: " + ", ".join(missing) + ".")
+
+    if any(split_counts[name] == 0 for name in expected_splits):
+        blockers.append("Treino, validação e teste precisam conter documentos.")
+    if len(train_genres) < 3:
+        blockers.append(
+            f"Gêneros literários distintos no treino: {len(train_genres)}; mínimo 3."
+        )
+
+    return {
+        "schema_version": 1,
+        "status": "passed" if not blockers else "blocked",
+        "blockers": blockers,
+        "summary": {
+            "documents": len(documents),
+            "loaded_documents": len(loaded),
+            "train_documents": split_counts["train"],
+            "validation_documents": split_counts["validation"],
+            "test_documents": split_counts["test"],
+            "train_literary_genres": sorted(train_genres),
+            "train_literary_genre_count": len(train_genres),
+        },
+        "training_started": False,
+        "tokenizer_training_started": False,
+        "optimizer_started": False,
+        "checkpoint_modified": False,
+    }
+
 def audit_preflight(
     data_dir: str | Path,
     manifest_path: str | Path,

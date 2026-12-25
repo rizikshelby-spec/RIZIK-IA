@@ -561,6 +561,33 @@ def main():
         split_assignments={str(data_root/row["path"]):row["split"] for row in manifest_docs}
     try: train_docs,val_docs,test_docs=split_documents(docs,split_assignments)
     except ValueError as e: raise SystemExit(str(e))
+    try:
+        from scripts.preflight_strict_pretraining import audit_loaded_source_readiness
+        loaded_readiness = audit_loaded_source_readiness(
+            data_root,
+            {"train": train_docs, "validation": val_docs, "test": test_docs},
+        )
+    except (OSError, ValueError, KeyError) as exc:
+        raise SystemExit(f"PRÉ-TREINO BLOQUEADO ANTES DO TOKENIZER: auditoria do conteúdo carregado inválida: {exc}") from exc
+    loaded_readiness_path = out / "preflight-loaded-source-readiness.json"
+    if loaded_readiness_path.exists():
+        raise SystemExit(
+            "Saída já contém preflight-loaded-source-readiness.json; escolha um diretório novo para preservar artefatos."
+        )
+    loaded_readiness_path.write_text(
+        json.dumps(loaded_readiness, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    print(
+        "PRE-FLIGHT DO CONTEÚDO CARREGADO ANTES DO TOKENIZER:\n"
+        + json.dumps(loaded_readiness, ensure_ascii=False, indent=2),
+        flush=True,
+    )
+    if loaded_readiness["status"] != "passed":
+        raise SystemExit(
+            "PRÉ-TREINO BLOQUEADO ANTES DO TOKENIZER: "
+            + f"{len(loaded_readiness['blockers'])} pendência(s) no conteúdo efetivamente carregado."
+        )
     train_text="\n\n".join(t for _,t in train_docs)
     val_text="\n\n".join(t for _,t in val_docs)
     test_text="\n\n".join(t for _,t in test_docs)
