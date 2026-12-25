@@ -1,0 +1,142 @@
+# Plano de expansão licenciada, auditoria de conversa e comparação BACH — 25/12/2026
+
+## Escopo e isolamento
+
+Esta branch contém somente plano, ferramentas de auditoria e testes. Não altera o notebook do PR #351, pesos, tokenizer, checkpoint, configuração nem a sessão de treino pequeno que já está em andamento no Kaggle/Tesla T4. Não inicia treino, não solicita acesso a fornecedor, não baixa fontes candidatas e não altera manifests operacionais.
+
+O PR #351 continua independente. Os 31 casos congelados ficam permanentemente fora de treino, SFT, RAG, embeddings, exemplos sintéticos e ajuste. A avaliação de 200 é exclusivamente holdout de medição; nenhum prompt, resposta, rótulo ou exemplo dela pode entrar em treino. Nenhuma API externa será cérebro da BACH.
+
+## 1. Plano de ampliação de dados licenciados
+
+### Regra de entrada
+
+Uma fonte só pode sair de candidata/quarentena após evidência item a item de:
+- licença e titular identificados, com permissão explícita para reutilização comercial e adaptação;
+- autorização de treinamento de modelos e, quando pretendido, distribuição de checkpoints;
+- URL canônica, versão/snapshot, autoria, data, obrigações de atribuição/compartilhamento e hash SHA-256 do arquivo exato;
+- privacidade/PII, conteúdo de terceiros e qualidade revisados;
+- splits oficiais ou famílias de origem/autoria/tarefa/estrutura que não atravessem treino, validação e teste;
+- registro real das revisões exigidas, com identidade/evidência mantida no canal privado apropriado. Nenhuma revisão será presumida ou preenchida automaticamente.
+
+Não baixar um item para treino antes da aprovação documental. Para qualquer download autorizado, baixar para quarentena, calcular SHA-256 dos bytes recebidos, comparar com o hash esperado quando publicado, registrar URL/versão/data/tamanho/hash e interromper se houver divergência. Licença do agregador não substitui a licença da obra ou registro subjacente.
+
+### Fila prioritária de candidatos
+
+Estimativas abaixo são de planejamento, não contagens BPE medidas. Para estimar tokens de texto bruto, usar provisoriamente 4 caracteres/token; intervalo indicativo de 3–5 caracteres/token. A contagem real só vale depois de baixar um snapshot aprovado, filtrar, deduplicar e tokenizar com o tokenizer BACH da rodada.
+
+| Fonte candidata | Licença / estado atual | Volume declarado | Estimativa central | Decisão |
+|---|---|---:|---:|---|
+| Dataseek PT-BR Public-Domain Books | CC0-1.0 declarado; direitos/proveniência e PII ainda exigem revisão humana por obra | 355,9 M caracteres | 89,0 M tokens | Prioridade de triagem; não autorizado ainda |
+| Dataseek DOU DO1/DO1E | CC0-1.0 declarado; PII e proveniência itemizada pendentes | 75,6 M caracteres | 18,9 M tokens | Prioridade complementar; não autorizado ainda |
+| SciELO PT-BR | CC BY 4.0 apenas quando confirmado no artigo; há artigos NC e itens sem licença | cartão reporta ~1,18 B tokens agregados | Não estimável antes do filtro por artigo | Triagem artigo a artigo; rejeitar NC/ND/ausente |
+| eduCAPES | Licença varia por recurso; aceitar CC0/CC BY comercial somente | Sem total elegível auditado | A medir | Verificar registro de cada recurso |
+| SciELO direto | CC BY declarado como padrão em parte dos periódicos, não garantia por artigo | A medir | A medir | DOI, XML de licença, autoria e hash por artigo |
+| Tatoeba sentences_CC0 | CC0 só para frases originais do próprio contribuinte; excluir traduções | A medir | A medir | Texto lexical; não é diálogo |
+| Wikidata dados estruturados | CC0-1.0 nos namespaces elegíveis | A medir | A medir | Léxico/relações; não é diálogo |
+| Unicode CLDR pt/pt_BR | Unicode License V3 para arquivos de dados elegíveis, com aviso obrigatório | Pequeno | Não material para escala | Referência de localização, não corpus narrativo |
+
+Fontes que exigem condições adicionais permanecem fora da primeira onda:
+- Corpus Carolina: licença por documento; só considerar CC0/CC BY após validar origem e titular. CC BY-SA exige análise jurídica separada das obrigações.
+- Common Voice: confirmar cartão e termos exatos da versão no Mozilla Data Collective; usar apenas texto pt-BR validado e sem identificadores de falante. Não é diálogo multi-turn.
+- OPUS/CAPES: bloqueado até comprovar direitos do resumo subjacente, não apenas licença do agregador.
+- C-ORAL-BRASIL/TalkBank: excluído sob a licença não comercial padrão.
+- FutureBeeAI e fornecedores de gravação: sem compra, amostra ou contato sem aprovação expressa de orçamento; contrato deve cobrir transcrição textual, LLM, uso comercial e distribuição de checkpoints.
+- MovieDlgPT-BR, PIRA e BRATAO: permanecem em quarentena enquanto a cadeia de direitos/proveniência não estiver resolvida.
+- Não usar OASST enquanto as revisões independentes e os gates documentais estiverem pendentes.
+
+### Alvo de escala
+
+A primeira onda com os dois conjuntos Dataseek tem estimativa central de ~107,9 M tokens brutos (89,0 M + 18,9 M), antes de exclusões, duplicatas, PII e split. Não somar esse valor ao corpus aprovado. É um teto de planejamento, não promessa de tokens utilizáveis.
+
+Depois de triagem e revisão, recalcular:
+1. caracteres/bytes por fonte e por split;
+2. duplicatas exatas e quase duplicatas;
+3. tokens BPE reais por fonte e por split;
+4. tokens efetivamente utilizáveis depois das exclusões;
+5. proporção por domínio, autor, origem e estrutura.
+
+O piso de 20 tokens/parâmetro continua sendo aplicado ao modelo que for treinado. A expansão para o perfil de 23M só deve ser considerada quando o volume elegível real superar o piso, com margem operacional e validação/teste preservados. Não usar estimativas para liberar treino.
+
+### Particionamento sem vazamento
+
+- Reservar famílias antes de tokenizar: origin, authorship, task e structure.
+- Uma família não pode cruzar train/validation/test.
+- Para fontes com splits oficiais, preservar os splits e rejeitar duplicatas cruzadas.
+- Para artigos/obras, agrupar por obra, edição, tradução, autor e família documental.
+- Para diálogos, agrupar por coorte, autor assistant, autores user, conversa e tarefa.
+- O conjunto de avaliação 200 e os 31 casos congelados não podem aparecer em nenhum split de treino, validação de treino, RAG, embeddings, síntese ou tuning.
+- Lei 11.340/2006 continua excluída até revisão humana específica.
+
+## 2. Auditoria de qualidade conversacional PT-BR
+
+### Auditoria medida do pacote de 500 pares do PR #345
+
+O pacote foi inspecionado apenas para qualidade estrutural/repetição. O manifesto declara conteúdo gerado por IA, origem única, SHA-256 `fc549856301fc1de6d72202108a6a8a286e62db2c5de30c81c729a8fd4458e24`, Apache-2.0 confirmada pelo proprietário, mas mantém `training_permission=false`, `commercial_use_allowed=false`, `checkpoint_distribution_allowed=false` e revisões independentes nulas. Portanto, esta auditoria não libera o conjunto para treino, SFT, RAG ou embeddings; tampouco o classifica como conversa humana.
+
+Métricas calculadas sobre os 500 registros exatos:
+- 500 pares; 500 perguntas únicas; 500 respostas únicas; zero grupos de respostas exatamente duplicadas.
+- 10 categorias, 50 registros em cada.
+- 216 aberturas únicas de 3 palavras; as duas mais frequentes aparecem 70 vezes cada: “uma forma simples” e “vamos por partes”. Juntas, cobrem 140/500 respostas (28%).
+- 292 aberturas únicas de 5 palavras; “uma forma simples de entender” aparece 70 vezes (14%).
+- 1.197 trigramas distintos aparecem em pelo menos três respostas; os mais frequentes incluem “vamos por partes”, “se quiser posso” e “quiser posso detalhar”, cada um em 70 respostas.
+- 1.129 sequências de 4 palavras e 1.054 sequências de 5 palavras aparecem em pelo menos três respostas.
+- Resposta assistant: mediana 23 palavras, P90 29, mínimo 4, máximo 37.
+
+Interpretação: não há duplicação integral de respostas, mas há concentração forte em moldes de abertura e encerramento. Isso é um sinal objetivo de padronização, não prova de qualidade semântica. Não foi atribuído score de naturalidade, correção, utilidade ou fidelidade sem revisão humana. O pacote permanece inelegível para treino pelas permissões operacionais falsas e pela ausência de revisões independentes.
+
+### Métricas obrigatórias para novos lotes
+
+Medir por fonte, categoria, autor/coorte e split:
+- duplicatas exatas e quase duplicatas (normalização Unicode, pontuação e MinHash/SimHash);
+- frequência de aberturas de 3/5 palavras e de encerramentos de 3/5 palavras;
+- frases repetidas com document frequency em 3-, 4- e 5-gramas;
+- proporção coberta pelos 1, 5 e 10 moldes mais frequentes;
+- comprimento em palavras e tokens BPE: mediana, P10, P90, extremos;
+- diversidade lexical (TTR e MATTR), distribuição de tamanho e diversidade sintática;
+- alternância de ritmo, perguntas de esclarecimento, respostas diretas e continuidade multi-turn;
+- fidelidade, correção/grounding, naturalidade PT-BR, coerência, utilidade, segurança e privacidade, avaliadas por humanos em rubrica documentada.
+
+Não impor uma meta artificial de variação que produza frases estranhas. Não reescrever em massa para esconder repetição. Rejeitar padrões mecânicos, investigar a origem e coletar exemplos genuínos com autoria/consentimento. O lote de 2.000 pares reprovado não é fonte, benchmark nem material de correção.
+
+## 3. Comparação do modelo pequeno do Kaggle com a rodada anterior
+
+### Condição de início
+
+Esperar a sessão atual do Kaggle terminar e confirmar que existe checkpoint final válido e manifesto de configuração. Não interromper, retomar, sobrescrever ou alterar o treino pequeno em execução. A comparação é posterior e somente leitura.
+
+### Execução pareada
+
+1. Preservar hashes SHA-256 do checkpoint pequeno, tokenizer, configuração, tokenizer da rodada anterior e checkpoint anterior.
+2. Fixar a mesma versão do avaliador e a mesma configuração de decodificação para os dois modelos, respeitando os contextos próprios sem truncar silenciosamente.
+3. Executar os mesmos 200 IDs de avaliação em ambos. Confirmar 200/200 IDs idênticos e hash de prompt idêntico em cada par.
+4. A avaliação 200 é somente medição. Não exportar prompts/respostas para treino, RAG, embeddings, exemplos sintéticos ou tuning.
+5. Guardar gerações e resultados em artefato privado de avaliação, não no corpus.
+6. Fazer revisão humana cega e pareada. Cada exemplo recebe good/bad/uncertain, nota e justificativa; não inventar rótulos nem atribuir nota automática como verdade.
+7. Mostrar exemplos reais bons e ruins somente depois da geração dos dois modelos e da revisão humana, preservando ID e hashes. Não fabricar exemplos ilustrativos.
+
+### Métricas da comparação
+
+- respostas não vazias, EOS, comprimento e truncamentos;
+- taxa de saídas distintas e repetição de aberturas/fechamentos;
+- loss/perplexidade apenas se a implementação de avaliação for equivalente e o tokenizer/contexto forem corretamente alinhados;
+- nota humana de naturalidade PT-BR, coerência, utilidade, correção, fidelidade, continuidade e formato;
+- diferença pareada por tarefa/categoria, com contagem de vitórias, derrotas e empates;
+- hashes e configuração exata de ambos os modelos.
+
+Não considerar queda de loss, EOS ou variedade superficial como prova de qualidade semântica. Não declarar aprovação neural por CI verde. A avaliação 200 continua holdout intocado.
+
+## 4. Ferramentas e testes desta branch
+
+- `scripts/auditar_qualidade_dialogos_ptbr.py`: mede repetições, comprimentos, categorias e hashes sem alegar qualidade semântica ou liberar treino.
+- `scripts/comparar_modelo_pequeno_rodada_anterior.py`: compara dois arquivos de gerações já produzidas, exige os mesmos 200 IDs e hashes de prompt e aceita rótulos humanos explícitos para extrair exemplos bons/ruins. Não executa treinamento nem abre os 31 casos congelados.
+- Testes usam apenas fixtures artificiais locais e não contêm os prompts da avaliação 200.
+
+## Estado desta entrega
+
+- Planejamento e scripts apenas; nenhuma fonte candidata baixada.
+- Nenhuma permissão de treino/comercial/checkpoint alterada.
+- Nenhuma revisão independente declarada ou preenchida.
+- Nenhum modelo/checkpoint/tokenizer alterado.
+- Nenhum treino iniciado ou interrompido.
+- Nenhum dado da avaliação 200 ou dos 31 casos congelados incorporado.
+- PR #351 e sessão de treino Kaggle não modificados.
