@@ -173,10 +173,10 @@ Os 14 textos Gutenberg não estão aprovados para treino e por isso não podem s
 
 A auditoria das rotas de workflow encontrou quatro caminhos que ainda podiam consumir o checkpoint/dados OASST, além do fallback removido da validação principal:
 
-- \`.github/workflows/ativar-bachgpt-v2-experimental.yml\` podia substituir o núcleo publicado pelo checkpoint histórico OASST e disparar um novo Pages build.
-- \`.github/workflows/diagnosticar-transformer-independente.yml\` baixava o artefato OASST automaticamente em push/PR.
-- \`.github/workflows/avaliar-bachgpt-bpe-fixed-baseline.yml\` usava o checkpoint OASST como baseline de comparação.
-- \`.github/workflows/treinar-bachgpt-small-scale-ptbr.yml\` baixava OASST como holdout e, apesar de registrar o corpus Gutenberg como \`CANDIDATE_PREPARED_PENDING_STRICT_PREFLIGHT\`, iniciava três treinamentos BPE sem executar o preflight estrito.
+- `.github/workflows/ativar-bachgpt-v2-experimental.yml` podia substituir o núcleo publicado pelo checkpoint histórico OASST e disparar um novo Pages build.
+- `.github/workflows/diagnosticar-transformer-independente.yml` baixava o artefato OASST automaticamente em push/PR.
+- `.github/workflows/avaliar-bachgpt-bpe-fixed-baseline.yml` usava o checkpoint OASST como baseline de comparação.
+- `.github/workflows/treinar-bachgpt-small-scale-ptbr.yml` baixava OASST como holdout e, apesar de registrar o corpus Gutenberg como `CANDIDATE_PREPARED_PENDING_STRICT_PREFLIGHT`, iniciava três treinamentos BPE sem executar o preflight estrito.
 
-Os quatro jobs foram desativados com \`if: false\`, e os testes de regressão verificam esse bloqueio. O workflow legado \`treinar-bachgpt-oasst-v2.yml\` já estava desativado; agora ele também é coberto pelo teste. Nenhum checkpoint ou dataset foi baixado, ativado ou modificado por esta correção. A reativação exige nova revisão independente de direitos, aprovação formal dos dados, escala/diversidade e preflight estrito concluído.
+Os quatro jobs foram desativados com `if: false`, e os testes de regressão verificam esse bloqueio. O workflow legado `treinar-bachgpt-oasst-v2.yml` já estava desativado; agora ele também é coberto pelo teste. Nenhum checkpoint ou dataset foi baixado, ativado ou modificado por esta correção. A reativação exige nova revisão independente de direitos, aprovação formal dos dados, escala/diversidade e preflight estrito concluído.
 
