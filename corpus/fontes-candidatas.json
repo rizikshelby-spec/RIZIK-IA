@@ -848,7 +848,7 @@
       "name": "SemFence PT-BR Sentences (dataset completo)",
       "url": "https://huggingface.co/datasets/semfence/ptbr-sentences",
       "status": "excluded_as_whole_dataset",
-      "reason": "Mistura sentenças CC0 do Common Voice com sentenças atribuídas a modelo externo; não importar o dataset inteiro. Se houver interesse, usar somente registros cuja origem original CC0 seja comprovada e ignorar os demais."
+      "reason": "O pacote completo de 10.675 frases mistura 5.355 frases atribuídas explicitamente a Qwen3-8B (CC BY 4.0 do compilador), 1.120 templates (CC BY 4.0) e 4.200 frases atribuídas ao coletor de sentenças Common Voice (CC0 1.0 na origem). Não usar o pacote completo. A fatia Common Voice pode ser examinada separadamente apenas se a linha individual conservar origin=common_voice e source_license=CC0-1.0, com snapshot/hash verificável, proveniência por sentence_id e revisão de variante pt-BR. O schema publicado não expõe IDs estáveis dos autores das frases; portanto, essa fatia não pode contar para diversidade de autoria nem entrar no treino até resolver essa lacuna. Não usar qualquer origem llm/template, não converter frases isoladas em diálogo ou SFT e não incluir qualquer texto produzido por Qwen."
     },
     {
       "id": "VERACRUZ-MC4-OSCAR",
@@ -896,6 +896,22 @@
       "status": "excluded_synthetic_not_human_dialogue",
       "license": "CC BY 4.0",
       "reason": "O próprio cartão declara que a v1 é sintética, gerada e anotada por pipeline com modelo professor; não é gold humano nem corpus de diálogos humanos. Não usar para satisfazer a exigência de diálogos humanos PT-BR ou como SFT conversacional humano. Pode ser reconsiderado separadamente apenas para experimento de classificação de atos de fala, após revisão de proveniência e sem confundir com dados humanos."
+    },
+    {
+      "id": "DEBISS-PTBR-NONCOMMERCIAL-RESTRICTED",
+      "name": "DEBISS — debates semiestruturados em português brasileiro",
+      "url": "https://zenodo.org/records/20029425",
+      "repository_url": "https://github.com/AINDA-Project-UFCG/DEBISS",
+      "status": "excluded_noncommercial_research_only_and_restricted_access",
+      "reason": "O registro Zenodo descreve 16 debates, 67 participantes, cerca de 9h37 de áudio e 130.697 tokens em transcrições; declara uso não comercial e orientado à pesquisa. O acesso aos arquivos de áudio é restrito e exige solicitação aos autores e assinatura de acordo de liberação/termos de uso. O repositório GitHub expõe transcrições, mas não estabelece uma licença comercial explícita para elas; a mera disponibilidade pública não substitui concessão de direitos. Portanto, não usar transcrições nem áudio no treinamento comercial da BACH, SFT, RAG ou publicação de checkpoints sem autorização escrita específica e licença que cubra text mining, treinamento de modelo comercial, adaptação e distribuição de checkpoints.",
+      "license": "Non-commercial / research-focused terms reported by Zenodo; text transcript licensing not clearly granted for commercial LLM training",
+      "human_data": "Debates com participantes humanos; 67 participantes, 16 grupos e 130.697 tokens de transcrição.",
+      "exclusions": [
+        "all DEBISS audio and recordings",
+        "all transcriptions unless a separate written commercial-use grant covers the exact text files",
+        "no assumption that GitHub-public transcripts are commercially licensed",
+        "no use in SFT, pretraining, RAG, embeddings or checkpoints under current terms"
+      ]
     }
   ],
   "data_tracks": [

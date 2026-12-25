@@ -50,9 +50,20 @@ class TestCatalogoFontes(unittest.TestCase):
             "CORAA-CCBYNCND",
             "SEMFENCE-MIXED-LLM",
             "VERACRUZ-MC4-OSCAR",
+            "DEBISS-PTBR-NONCOMMERCIAL-RESTRICTED",
         ]:
             self.assertIn(source_id, excluded)
             self.assertNotEqual(excluded[source_id]["status"], "approved")
+        semfence = excluded["SEMFENCE-MIXED-LLM"]
+        self.assertIn("5.355", semfence["reason"])
+        self.assertIn("1.120", semfence["reason"])
+        self.assertIn("4.200", semfence["reason"])
+        self.assertIn("origin=common_voice", semfence["reason"])
+        self.assertIn("Qwen3", semfence["reason"])
+        debiss = excluded["DEBISS-PTBR-NONCOMMERCIAL-RESTRICTED"]
+        self.assertIn("não comercial", debiss["reason"])
+        self.assertIn("130.697", debiss["human_data"])
+        self.assertIn("licença comercial", debiss["reason"])
 
     def test_ptbr_dialogue_candidates_remain_quarantined_without_owner_approval(self):
         data = json.loads(CATALOG.read_text(encoding="utf-8"))
