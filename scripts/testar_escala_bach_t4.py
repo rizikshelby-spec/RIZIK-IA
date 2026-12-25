@@ -84,7 +84,7 @@ class TestEscalaT4BACH(unittest.TestCase):
 
     def test_dry_run_counts_tokens_without_creating_transformer(self):
         cell="".join(self.nb["cells"][4]["source"])
-        self.assertIn("tokenizer.train_from_iterator",cell)
+        self.assertIn("tok.train_from_iterator",cell)
         self.assertIn("_count_bpe_sources(pretraining_records",cell)
         self.assertIn("contagem_tokens_por_fonte.json",cell)
         dry_branch=cell.split("if DRY_RUN:",1)[1].split("else:",1)[0]
