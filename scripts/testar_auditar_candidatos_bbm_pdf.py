@@ -113,7 +113,7 @@ class BrasilianaPdfAuditTests(unittest.TestCase):
 
     def test_page_quality_diagnostics_flag_empty_and_corrupted_pages_without_text(self):
         empty = summarize_page_text(1, "")
-        corrupted = summarize_page_text(2, "abc\\ufffd\\x01")
+        corrupted = summarize_page_text(2, "abc\ufffd\x01")
         clean = summarize_page_text(3, "Esta é uma página com texto legível e suficiente para análise.")
 
         self.assertEqual(empty["page_number"], 1)
