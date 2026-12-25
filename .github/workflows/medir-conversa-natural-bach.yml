@@ -1,13 +1,6 @@
 name: Medir conversa natural BACH — 200 perguntas
 
 on:
-  push:
-    branches: [bach-conversa-natural-sem-comandos-2026-12-25]
-    paths:
-      - "index.html"
-      - "bach_capacidades.js"
-      - "scripts/medir_conversa_natural_bach.mjs"
-      - ".github/workflows/medir-conversa-natural-bach.yml"
   pull_request:
     branches: [main]
     paths:
@@ -16,6 +9,10 @@ on:
       - "scripts/medir_conversa_natural_bach.mjs"
       - ".github/workflows/medir-conversa-natural-bach.yml"
   workflow_dispatch:
+
+concurrency:
+  group: bach-natural-measure-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
