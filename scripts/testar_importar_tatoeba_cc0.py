@@ -149,8 +149,8 @@ class TatoebaCC0QuarantineTests(unittest.TestCase):
         detailed = [["31", "por", "Frase original útil.", "usuario-publico", "2025-02-01", "2026-12-19"]]
         records, report = prepare_rows(cc0, base, detailed, snapshot())
         with tempfile.TemporaryDirectory() as td:
-            result = write_candidate(td, records, report)
-            output = Path(td)
+            output = Path(td) / "candidate"
+            result = write_candidate(output, records, report)
             sentence_line = (output / "sentencas.jsonl").read_text(encoding="utf-8")
             manifest = json.loads((output / "fontes.json").read_text(encoding="utf-8"))
             summary = json.loads((output / "relatorio_importacao.json").read_text(encoding="utf-8"))
