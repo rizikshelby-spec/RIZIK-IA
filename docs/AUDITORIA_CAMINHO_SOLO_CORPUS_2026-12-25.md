@@ -91,12 +91,13 @@ Bloqueio: um componente conecta quase todas as árvores. Isso torna a divisão p
 
 Candidatos registrados em triagem separada:
 - Agostinho Marques Perdigão Malheiro — PG-22044; autor morreu em 1881; obra histórica de 1850.
-- Joaquim Manuel de Macedo — A Moreninha, edição de 1860; autor morreu em 1882.
-- Euclides da Cunha — Os Sertões, edição de referência de 1902; autor morreu em 1909; há scan de edição de 1905 identificado na BBM Digital.
-- Álvares de Azevedo — Lira dos Vinte Anos, versão de 1862; autor morreu em 1852.
+- Joaquim Manuel de Macedo — A Moreninha, 4ª edição de 1860; autor morreu em 1882; há scan mecânico da BBM Digital marcado como domínio público.
+- Euclides da Cunha — Os Sertões, edição de referência de 1902; autor morreu em 1909; há scan da 3ª edição de 1905 da BBM Digital, marcado como domínio público.
+- Maria Firmina dos Reis — Úrsula, edição original de 1859; autora morreu em 1917; há scan original com Public Domain Mark 1.0.
+- Álvares de Azevedo — Obras de 1862, incluindo material de Lira dos Vinte Anos; autor morreu em 1852; scans públicos disponíveis, mas é preciso separar os poemas de biografia e notas de Jacy Monteiro.
 - Castro Alves — Espumas Flutuantes, edição de 1913; autor morreu em 1871, mas a edição mistura poemas, traduções e textos de terceiros; manter em HOLD até separar e verificar cada parte.
 
-Os dados bibliográficos e datas de falecimento estão documentados nas fontes oficiais citadas na nota de triagem. As páginas de transcrição do Wikisource indicam CC BY-SA 4.0 para o texto transcrito; isso não deve ser confundido com o domínio público da obra subjacente. Preferir digitalizações de edições antigas com termos de reutilização claros e executar OCR/auditoria própria. Nenhum candidato novo foi baixado ou incorporado ao corpus.
+Os dados bibliográficos e datas de falecimento estão documentados nas fontes oficiais citadas na nota de triagem. As páginas de transcrição do Wikisource indicam CC BY-SA 4.0 para o texto transcrito; isso não deve ser confundido com o domínio público da obra subjacente. Para A Moreninha, Úrsula e Os Sertões, usar os scans mecânicos identificados como domínio público e executar OCR/auditoria própria, sem copiar a transcrição CC BY-SA. Para Álvares de Azevedo, excluir material editorial e notas não escritas pelo autor. Nenhum candidato novo foi baixado ou incorporado ao corpus.
 
 ## 7. Estado final desta execução
 
