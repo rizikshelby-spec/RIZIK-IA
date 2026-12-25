@@ -92,7 +92,7 @@ jobs:
               "human_reviews_completed": 0,
           }
           Path("official-act-source-hashes.json").write_text(
-              json.dumps(output, ensure_ascii=False, indent=2) + "\\n",
+              json.dumps(output, ensure_ascii=False, indent=2) + "\n",
               encoding="utf-8",
           )
           print(json.dumps({
