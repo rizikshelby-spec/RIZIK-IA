@@ -71,5 +71,49 @@
   "sources": [
     "https://www.planalto.gov.br/ccivil_03/leis/l9610.htm",
     "https://www2.camara.leg.br/legin/fed/lei/1998/lei-9610-19-fevereiro-1998-365399-normaatualizada-pl.html"
-  ]
+  ],
+  "research_update_2026_12_24": {
+    "status": "BIBLIOGRAPHIC_FACTS_CROSSCHECKED_RIGHTS_STILL_UNVERIFIED_FOR_BACH",
+    "legal_rule": "Lei 9.610/1998 arts. 41 e 42: 70 anos a partir de 1º de janeiro do ano seguinte à morte; coautoria indivisível conta da morte do último coautor sobrevivente.",
+    "candidates": [
+      {
+        "candidate_id": "gutenberg-69187",
+        "author_death_date": "1913-01-21",
+        "estimated_term_end": "1983-12-31",
+        "estimated_public_domain_start": "1984-01-01",
+        "primary_biography": "https://www.academia.org.br/academicos/aluisio-azevedo/biografia",
+        "catalog_record": "https://www.gutenberg.org/ebooks/69187",
+        "catalog_confirms": "Autor 1857–1913; original publication Brazil H. Garnier 1897; imagens creditadas à Gallica."
+      },
+      {
+        "candidate_id": "gutenberg-68541",
+        "author_death_date": "1895-12-25",
+        "estimated_term_end": "1965-12-31",
+        "estimated_public_domain_start": "1966-01-01",
+        "primary_biography": "https://www.academia.org.br/academicos/raul-pompeia/biografia",
+        "catalog_record": "https://www.gutenberg.org/ebooks/68541",
+        "catalog_confirms": "Autor 1863–1895; original publication Brazil Livraria Francisco Alves 1888; obra ilustrada pelo autor e imagens creditadas à Biblioteca Brasiliana USP Digital."
+      },
+      {
+        "candidate_id": "gutenberg-67724-67725",
+        "author_death_date": "1877-12-12",
+        "estimated_term_end": "1947-12-31",
+        "estimated_public_domain_start": "1948-01-01",
+        "primary_biography": "https://www.academia.org.br/academicos/jose-de-alencar/biografia",
+        "catalog_records": [
+          "https://www.gutenberg.org/ebooks/67724",
+          "https://www.gutenberg.org/ebooks/67725"
+        ],
+        "catalog_confirms": "Volumes 1 e 2; original publication Brazil B. L. Garnier 1883; imagens creditadas a Hathi Trust. Tratar os dois volumes como uma unidade para split."
+      }
+    ],
+    "caveats": [
+      "Datas de entrada estimadas pela regra geral e biografias institucionais; não equivalem a parecer jurídico nem a aprovação do arquivo digital específico.",
+      "Project Gutenberg declara domínio público nos EUA; isso não decide automaticamente a situação brasileira.",
+      "A obra O Atheneu é descrita como ilustrada pelo próprio autor; ilustrações precisam de análise separada e devem ser excluídas do corpus textual enquanto não forem liberadas.",
+      "A ficha do O Cortiço indica crédito de imagens Gallica; excluir imagens e confirmar que o texto transcrito corresponde à edição sem material protegido de terceiros.",
+      "A ficha do Guarany credita imagens Hathi Trust; excluir imagens e manter os dois volumes no mesmo grupo de origem/estrutura.",
+      "Ainda não foram baixados nem hasheados os arquivos digitais exatos; os três revisores independentes por documento continuam ausentes."
+    ]
+  }
 }
