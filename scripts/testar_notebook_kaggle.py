@@ -1,0 +1,418 @@
+import ast
+import builtins
+import hashlib
+import json
+import os
+import struct
+import subprocess
+import symtable
+import sys
+import tempfile
+import types
+import unittest
+from pathlib import Path
+from unittest import mock
+
+NOTEBOOK = Path("notebooks/BACH_GPU_23M_Treinamento_Proprio.ipynb")
+
+
+def _all_code_cells(notebook):
+    return [
+        (index, "".join(cell.get("source", [])))
+        for index, cell in enumerate(notebook["cells"])
+        if cell.get("cell_type") == "code"
+    ]
+
+
+def _without_notebook_magics(source):
+    return "\n".join(
+        line for line in source.splitlines()
+        if not line.lstrip().startswith("!")
+    )
+
+
+class _SimDevice:
+    def __init__(self, kind):
+        self.type = kind
+
+    def __repr__(self):
+        return f"simulated-device({self.type})"
+
+
+class _FakeModule:
+    def __init__(self, *args, **kwargs):
+        self.device = None
+        self.args = args
+        self.kwargs = kwargs
+        self.weight = object()
+
+    def to(self, device):
+        self.device = device
+        return self
+
+
+class _FakeLinear(_FakeModule):
+    pass
+
+
+class _FakeArray:
+    def __init__(self, values):
+        self.values = list(values)
+
+    def __len__(self):
+        return len(self.values)
+
+    def tofile(self, stream):
+        stream.write(b"".join(struct.pack("<I", int(value)) for value in self.values))
+
+
+class _FakeBpeTrainer:
+    def __init__(self, vocab_size=2048, **kwargs):
+        self.vocab_size = vocab_size
+        self.kwargs = kwargs
+
+
+class _FakeTokenizer:
+    def __init__(self, model):
+        self.model = model
+        self.vocab_size = 2048
+        self.samples = []
+
+    def train_from_iterator(self, iterator, trainer):
+        self.samples = list(iterator)
+        if not self.samples:
+            raise AssertionError("O tokenizer simulado não recebeu textos do split train.")
+        self.vocab_size = trainer.vocab_size
+
+    def token_to_id(self, token):
+        return 1
+
+    def get_vocab_size(self):
+        return self.vocab_size
+
+    def save(self, path):
+        Path(path).write_text("tokenizer de simulação\n", encoding="utf-8")
+
+    def encode(self, text):
+        return types.SimpleNamespace(ids=[1] * 300)
+
+
+def _fake_runtime(cuda_available):
+    torch = types.ModuleType("torch")
+    torch.__version__ = "simulated-test-runtime"
+    torch.float16 = "float16"
+    torch.float32 = "float32"
+    torch.bfloat16 = "bfloat16"
+    torch.device = _SimDevice
+    torch.manual_seed = lambda seed: None
+
+    cuda = types.SimpleNamespace(
+        is_available=lambda: cuda_available,
+        is_bf16_supported=lambda: cuda_available,
+        manual_seed_all=lambda seed: None,
+        get_device_name=lambda index: "GPU simulada",
+        get_device_properties=lambda index: types.SimpleNamespace(total_memory=8 * 1024**3),
+    )
+    torch.cuda = cuda
+
+    nn = types.ModuleType("torch.nn")
+    nn.Module = _FakeModule
+    nn.Embedding = lambda *args, **kwargs: _FakeModule(*args, **kwargs)
+    nn.LayerNorm = lambda *args, **kwargs: _FakeModule(*args, **kwargs)
+    nn.Linear = _FakeLinear
+    nn.GELU = lambda *args, **kwargs: _FakeModule(*args, **kwargs)
+    nn.Sequential = lambda *args, **kwargs: _FakeModule(*args, **kwargs)
+    nn.ModuleList = lambda values: list(values)
+    functional = types.ModuleType("torch.nn.functional")
+    functional.scaled_dot_product_attention = lambda *args, **kwargs: None
+    torch.nn = nn
+    torch.nn.functional = functional
+
+    numpy = types.ModuleType("numpy")
+    numpy.random = types.SimpleNamespace(seed=lambda seed: None)
+    numpy.uint32 = "uint32"
+    numpy.asarray = lambda values, dtype=None: _FakeArray(values)
+
+    tokenizers = types.ModuleType("tokenizers")
+    models = types.ModuleType("tokenizers.models")
+    trainers = types.ModuleType("tokenizers.trainers")
+    pre_tokenizers = types.ModuleType("tokenizers.pre_tokenizers")
+    decoders = types.ModuleType("tokenizers.decoders")
+    models.BPE = lambda *args, **kwargs: object()
+    trainers.BpeTrainer = _FakeBpeTrainer
+    pre_tokenizers.ByteLevel = lambda *args, **kwargs: object()
+    decoders.ByteLevel = lambda *args, **kwargs: object()
+    tokenizers.Tokenizer = _FakeTokenizer
+    tokenizers.models = models
+    tokenizers.trainers = trainers
+    tokenizers.pre_tokenizers = pre_tokenizers
+    tokenizers.decoders = decoders
+
+    modules = {
+        "torch": torch,
+        "torch.nn": nn,
+        "torch.nn.functional": functional,
+        "numpy": numpy,
+        "tokenizers": tokenizers,
+        "tokenizers.models": models,
+        "tokenizers.trainers": trainers,
+        "tokenizers.pre_tokenizers": pre_tokenizers,
+        "tokenizers.decoders": decoders,
+    }
+    return modules
+
+
+class KaggleNotebookTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.nb = json.loads(NOTEBOOK.read_text(encoding="utf-8"))
+        cls.cells = _all_code_cells(cls.nb)
+        cls.code = "\n\n".join(_without_notebook_magics(source) for _, source in cls.cells)
+
+    def test_all_python_cells_are_syntactically_valid(self):
+        for index, source in self.cells:
+            compile(_without_notebook_magics(source), f"notebook-cell-{index}", "exec")
+
+    def test_no_undefined_global_names_in_any_cell(self):
+        # Analisa nomes globais referenciados em todo o notebook, inclusive dentro de funções.
+        source = "\n\n".join(_without_notebook_magics(cell) for _, cell in self.cells)
+        table = symtable.symtable(source, "BACH_GPU_23M_Treinamento_Proprio.ipynb", "exec")
+        unresolved = []
+
+        def visit(scope):
+            for symbol in scope.get_symbols():
+                name = symbol.get_name()
+                if not symbol.is_referenced() or hasattr(builtins, name):
+                    continue
+                if scope is table:
+                    if not (symbol.is_assigned() or symbol.is_imported() or symbol.is_namespace()):
+                        unresolved.append((scope.get_name(), name))
+                elif symbol.is_global():
+                    try:
+                        root_symbol = table.lookup(name)
+                    except KeyError:
+                        unresolved.append((scope.get_name(), name))
+                    else:
+                        if not (
+                            root_symbol.is_assigned()
+                            or root_symbol.is_imported()
+                            or root_symbol.is_namespace()
+                        ):
+                            unresolved.append((scope.get_name(), name))
+            for child in scope.get_children():
+                visit(child)
+
+        visit(table)
+        self.assertEqual(
+            unresolved,
+            [],
+            "Nomes globais usados sem definição/import no notebook: " + repr(unresolved),
+        )
+
+    def test_device_is_defined_once_for_cuda_and_cpu(self):
+        self.assertIn("device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')", self.code)
+        self.assertIn("DEVICE = device", self.code)
+        self.assertIn("model=BACHGPT().to(device)", self.code)
+        self.assertNotIn("model=BACHGPT().to(DEVICE)", self.code)
+
+    def test_tokenizer_hash_helper_is_imported_from_solo_gate(self):
+        self.assertIn(
+            "from portao_dados_solo_colab import filter_manifest, sha256_file",
+            self.code,
+        )
+        self.assertGreaterEqual(self.code.count("sha256_file("), 3)
+
+    def test_detects_kaggle_and_cuda_gpu(self):
+        self.assertIn("KAGGLE_KERNEL_RUN_TYPE", self.code)
+        self.assertIn("torch.cuda.is_available()", self.code)
+        self.assertIn("/kaggle/input", self.code)
+
+    def test_solo_gate_runs_before_training(self):
+        self.assertIn("from portao_dados_solo_colab import filter_manifest", self.code)
+        self.assertIn("gate_report = filter_manifest(manifest, DATA_ROOT)", self.code)
+        self.assertIn("metadata_allows_download", self.code)
+
+    def test_kaggle_downloads_require_license_and_hash(self):
+        self.assertIn("commercial_use_allowed", self.code)
+        self.assertIn("evidence_url", self.code)
+        self.assertIn("download_url", self.code)
+        self.assertIn("actual != expected", self.code)
+        self.assertIn("url.startswith('https://')", self.code)
+
+    def test_checkpoint_and_session_budget_are_present(self):
+        self.assertIn("SESSION_BUDGET_SECONDS", self.code)
+        self.assertIn("CHECKPOINT_EVERY = 50 if RUNTIME == 'kaggle' else 250", self.code)
+        self.assertIn("training_complete = completed_step >= total_steps", self.code)
+        self.assertIn("checkpoint_", self.code)
+
+    def test_eval_200_is_skipped_until_training_is_complete(self):
+        self.assertIn("if DRY_RUN or not training_complete:", self.code)
+        self.assertIn("EXPECTED_EVAL_SHA", self.code)
+
+    def test_historical_record_and_frozen_case_exclusion_remain(self):
+        self.assertIn("historical_review_record", self.code)
+        self.assertIn("casos_congelados", self.code)
+        self.assertIn("benchmark_200", self.code)
+
+    def test_load_source_text_is_defined_before_use(self):
+        self.assertIn("def load_source_text(path):", self.code)
+        self.assertIn("load_source_text(r['_path'])", self.code)
+        self.assertIn("jsonl", self.code)
+
+    def test_gate_file_and_report_use_detected_environment_output(self):
+        self.assertIn('GATE_FILE = OUT / "portao_dados_solo_colab.py"', self.code)
+        self.assertIn('OUT / "relatorio_portao_dados.json"', self.code)
+        self.assertIn("sys.path.insert(0, str(OUT))", self.code)
+
+    def test_dry_run_stops_before_tokenizer_and_model_floor(self):
+        self.assertIn("if DRY_RUN:", self.code)
+        self.assertIn("PREFLIGHT CONCLUÍDO", self.code)
+        self.assertIn("if not DRY_RUN:", self.code)
+        self.assertIn("tok.train_from_iterator", self.code)
+        self.assertIn("if not torch.cuda.is_available() and not DRY_RUN", self.code)
+        self.assertIn("o preflight pode rodar em CPU", self.code)
+
+    def test_small_model_profile_is_sized_for_current_corpus(self):
+        self.assertIn("'small_446k'", self.code)
+        self.assertIn("'full_23m'", self.code)
+        self.assertIn("TRAIN_CHARACTERS_ESTIMATE = 59_500_000", self.code)
+        self.assertIn("ESTIMATED_TRAIN_TOKENS", self.code)
+        self.assertIn("ESTIMATED_TOKEN_FLOOR", self.code)
+        self.assertIn("MIN_TOKENS_PER_PARAMETER = 20", self.code)
+
+    def _simulate_kaggle_to_model(self, cuda_available, dry_run=False):
+        # Executa as células reais 1–3 e a célula do tokenizer até a linha que instancia BACHGPT.
+        from scripts import portao_dados_solo_colab as real_gate
+
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            input_root = root / "input"
+            dataset = input_root / "dataset"
+            corpus = dataset / "corpus"
+            corpus.mkdir(parents=True)
+            data_root = root / "working" / "BACH_CORPUS"
+            output_root = root / "working" / "BACH_GPU_23M"
+            cache_root = root / "temp" / "bach_gpu_cache"
+
+            sources = []
+            for split in ("train", "validation", "test"):
+                relative = f"corpus/{split}.txt"
+                payload = (f"texto simulado {split} para teste de execução\\n" * 8).encode("utf-8")
+                (dataset / relative).write_bytes(payload)
+                source_id = f"sim-{split}"
+                sources.append({
+                    "id": source_id,
+                    "path": relative,
+                    "sha256": hashlib.sha256(payload).hexdigest(),
+                    "license": {
+                        "name": "Apache-2.0",
+                        "verified": True,
+                        "evidence_url": "https://www.apache.org/licenses/LICENSE-2.0",
+                    },
+                    "obligations": ["Manter os avisos de licença."],
+                    "commercial_use_allowed": True,
+                    "uses": ["sft"],
+                    "status": "approved",
+                    "quality_status": "approved",
+                    "quarantine": False,
+                    "rejected": False,
+                    "split": split,
+                    "author": f"autor-{split}",
+                    "families": {
+                        "origin": f"origem-{split}",
+                        "authorship": f"autoria-{split}",
+                        "task": f"tarefa-{split}",
+                        "structure": f"estrutura-{split}",
+                    },
+                })
+
+            manifest = {
+                "historical_review_record": {
+                    "documents": 44,
+                    "review_slots": 132,
+                    "completed_opinions": 0,
+                    "independent_reviews_claimed": False,
+                },
+                "sources": sources,
+            }
+            manifest_path = dataset / "fontes.json"
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+
+            environment = {
+                "KAGGLE_KERNEL_RUN_TYPE": "Interactive",
+                "BACH_NOTEBOOK_SIMULATION": "1",
+                "BACH_TEST_INPUT_ROOT": str(input_root),
+                "BACH_TEST_DATA_ROOT": str(data_root),
+                "BACH_TEST_OUTPUT_ROOT": str(output_root),
+                "BACH_TEST_CACHE_ROOT": str(cache_root),
+            }
+            modules = _fake_runtime(cuda_available)
+
+            def fake_wget(arguments, check=True):
+                destination = Path(arguments[arguments.index("-O") + 1])
+                destination.write_text("# portao de dados simulado\\n" * 100, encoding="utf-8")
+                return subprocess.CompletedProcess(arguments, 0)
+
+            namespace = {"__name__": "__main__", "__file__": str(NOTEBOOK)}
+            modules["portao_dados_solo_colab"] = real_gate
+
+            with mock.patch.dict(os.environ, environment, clear=False), \
+                 mock.patch.dict(sys.modules, modules, clear=False), \
+                 mock.patch("subprocess.run", side_effect=fake_wget):
+                # Célula 1: instalações via !pip não são necessárias; os módulos externos são simulados.
+                first_cell = _without_notebook_magics(self.cells[0][1])
+                exec(compile(first_cell, "notebook-cell-1", "exec"), namespace)
+
+                # Célula 2: configuração Kaggle e seleção real de cuda/cpu.
+                exec(compile(self.cells[1][1], "notebook-cell-2", "exec"), namespace)
+                self.assertEqual(namespace["MODEL_PROFILE"], "small_446k")
+                expected_device = "cuda" if cuda_available else "cpu"
+                self.assertEqual(namespace["device"].type, expected_device)
+                self.assertIs(namespace["DEVICE"], namespace["device"])
+
+                if dry_run:
+                    # O preflight normal continua em CPU sem criar tokenizer, modelo ou treino.
+                    exec(compile(self.cells[2][1], "notebook-cell-3", "exec"), namespace)
+                    self.assertTrue(namespace["DRY_RUN"])
+                    self.assertNotIn("model", namespace)
+                    self.assertTrue((output_root / "relatorio_portao_dados.json").is_file())
+                    return namespace
+
+                # Só o simulador autoriza atravessar o gate em CPU; nenhuma célula de treino é executada.
+                namespace["DRY_RUN"] = False
+                exec(compile(self.cells[2][1], "notebook-cell-3", "exec"), namespace)
+
+                # Executa a célula real do tokenizer até, e inclusive, a criação do modelo.
+                model_cell = self.cells[3][1]
+                start = model_cell.index("    # Tokenizer Byte-BPE")
+                marker = "    model=BACHGPT().to(device)"
+                end = model_cell.index(marker, start) + len(marker)
+                model_prefix = "if not DRY_RUN:\n" + model_cell[start:end]
+                exec(compile(model_prefix, "notebook-cell-4-through-model", "exec"), namespace)
+
+                self.assertIn("model", namespace)
+                self.assertEqual(namespace["model"].device.type, expected_device)
+                self.assertEqual(namespace["tok"].get_vocab_size(), namespace["VOCAB_SIZE"])
+                self.assertGreaterEqual(len(namespace["tok"].samples), 1)
+                self.assertFalse((output_root / "avaliacao_200.json").exists())
+                self.assertNotIn("optimizer", namespace)
+                return namespace
+
+    def test_executes_kaggle_preflight_tokenizer_and_model_on_cuda(self):
+        namespace = self._simulate_kaggle_to_model(cuda_available=True)
+        self.assertEqual(namespace["model"].device.type, "cuda")
+        self.assertEqual(namespace["MODEL_PROFILE"], "small_446k")
+
+    def test_executes_kaggle_preflight_tokenizer_and_model_on_cpu(self):
+        namespace = self._simulate_kaggle_to_model(cuda_available=False)
+        self.assertEqual(namespace["model"].device.type, "cpu")
+        self.assertEqual(namespace["MODEL_PROFILE"], "small_446k")
+
+    def test_cpu_dry_run_stops_after_solo_gate_without_model(self):
+        namespace = self._simulate_kaggle_to_model(cuda_available=False, dry_run=True)
+        self.assertTrue(namespace["DRY_RUN"])
+        self.assertNotIn("model", namespace)
+
+
+if __name__ == "__main__":
+    unittest.main()
