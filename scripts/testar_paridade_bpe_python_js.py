@@ -132,7 +132,8 @@ class PythonJavaScriptBPEParityTests(unittest.TestCase):
         completed = subprocess.run(
             [
                 "node",
-                "--experimental-default-type=module",
+                # --input-type=module já trata o -e como ESM; a flag
+                # --experimental-default-type foi removida no Node 23+.
                 "--input-type=module",
                 "-e",
                 script,
