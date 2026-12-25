@@ -276,6 +276,35 @@
         "commercial_use_permission": false,
         "checkpoint_distribution_permission": false,
         "split": null
+      },
+      {
+        "candidate_id": "bbm-4167",
+        "title": "Poesias",
+        "author": "Domingos José Gonçalves de Magalhães (Visconde de Araguaia)",
+        "author_death_date": "1882-07-10",
+        "estimated_public_domain_start_under_art_41": "1953-01-01",
+        "source_institution": "Biblioteca Brasiliana Guita e José Mindlin / USP",
+        "catalog_record": "https://digital.bbm.usp.br/handle/bbm/4167",
+        "edition": "1ª edição",
+        "publication": "Rio de Janeiro: Typ. de R. Ogier, 1832",
+        "digital_file": "010886_COMPLETO.pdf (5.69 MB)",
+        "catalog_rights_label": "Domínio público",
+        "genre": "Poesia",
+        "evidence": [
+          "Registro institucional identifica autoria, primeira edição, tipografia, ano, idioma e classifica o exemplar como domínio público.",
+          "A ABL confirma falecimento em 10/07/1882 e publicação de Poesias em 1832."
+        ],
+        "risks_and_next_checks": [
+          "A edição é descrita como raríssima e contém assinaturas históricas; inspecionar páginas para separar o texto autoral de dedicatórias, assinaturas, notas e componentes de terceiros.",
+          "A camada textual/OCR não foi inspecionada; avaliar acentuação histórica, caracteres e qualidade de transcrição.",
+          "Obter os bytes integrais, gerar hashes e revisar proveniência/edição antes de qualquer ingestão."
+        ],
+        "rights_status": "UNVERIFIED_FOR_BACH",
+        "review_status": "0_OF_3_INDEPENDENT_REVIEWS",
+        "training_permission": false,
+        "commercial_use_permission": false,
+        "checkpoint_distribution_permission": false,
+        "split": null
       }
     ],
     "sources": [
@@ -285,7 +314,9 @@
       "https://www.academia.org.br/academicos/joaquim-manuel-de-macedo/biografia",
       "https://www.academia.org.br/academicos/manuel-antonio-de-almeida/biografia",
       "https://www.academia.org.br/academicos/visconde-de-taunay/biografia",
-      "https://www.planalto.gov.br/ccivil_03/leis/l9610.htm"
+      "https://www.planalto.gov.br/ccivil_03/leis/l9610.htm",
+      "https://digital.bbm.usp.br/handle/bbm/4167",
+      "https://www.academia.org.br/academicos/goncalves-de-magalhaes/biografia"
     ],
     "integrity_and_training_gates": {
       "exact_source_bytes_downloaded": false,
