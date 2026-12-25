@@ -137,8 +137,19 @@ class NeuralGeneralizationScoringTests(unittest.TestCase):
             with self.subTest(workflow=filename, job=job):
                 lines = (root / filename).read_text(encoding="utf-8").splitlines()
                 index = lines.index(f"  {job}:")
+                job_block = []
+                for line in lines[index + 1:]:
+                    if line.startswith("  ") and not line.startswith("    ") and line.endswith(":"):
+                        break
+                    job_block.append(line)
+                job_conditions = [line for line in job_block if line.startswith("    if:")]
+                self.assertEqual(
+                    len(job_conditions),
+                    1,
+                    f"{filename}:{job} deve ter exatamente uma condição if.",
+                )
                 self.assertTrue(
-                    lines[index + 1].strip().startswith("if: false"),
+                    job_conditions[0].strip().startswith("if: false"),
                     f"{filename}:{job} precisa permanecer bloqueado até aprovação.",
                 )
 
