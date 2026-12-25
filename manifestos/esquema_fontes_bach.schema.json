@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/bach/source-manifest.schema.json",
+  "title": "BACH controlled source manifest",
+  "type": "object",
+  "required": ["schema_version", "manifest_id", "training_authorized", "automatic_download_authorized", "sources", "global_gates"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "manifest_id": {"type": "string", "minLength": 1},
+    "training_authorized": {"const": false},
+    "automatic_download_authorized": {"const": false},
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "status", "license", "license_evidence", "snapshot_version", "expected_sha256", "commercial_use_allowed", "training_permission", "checkpoint_distribution_allowed", "ingestion_gate", "training_gate"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^[a-z0-9_]+$"},
+          "status": {"enum": ["conditional_ingestion", "quarantine_license_scope", "blocked", "rejected"]},
+          "snapshot_version": {"type": ["string", "null"]},
+          "expected_sha256": {"type": ["string", "null"], "pattern": "^[a-fA-F0-9]{64}$"},
+          "commercial_use_allowed": {"type": "boolean"},
+          "training_permission": {"type": "boolean"},
+          "checkpoint_distribution_allowed": {"type": "boolean"},
+          "training_gate": {"const": "blocked"}
+        },
+        "additionalProperties": true
+      }
+    },
+    "global_gates": {
+      "type": "object",
+      "required": ["download_allowed", "training_allowed", "require_exact_snapshot_version", "require_sha256", "require_privacy_filter", "require_manual_privacy_review", "require_deduplication", "require_split_family_audit", "exclude_evaluation_200", "exclude_frozen_31_cases", "exclude_noncommercial_sources"],
+      "properties": {
+        "download_allowed": {"const": false},
+        "training_allowed": {"const": false},
+        "exclude_evaluation_200": {"const": true},
+        "exclude_frozen_31_cases": {"const": true},
+        "exclude_noncommercial_sources": {"const": true}
+      }
+    }
+  },
+  "additionalProperties": false
+}
