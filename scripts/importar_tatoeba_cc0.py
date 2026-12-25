@@ -117,6 +117,13 @@ def validate_snapshot_metadata(metadata: list[dict[str, Any]]) -> dict[str, Any]
     }
 
 
+def validate_official_redirect(final_url: str, filename: str) -> None:
+    parsed = urlparse(final_url)
+    expected_path = f"/exports/{filename}"
+    if parsed.scheme != "https" or parsed.hostname != "downloads.tatoeba.org" or parsed.path != expected_path:
+        raise ValueError(f"{filename}: redirecionamento para origem não oficial ou caminho inesperado.")
+
+
 def download_archives(download_dir: str | Path) -> tuple[dict[str, Path], list[dict[str, Any]]]:
     """Baixa somente os três exports oficiais de texto; nunca áudio nem export geral."""
     target = Path(download_dir)
@@ -132,34 +139,28 @@ def download_archives(download_dir: str | Path) -> tuple[dict[str, Path], list[d
         digest = hashlib.sha256()
         size = 0
         with urllib.request.urlopen(request, timeout=180) as response:
-            final = urlparse(response.geturl())
-            if final.scheme != "https" or final.hostname != "downloads.tatoeba.org" or final.path != f"/exports/{filename}":
-                raise ValueError(f"{filename}: redirecionamento para origem não oficial ou caminho inesperado.")
+            validate_official_redirect(response.geturl(), filename)
             last_modified = response.headers.get("Last-Modified", "")
-            output_context = path.open("xb")
-            output = output_context
-            with output_context as output:
-            declared_length = response.headers.get("Content-Length")
-            declared_length = response.headers.get("Content-Length")
-            if declared_length:
-            try:
-                if int(declared_length) > MAX_ARCHIVE_BYTES:
+            raw_length = response.headers.get("Content-Length")
+            declared_length = None
+            if raw_length:
+                try:
+                    declared_length = int(raw_length)
+                except ValueError as exc:
+                    raise ValueError(f"{filename}: Content-Length inválido.") from exc
+                if declared_length <= 0 or declared_length > MAX_ARCHIVE_BYTES:
                     raise ValueError(f"{filename}: export excede o limite de tamanho configurado.")
-            except ValueError as exc:
-                if "excede" in str(exc):
-                    raise
-                raise ValueError(f"{filename}: Content-Length inválido.") from exc
-            while True:
-            chunk = response.read(CHUNK_SIZE)
-            if not chunk:
-                break
-            size += len(chunk)
-            if size > MAX_ARCHIVE_BYTES:
-                raise ValueError(f"{filename}: download excedeu o limite de tamanho configurado.")
-            output.write(chunk)
-            digest.update(chunk)
-
-        if declared_length and size != int(declared_length):
+            with path.open("xb") as output:
+                while True:
+                    chunk = response.read(CHUNK_SIZE)
+                    if not chunk:
+                        break
+                    size += len(chunk)
+                    if size > MAX_ARCHIVE_BYTES:
+                        raise ValueError(f"{filename}: download excedeu o limite de tamanho configurado.")
+                    output.write(chunk)
+                    digest.update(chunk)
+        if declared_length is not None and size != declared_length:
             raise ValueError(f"{filename}: tamanho recebido difere do Content-Length.")
         paths[key] = path
         metadata.append({
@@ -171,7 +172,6 @@ def download_archives(download_dir: str | Path) -> tuple[dict[str, Path], list[d
         })
     validate_snapshot_metadata(metadata)
     return paths, metadata
-
 
 def read_archive_rows(path: str | Path, expected_stem: str) -> Iterable[list[str]]:
     """Lê um único TSV de um TAR.BZ2 sem extrair caminhos para o disco."""
