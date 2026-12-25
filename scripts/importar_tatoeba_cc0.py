@@ -380,7 +380,7 @@ def write_candidate(output_dir: str | Path, records: list[dict[str, Any]], repor
     manifest = {
         "schema_version": 1,
         "status": report["status"],
-        "corpus_type": "human-authored-ptbr-lexical-sentence-candidate",
+        "corpus_type": "human-authored-portuguese-lexical-sentence-candidate",
         "candidate_jsonl": "sentencas.jsonl",
         "candidate_jsonl_sha256": file_sha,
         "source": {
