@@ -59,6 +59,9 @@ class _FakeArray:
     def __init__(self, values):
         self.values = list(values)
 
+    def __len__(self):
+        return len(self.values)
+
     def tofile(self, stream):
         stream.write(b"".join(struct.pack("<I", int(value)) for value in self.values))
 
