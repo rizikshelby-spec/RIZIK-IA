@@ -313,8 +313,6 @@ def prepare_rows(
             "source_revision": snapshot_info["snapshot_id"],
             "source_record_id": "tatoeba:sentence:" + item["sentence_id"],
             "author_family": author_family(item["username"]),
-            "date_added": item["date_added"],
-            "date_modified": item["date_modified"],
             "originality": "base=0",
             "regional_variant": "unknown",
             "regional_variant_review": "pending",
@@ -349,6 +347,9 @@ def prepare_rows(
         "license_basis": "sentences_CC0 export + official Tatoeba CC0 contribution rules; CC0 is used only for original sentences.",
         "usernames_exported": False,
         "author_family_method": "SHA-256 pseudonym from casefolded username; raw usernames are not exported.",
+        "companion_metadata_license": "CC-BY-2.0-France",
+        "metadata_attribution_status": "pending_human_review",
+        "metadata_attribution_preserved": False,
         "regional_variant_verified": False,
         "training_permission": False,
         "commercial_use_allowed": False,
@@ -391,7 +392,10 @@ def write_candidate(output_dir: str | Path, records: list[dict[str, Any]], repor
             "cc0_contribution_rules_url": CC0_RULES_URL,
             "license": CC0_LICENSE,
             "license_url": CC0_LICENSE_URL,
-            "license_scope": "Only sentences in the dedicated sentences_CC0 export and original sentences (sentences_base=0).",
+            "license_scope": "Only sentence text in the dedicated sentences_CC0 export and original sentences (sentences_base=0).",
+            "companion_metadata_license": "CC-BY-2.0-France",
+            "metadata_attribution_status": "pending_human_review",
+            "metadata_attribution_preserved": False,
             "snapshot": report["snapshot"],
             "training_permission": False,
             "commercial_use_allowed": False,
@@ -400,11 +404,15 @@ def write_candidate(output_dir: str | Path, records: list[dict[str, Any]], repor
             "review_note": (
                 "Quarentena. CC0 export includes Portuguese but not a Brazilian variant label. "
                 "Only base=0 original sentences are retained, with author-family pseudonyms. "
-                "Every item still requires PT-BR, privacy, provenance, quality and diversity review."
+                "Every item still requires PT-BR, privacy, provenance, quality and diversity review. "
+                "Companion metadata remains CC-BY-2.0-France; contributor attribution is not yet preserved, "
+                "so this artifact is not eligible for redistribution or training."
             ),
         },
         "document_count": len(records),
         "regional_variant_verified": False,
+        "metadata_attribution_status": "pending_human_review",
+        "metadata_attribution_preserved": False,
         "split_assigned": False,
         "pretraining_eligible": False,
         "sft_eligible": False,
@@ -424,6 +432,7 @@ def write_candidate(output_dir: str | Path, records: list[dict[str, Any]], repor
         "- Licença: CC0-1.0 por sentença; somente originais base=0.\n"
         "- Variante: por não distingue PT-BR de PT-PT; revisão humana pendente.\n"
         "- Autoria: pseudônimos estáveis por contribuinte; usernames não são exportados.\n"
+        "- Metadados auxiliares: CC-BY-2.0-France; atribuição por contribuidor pendente.\n"
         "- PII/qualidade: filtro automático limitado; revisão humana obrigatória.\n"
         "- SFT: proibido; frases isoladas não são diálogos user/assistant.\n"
         "- Treinamento, uso comercial, revisão legal e checkpoints: permissões false.\n"
