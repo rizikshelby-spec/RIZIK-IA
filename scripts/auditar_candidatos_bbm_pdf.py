@@ -108,25 +108,36 @@ def download_pdf(url: str) -> bytes:
 def inspect_pdf_bytes(record: dict[str, Any], data: bytes) -> dict[str, Any]:
     raw_sha256 = hashlib.sha256(data).hexdigest()
     reader = PdfReader(io.BytesIO(data), strict=False)
-    if reader.is_encrypted:
-        return {
-            "candidate_id": record["candidate_id"],
-            "title": record["title"],
-            "author": record["author"],
-            "source_url": record["source_url"],
-            "digital_file": record["digital_file"],
-            "raw_pdf_sha256": raw_sha256,
-            "raw_bytes": len(data),
-            "pdf_status": "ENCRYPTED_PDF_TEXT_NOT_EXTRACTED",
-            "pdf_pages": len(reader.pages),
-            "text_extraction_status": "NOT_ATTEMPTED_ENCRYPTED",
-            "extracted_text_sha256": None,
-            "normalized_extraction_sha256": None,
-            "extracted_text_chars": 0,
-            "pages_with_text": 0,
-            "pages_without_text": len(reader.pages),
-            "ocr_performed": False,
-        }
+    was_encrypted = reader.is_encrypted
+    empty_password_status = "NOT_REQUIRED"
+    if was_encrypted:
+        # Try only the empty PDF user password commonly used for publicly
+        # readable owner-restricted scans. Never guess or brute-force passwords.
+        try:
+            empty_password_result = reader.decrypt("")
+        except Exception:
+            empty_password_result = 0
+        if not empty_password_result:
+            return {
+                "candidate_id": record["candidate_id"],
+                "title": record["title"],
+                "author": record["author"],
+                "source_url": record["source_url"],
+                "digital_file": record["digital_file"],
+                "raw_pdf_sha256": raw_sha256,
+                "raw_bytes": len(data),
+                "pdf_status": "ENCRYPTED_PDF_EMPTY_PASSWORD_REJECTED",
+                "pdf_pages": len(reader.pages),
+                "empty_password_attempt": "REJECTED_NO_OTHER_PASSWORDS_ATTEMPTED",
+                "text_extraction_status": "NOT_ATTEMPTED_ENCRYPTED",
+                "extracted_text_sha256": None,
+                "normalized_extraction_sha256": None,
+                "extracted_text_chars": 0,
+                "pages_with_text": 0,
+                "pages_without_text": len(reader.pages),
+                "ocr_performed": False,
+            }
+        empty_password_status = "ACCEPTED"
 
     page_texts: list[str] = []
     extraction_errors = 0
@@ -161,9 +172,15 @@ def inspect_pdf_bytes(record: dict[str, Any], data: bytes) -> dict[str, Any]:
         "digital_file": record["digital_file"],
         "raw_pdf_sha256": raw_sha256,
         "raw_bytes": len(data),
-        "pdf_status": "PDF_READABLE_BY_PYPDF",
+        "pdf_status": (
+            "PDF_UNLOCKED_WITH_EMPTY_PASSWORD"
+            if empty_password_status == "ACCEPTED"
+            else "PDF_READABLE_BY_PYPDF"
+        ),
         "pdf_pages": len(reader.pages),
         "pdf_parser": f"pypdf/{PYPDF_VERSION}",
+        "empty_password_attempt": empty_password_status,
+        "was_encrypted_on_open": was_encrypted,
         "text_extraction_status": extraction_status,
         "extracted_text_sha256": extracted_sha,
         "normalized_extraction_sha256": normalized_sha,
