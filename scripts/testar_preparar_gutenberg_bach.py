@@ -181,7 +181,11 @@ class PrepareBachGutenbergTests(unittest.TestCase):
                 (ROOT / "data/gutenberg_approved/rights_registry.tsv").read_text(encoding="utf-8"),
                 encoding="utf-8",
             )
-            prepare_corpus(manifest_path, registry_path, output_dir, downloader=downloader)
+            prepared_report = prepare_corpus(manifest_path, registry_path, output_dir, downloader=downloader)
+            self.assertEqual(
+                prepared_report["status"],
+                "OWNER_APPROVED_BATCH_PREPARED_PENDING_INDEPENDENT_REVIEWS",
+            )
             provenance = json.loads((output_dir / "fontes.json").read_text(encoding="utf-8"))
 
         self.assertIs(provenance["whole_document_splits_preserved"], True)
