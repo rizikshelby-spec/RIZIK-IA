@@ -224,5 +224,35 @@ class TestCatalogoFontes(unittest.TestCase):
         self.assertIn("abstracts Scopus", source["exclusions"][0])
 
 
+    def test_wikidata_structured_lexemes_cc0_remain_quarantined(self):
+        data = json.loads(CATALOG.read_text(encoding="utf-8"))
+        source = next(x for x in data["candidates"] if x["id"] == "WIKIDATA-PT-LEXEMES-CC0")
+        self.assertIn("CC0-1.0", source["license_default"])
+        self.assertIn("Lexeme", source["license_default"])
+        self.assertIn("namespace", source["acceptance_rule"])
+        self.assertIn("pt-BR", source["acceptance_rule"])
+        self.assertIn("SHA-256", source["acceptance_rule"])
+        self.assertNotEqual(source["status"], "approved")
+        self.assertFalse(source["training_permission"])
+        self.assertFalse(source["commercial_use_allowed"])
+        self.assertFalse(source["legal_reviewed"])
+        self.assertFalse(source["checkpoint_distribution_permission"])
+
+    def test_unicode_cldr_ptbr_data_stays_quarantined_and_excludes_spec(self):
+        data = json.loads(CATALOG.read_text(encoding="utf-8"))
+        source = next(x for x in data["candidates"] if x["id"] == "UNICODE-CLDR-49-1-PTBR-DATA")
+        self.assertIn("Unicode-3.0", source["license_default"])
+        self.assertIn("UTS #35", source["license_default"])
+        self.assertIn("release-49-1", source["acceptance_rule"])
+        self.assertIn("pt_BR.xml", source["acceptance_rule"])
+        self.assertIn("SHA-256", source["acceptance_rule"])
+        self.assertNotEqual(source["status"], "approved")
+        self.assertFalse(source["training_permission"])
+        self.assertFalse(source["commercial_use_allowed"])
+        self.assertFalse(source["legal_reviewed"])
+        self.assertFalse(source["checkpoint_distribution_permission"])
+
+
+
 if __name__ == "__main__":
     unittest.main()

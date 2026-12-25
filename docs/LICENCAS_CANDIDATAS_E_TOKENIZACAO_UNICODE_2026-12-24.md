@@ -83,3 +83,46 @@ Nenhum fornecedor foi contatado, nenhuma amostra foi solicitada e nenhuma compra
 - FutureBeeAI: opção comercial potencial de diálogos humanos; exige contrato específico e aprovação de orçamento, não é acesso aberto.
 - OASST, Gutenberg e demais fontes continuam sujeitos aos seus gates individuais de autoria, direitos, diversidade, privacidade, hashes e revisão independente.
 - Nenhum candidato foi aprovado neste commit. Nenhum corpus foi importado para treino, nenhum preflight foi dispensado e nenhum SFT/pré-treino foi iniciado.
+
+## 8. Novos candidatos de licença para vocabulário e símbolos
+
+Estas fontes foram pesquisadas em 24/12/2026 e adicionadas somente como candidatas. Nenhum dump, arquivo CLDR ou corpus foi baixado ou importado.
+
+### Wikidata — dados estruturados e lexemas (CC0-1.0)
+
+Documentação de downloads: https://www.wikidata.org/wiki/Wikidata:Database_download/pt-br  
+Acesso aos dados: https://www.wikidata.org/wiki/Wikidata:Data_access/pt-br  
+Dumps oficiais: https://dumps.wikimedia.org/wikidatawiki/entities/
+
+A documentação oficial declara que os dados estruturados dos namespaces `main`, `Property`, `Lexeme` e `EntitySchema` são CC0-1.0 e podem ser usados comercialmente. Os dumps RDF do namespace Lexeme são publicados separadamente com o sufixo `lexemes`; os dumps JSON completos são atualizados semanalmente. Textos em outros namespaces e mídia não herdam automaticamente essa autorização.
+
+**Uso potencial:** lemas, formas flexionadas, classes gramaticais, sentidos, aliases e relações estruturadas para ampliar cobertura lexical e associações semânticas. Não é diálogo humano nem material de SFT.
+
+**Gate:** fixar snapshot e SHA-256; limitar a ingestão aos namespaces explicitamente cobertos; preservar IDs e relações; revisar PII, ambiguidade e qualidade; filtrar `pt` sem presumir variante brasileira. O código `pt` não prova PT-BR. As permissões da BACH continuam false até revisão por item e aprovação formal.
+
+Fontes oficiais consultadas:
+- https://www.wikidata.org/wiki/Wikidata:Database_download/pt-br
+- https://www.wikidata.org/wiki/Wikidata:Data_access/pt-br
+
+### Unicode CLDR 49.1 — convenções de português e símbolos (Unicode-3.0)
+
+Versão estável 49.1, publicada em 22/10/2026: https://cldr.unicode.org/downloads/cldr-49  
+Dados no repositório oficial: https://github.com/unicode-org/cldr/tree/release-49-1/common  
+Licença: https://github.com/unicode-org/cldr/blob/main/LICENSE
+
+A licença Unicode V3 permite uso, cópia, modificação, publicação, distribuição e venda dos Data Files e Software, desde que o aviso de copyright/permissão acompanhe as cópias ou a documentação associada. O mesmo repositório contém uma seção de termos adicionais para a especificação UTS #35; essa especificação não está incluída nesta candidatura.
+
+**Uso potencial:** nomes localizados, moedas e seus símbolos, formatos numéricos, unidades, calendários, datas, horários e padrões regionais. O arquivo `common/main/pt_BR.xml` define a identidade pt-BR, mas herda a maior parte do conteúdo de `common/main/pt.xml`; é preciso resolver herança LDML e selecionar somente dados suplementares necessários.
+
+**Gate:** fixar a tag `release-49-1), allowlist de XML, caminhos e SHA-256 por arquivo; preservar o aviso Unicode-3.0; excluir UTS #35, ferramentas e dependências de licença separada. CLDR é referência de localização e símbolos, não um corpus narrativo volumoso, diálogo humano ou prova de raciocínio matemático. As permissões BACH permanecem false até revisão formal.
+
+Fonte oficial de licença:
+- https://github.com/unicode-org/cldr/blob/main/LICENSE
+
+### Decisão
+
+- Wikidata: prioridade para avaliar lexemas e relações CC0, com revisão da variante PT-BR e privacidade.
+- CLDR 49.1: prioridade para símbolos, moedas, números, unidades e convenções pt-BR, com allowlist de arquivos e aviso de licença.
+- Nenhuma dessas fontes foi importada, contada no volume de treino, usada para RAG/embeddings ou aplicada ao tokenizador ativo.
+- A inclusão no catálogo não concede autorização de treinamento, uso comercial ou distribuição de checkpoint.
+
