@@ -45,6 +45,9 @@ on:
       - "scripts/testar_percepcao.py"
       - "llm.js"
       - "scripts/testar_motor_generativo.py"
+      - "scripts/importar_tatoeba_cc0.py"
+      - "scripts/testar_importar_tatoeba_cc0.py"
+      - ".github/workflows/auditar-tatoeba-cc0.yml"
       - "scripts/preflight_strict_pretraining.py"
       - "scripts/testar_preflight_strict_pretraining.py"
       - "scripts/testar_integracao_preflight_motor.py"
@@ -123,6 +126,10 @@ jobs:
         run: python -m unittest scripts.testar_auditar_corpus -v
       - name: Testar catálogo de fontes e bloqueio de licenças
         run: python -m unittest scripts.testar_catalogo_fontes -v
+      - name: Testar importador Tatoeba CC0 em quarentena
+        run: |
+          python -m py_compile scripts/importar_tatoeba_cc0.py scripts/testar_importar_tatoeba_cc0.py
+          python -m unittest scripts.testar_importar_tatoeba_cc0 -v
       - name: Testar importação e preparação OASST PT-BR para BACHGPT v2
         run: |
           python -m py_compile scripts/importar_oasst_ptbr.py scripts/testar_importador_oasst_ptbr.py scripts/testar_importar_oasst_ptbr.py scripts/preparar_oasst_v2.py scripts/testar_preparar_oasst_v2.py
