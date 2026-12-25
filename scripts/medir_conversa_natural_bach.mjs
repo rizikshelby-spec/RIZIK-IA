@@ -78,7 +78,7 @@ async function measureVariant(browser, variant, siteUrl) {
       category: item.category,
       question: item.question,
       response,
-      status: empty ? "vazia" : "revisao_criterial_pendente",
+      empty,
       error
     });
     if ((index + 1) % 20 === 0) {
@@ -94,8 +94,10 @@ try {
   const after = await measureVariant(browser, "depois", afterUrl);
   const count = rows => ({
     total: rows.length,
-    vazias: rows.filter(row => row.status === "vazia").length,
-    nao_vazias_pendentes_de_revisao: rows.filter(row => row.status !== "vazia").length,
+    acertos: null,
+    erros: null,
+    vazias: rows.filter(row => row.empty).length,
+    respostas_nao_vazias_pendentes_de_revisao_criterial: rows.filter(row => !row.empty).length,
     falhas_de_navegacao_ou_timeout: rows.filter(row => Boolean(row.error)).length
   });
   const summary = {
