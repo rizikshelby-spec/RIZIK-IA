@@ -504,7 +504,7 @@ class KaggleNotebookTests(unittest.TestCase):
         wanted_assignments = {"SFT_ALLOWLIST_IDS"}
         function_names = {
             "_sft_normalize", "_sft_source_kind", "_sft_source_blockers",
-            "_sft_encode_row", "audit_sft_corpus", "sft_train_one_step",
+            "_sft_encode_row", "audit_sft_corpus", "sft_train_one_step", "_sft_source_policy",
             "_sft_resume_compatibility_reasons"
         }
         for node in ast.walk(tree):
@@ -622,6 +622,8 @@ class KaggleNotebookTests(unittest.TestCase):
                 for item in data["excluded_sources"]
             ))
             self.assertEqual(data["manifest_sha256"], main_manifest_sha)
+            self.assertIn("GIGAVERBO-V3-GENERAL-2026-12-25", data["source_policy"])
+            self.assertEqual(data["source_policy"]["GIGAVERBO-V3-GENERAL-2026-12-25"]["license"], "Apache-2.0")
             self.assertGreater(data["assistant_response_tokens"]["train"],0)
             self.assertGreater(len(data["train_windows"]),0)
             self.assertEqual(len(data["real_examples_preview"]),1)
@@ -741,6 +743,7 @@ class KaggleNotebookTests(unittest.TestCase):
             "main_manifest_sha256":"c"*64,
             "sft_dataset_sha256":"d"*64,
             "source_hashes":{"g":"e"*64},
+            "source_policy":{"g":{"license":"Apache-2.0","obligations":["Manter aviso Apache-2.0."]}},
             "context":256,"mixture":{"g":{"weight":1.0}}
         }
         saved = {"resume_compatibility":dict(current),"config_sha":"old-run-signature","config":{"learning_rate":1e-5,"maximum_steps":100}}
@@ -749,6 +752,10 @@ class KaggleNotebookTests(unittest.TestCase):
         changed["tokenizer_sha256"] = "f"*64
         reasons = helpers["_sft_resume_compatibility_reasons"](saved,changed)
         self.assertTrue(any("tokenizador" in item for item in reasons))
+        changed_policy = dict(current)
+        changed_policy["source_policy"] = {"g":{"license":"Apache-2.0","obligations":["Nova obrigação"]}}
+        reasons = helpers["_sft_resume_compatibility_reasons"](saved,changed_policy)
+        self.assertTrue(any("licença, obrigações" in item for item in reasons))
 
     def test_sft_manifest_excludes_private_frozen_and_benchmark_inputs(self):
         self.assertIn("avaliacao_200", self.code)
