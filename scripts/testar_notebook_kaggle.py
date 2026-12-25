@@ -272,12 +272,13 @@ class KaggleNotebookTests(unittest.TestCase):
         self.assertIn("if not torch.cuda.is_available() and not DRY_RUN", self.code)
         self.assertIn("o preflight pode rodar em CPU", self.code)
 
-    def test_small_model_profile_is_sized_for_current_corpus(self):
+    def test_t4_profile_is_default_and_legacy_profiles_remain_available(self):
         self.assertIn("'intermediate_985k'", self.code)
         self.assertIn("'width': 136", self.code)
-        self.assertIn("MODEL_PROFILE = 'intermediate_985k'", self.code)
+        self.assertIn("MODEL_PROFILE = 't4_5m9'", self.code)
+        self.assertIn("'t4_5m9': {'vocab': 4096, 'context': 512, 'width': 256, 'layers': 6, 'heads': 8}", self.code)
         self.assertIn("'full_23m'", self.code)
-        self.assertIn("TRAIN_CHARACTERS_ESTIMATE = 59_500_000", self.code)
+        self.assertIn("TRAIN_CHARACTERS_ESTIMATE = 473_497_600", self.code)
         self.assertIn("ESTIMATED_TRAIN_TOKENS", self.code)
         self.assertIn("ESTIMATED_TOKEN_FLOOR", self.code)
         self.assertIn("MIN_TOKENS_PER_PARAMETER = 20", self.code)
