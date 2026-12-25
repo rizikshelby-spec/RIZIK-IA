@@ -12,6 +12,7 @@ from scripts.auditar_candidatos_bbm_pdf import (
     audit,
     inspect_pdf_bytes,
     load_candidates,
+    summarize_page_text,
     validate_source_url,
 )
 
@@ -109,6 +110,19 @@ class BrasilianaPdfAuditTests(unittest.TestCase):
         self.assertEqual(result["pdf_status"], "ENCRYPTED_PDF_EMPTY_PASSWORD_REJECTED")
         self.assertIsNone(result["extracted_text_sha256"])
         self.assertFalse(result["ocr_performed"])
+
+    def test_page_quality_diagnostics_flag_empty_and_corrupted_pages_without_text(self):
+        empty = summarize_page_text(1, "")
+        corrupted = summarize_page_text(2, "abc\\ufffd\\x01")
+        clean = summarize_page_text(3, "Esta é uma página com texto legível e suficiente para análise.")
+
+        self.assertEqual(empty["page_number"], 1)
+        self.assertIn("LOW_OR_EMPTY_TEXT", empty["suspicious_flags"])
+        self.assertIn("UNICODE_REPLACEMENT_CHARACTERS", corrupted["suspicious_flags"])
+        self.assertIn("UNEXPECTED_CONTROL_CHARACTERS", corrupted["suspicious_flags"])
+        self.assertEqual(clean["suspicious_flags"], [])
+        self.assertNotIn("text", clean)
+        self.assertNotIn("content", clean)
 
     def test_partial_download_failure_keeps_all_permissions_false(self):
         records = [make_record(i) for i in range(4)]
