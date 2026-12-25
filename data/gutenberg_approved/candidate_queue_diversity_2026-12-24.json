@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "purpose": "Fila de pesquisa para diversificar o corpus literário da BACHGPT; não autoriza coleta, preparação, tokenizer, pré-treino ou SFT.",
+  "status": "QUARANTINE_PENDING_DOCUMENT_LEVEL_REVIEW",
+  "created_at": "2026-12-24",
+  "legal_basis_reference": "Lei 9.610/1998, art. 41: prazo patrimonial de 70 anos contado de 1º de janeiro do ano seguinte ao falecimento; verificar sucessores, coautoria, edição e componentes de terceiros para cada obra.",
+  "candidates": [
+    {
+      "candidate_id": "gutenberg-69187",
+      "title": "O Cortiço",
+      "author": "Aluísio Azevedo",
+      "author_death_year": 1913,
+      "estimated_brazilian_public_domain_start": "1984-01-01",
+      "project_gutenberg_ebook_id": "69187",
+      "source_url": "https://www.gutenberg.org/ebooks/69187",
+      "edition_note": "Original publication listed as Brazil: H. Garnier, 1897; Gutenberg credits image material from Gallica. Text-only extraction must exclude images and independently verify transcription/edition.",
+      "rights_status": "UNVERIFIED_FOR_BACH",
+      "review_status": "0_OF_3_INDEPENDENT_REVIEWS",
+      "training_permission": false,
+      "commercial_use_permission": false,
+      "checkpoint_distribution_permission": false,
+      "split": null
+    },
+    {
+      "candidate_id": "gutenberg-68541",
+      "title": "O Atheneu (chronica de saudades)",
+      "author": "Raul Pompéia",
+      "author_death_year": 1895,
+      "estimated_brazilian_public_domain_start": "1966-01-01",
+      "project_gutenberg_ebook_id": "68541",
+      "source_url": "https://www.gutenberg.org/ebooks/68541",
+      "edition_note": "Original publication listed as Brazil: Livraria Francisco Alves, 1888; Gutenberg credits Biblioteca Brasiliana USP Digital illustrations. Text-only extraction and edition/transcription review required.",
+      "rights_status": "UNVERIFIED_FOR_BACH",
+      "review_status": "0_OF_3_INDEPENDENT_REVIEWS",
+      "training_permission": false,
+      "commercial_use_permission": false,
+      "checkpoint_distribution_permission": false,
+      "split": null
+    },
+    {
+      "candidate_id": "gutenberg-67724-67725",
+      "title": "O Guarany: romance brazileiro (volumes 1 e 2)",
+      "author": "José Martiniano de Alencar",
+      "author_death_year": 1877,
+      "estimated_brazilian_public_domain_start": "1948-01-01",
+      "project_gutenberg_ebook_ids": [
+        "67724",
+        "67725"
+      ],
+      "source_urls": [
+        "https://www.gutenberg.org/ebooks/67724",
+        "https://www.gutenberg.org/ebooks/67725"
+      ],
+      "edition_note": "Both volumes form one work and must remain in the same split. Original publication listed as Brazil: B. L. Garnier, 1883; Gutenberg credits Hathi Trust image material. Text-only extraction and edition/transcription review required.",
+      "rights_status": "UNVERIFIED_FOR_BACH",
+      "review_status": "0_OF_3_INDEPENDENT_REVIEWS",
+      "training_permission": false,
+      "commercial_use_permission": false,
+      "checkpoint_distribution_permission": false,
+      "split": null
+    }
+  ],
+  "mandatory_gates": [
+    "Confirm Brazilian term and succession/coauthorship status with primary evidence.",
+    "Inspect exact source files and edition provenance; exclude images, wrappers, platform marks and third-party material unless separately cleared.",
+    "Compute SHA-256 of the exact normalized document and bind every review to that hash.",
+    "Obtain three distinct independent reviewers: content/edition, Brazilian rights, commercial use and checkpoint distribution.",
+    "Require explicit approval for training, adaptation, commercial use and checkpoint distribution.",
+    "Only then consider adding the work to a reviewed manifest and assign a whole-work split without family leakage."
+  ],
+  "sources": [
+    "https://www.planalto.gov.br/ccivil_03/leis/l9610.htm",
+    "https://www2.camara.leg.br/legin/fed/lei/1998/lei-9610-19-fevereiro-1998-365399-normaatualizada-pl.html"
+  ]
+}
