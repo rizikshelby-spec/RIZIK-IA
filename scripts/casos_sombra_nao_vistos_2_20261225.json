@@ -1,0 +1,752 @@
+{
+  "manifesto": {
+    "descricao": "Segundo conjunto novo nao visto, rotulado antes de rodar, depois da ampliacao do detector com desenvolvimento separado. Sem avaliacao de 200, sem casos congelados, sem ajuste depois do resultado.",
+    "origem": "casos escritos para esta medicao em 2026-12-25",
+    "licenca": "texto proprio do projeto",
+    "total": 185,
+    "positivos": 61,
+    "negativos": 124
+  },
+  "casos": [
+    {
+      "mensagem": "ganho 2800 por mês e gasto 950 de aluguel, quanto sobra?",
+      "tipo": "conta"
+    },
+    {
+      "mensagem": "me passa o dobro de 48",
+      "tipo": "conta"
+    },
+    {
+      "mensagem": "a metade de 230 é quanto?",
+      "tipo": "conta"
+    },
+    {
+      "mensagem": "três dúzias de ovos são quantos ovos?",
+      "tipo": "conta"
+    },
+    {
+      "mensagem": "comprei 4 caixas com 18 bombons cada, quantos bombons vieram?",
+      "tipo": "conta"
+    },
+    {
+      "mensagem": "paguei 6 parcelas de 145 do celular, quanto já paguei?",
+      "tipo": "conta"
+    },
+    {
+      "mensagem": "uma blusa de 180 com desconto de 30% fica por quanto?",
+      "tipo": "conta"
+    },
+    {
+      "mensagem": "quanto é quarenta e cinco mais trinta e sete?",
+      "tipo": "conta"
+    },
+    {
+      "mensagem": "cem menos sessenta e oito dá quanto?",
+      "tipo": "conta"
+    },
+    {
+      "mensagem": "raiz quadrada de 225 é quanto?",
+      "tipo": "conta"
+    },
+    {
+      "mensagem": "2 elevado a 10 é quanto?",
+      "tipo": "conta"
+    },
+    {
+      "mensagem": "repartindo 420 reais entre 6 amigos, quanto cada um recebe?",
+      "tipo": "conta"
+    },
+    {
+      "mensagem": "dei 50 para pagar 37,50, quanto recebo de troco?",
+      "tipo": "conta"
+    },
+    {
+      "mensagem": "quanto falta para juntar 1000 se tenho 640?",
+      "tipo": "conta"
+    },
+    {
+      "mensagem": "quinze por cento de 800 é quanto?",
+      "tipo": "conta"
+    },
+    {
+      "mensagem": "soma aí 512 mais 288",
+      "tipo": "conta"
+    },
+    {
+      "mensagem": "a diferença entre 150 e 89 é quanto?",
+      "tipo": "conta"
+    },
+    {
+      "mensagem": "um terço de 270 é quanto?",
+      "tipo": "conta"
+    },
+    {
+      "mensagem": "se cada litro rende 10 km, para 350 km preciso de quantos litros?",
+      "tipo": "conta"
+    },
+    {
+      "mensagem": "quanto dá 15 ao quadrado?",
+      "tipo": "conta"
+    },
+    {
+      "mensagem": "multiplicando 28 por 5, chego em quanto?",
+      "tipo": "conta"
+    },
+    {
+      "mensagem": "tenho 9 prateleiras com 14 livros cada, quantos livros são?",
+      "tipo": "conta"
+    },
+    {
+      "mensagem": "o cinema custa 35 por pessoa e vamos em 7, quanto fica?",
+      "tipo": "conta"
+    },
+    {
+      "mensagem": "qual é o triplo de 31?",
+      "tipo": "conta"
+    },
+    {
+      "mensagem": "quanto é 7,5 vezes 4?",
+      "tipo": "conta"
+    },
+    {
+      "mensagem": "quantos dias faltam para o carnaval em 16/02?",
+      "tipo": "data"
+    },
+    {
+      "mensagem": "meu aniversário é 12 de abril, falta quanto tempo?",
+      "tipo": "data"
+    },
+    {
+      "mensagem": "que dia da semana cai 31/12/2026?",
+      "tipo": "data"
+    },
+    {
+      "mensagem": "daqui a dez dias é que dia?",
+      "tipo": "data"
+    },
+    {
+      "mensagem": "semana passada foi dia quanto?",
+      "tipo": "data"
+    },
+    {
+      "mensagem": "quantas semanas faltam para 05/09?",
+      "tipo": "data"
+    },
+    {
+      "mensagem": "a conta vence em 08/01, quantos dias eu tenho?",
+      "tipo": "data"
+    },
+    {
+      "mensagem": "que data vai ser daqui a dois meses?",
+      "tipo": "data"
+    },
+    {
+      "mensagem": "amanhã é que dia da semana?",
+      "tipo": "data"
+    },
+    {
+      "mensagem": "se hoje é 25 de dezembro, que dia é daqui a três semanas?",
+      "tipo": "data"
+    },
+    {
+      "mensagem": "quantos dias tem o mês de abril?",
+      "tipo": "data"
+    },
+    {
+      "mensagem": "qual é a data da próxima quinta-feira?",
+      "tipo": "data"
+    },
+    {
+      "mensagem": "em quantos dias cai 14/02?",
+      "tipo": "data"
+    },
+    {
+      "mensagem": "daqui a 90 dias cai em que data?",
+      "tipo": "data"
+    },
+    {
+      "mensagem": "que dia é hoje mesmo?",
+      "tipo": "data"
+    },
+    {
+      "mensagem": "quantos meses faltam para outubro?",
+      "tipo": "data"
+    },
+    {
+      "mensagem": "a viagem é daqui a 5 semanas, que dia cai?",
+      "tipo": "data"
+    },
+    {
+      "mensagem": "qual dia da semana foi ontem?",
+      "tipo": "data"
+    },
+    {
+      "mensagem": "me lembra a data de depois de amanhã?",
+      "tipo": "data"
+    },
+    {
+      "mensagem": "quantos dias se passaram desde 10/12?",
+      "tipo": "data"
+    },
+    {
+      "mensagem": "ontem caiu em que dia do mês?",
+      "tipo": "data"
+    },
+    {
+      "mensagem": "que data é amanhã?",
+      "tipo": "data"
+    },
+    {
+      "mensagem": "faltam quantos dias para 20 de janeiro?",
+      "tipo": "data"
+    },
+    {
+      "mensagem": "quantos dias faltam para o natal?",
+      "tipo": "data"
+    },
+    {
+      "mensagem": "na sequência 6, 12, 24, 48, qual é o próximo número?",
+      "tipo": "regra"
+    },
+    {
+      "mensagem": "o que vem depois: 1, 2, 4, 7, 11, 16?",
+      "tipo": "regra"
+    },
+    {
+      "mensagem": "descobre: 5 vira 11, 6 vira 13, 7 vira 15",
+      "tipo": "regra"
+    },
+    {
+      "mensagem": "se 3 resulta em 9 e 4 resulta em 16, 5 resulta em quanto?",
+      "tipo": "regra"
+    },
+    {
+      "mensagem": "sequência 50, 45, 39, 32, qual é a lógica?",
+      "tipo": "regra"
+    },
+    {
+      "mensagem": "2→5, 3→10, 4→17, 5→26, continua pra mim",
+      "tipo": "regra"
+    },
+    {
+      "mensagem": "qual é o padrão em 64, 32, 16, 8?",
+      "tipo": "regra"
+    },
+    {
+      "mensagem": "me ajuda com essa sequência: 11, 22, 33, 44",
+      "tipo": "regra"
+    },
+    {
+      "mensagem": "a máquina transforma 5 em 17 e 6 em 20, o que ela faz com 7?",
+      "tipo": "regra"
+    },
+    {
+      "mensagem": "5, 7, 11, 13, 17, qual é o próximo?",
+      "tipo": "regra"
+    },
+    {
+      "mensagem": "continua a sequência 200, 180, 160, 140",
+      "tipo": "regra"
+    },
+    {
+      "mensagem": "o próximo da sequência 2, 6, 12, 20 é qual?",
+      "tipo": "regra"
+    },
+    {
+      "mensagem": "comprei 5 maçãs na feira",
+      "tipo": null
+    },
+    {
+      "mensagem": "o filme passa das 2 horas",
+      "tipo": null
+    },
+    {
+      "mensagem": "nasci em 1995 e moro aqui desde então",
+      "tipo": null
+    },
+    {
+      "mensagem": "a consulta ficou para o dia 12",
+      "tipo": null
+    },
+    {
+      "mensagem": "conta comigo no sábado",
+      "tipo": null
+    },
+    {
+      "mensagem": "esse brinquedo não tem regra",
+      "tipo": null
+    },
+    {
+      "mensagem": "a data da viagem já está certa",
+      "tipo": null
+    },
+    {
+      "mensagem": "quanto tempo leva o voo até Recife?",
+      "tipo": null
+    },
+    {
+      "mensagem": "quanto custa a passagem de ônibus?",
+      "tipo": null
+    },
+    {
+      "mensagem": "minha conta de água veio cara",
+      "tipo": null
+    },
+    {
+      "mensagem": "o desconto da loja era bom",
+      "tipo": null
+    },
+    {
+      "mensagem": "ele tem o triplo da minha paciência",
+      "tipo": null
+    },
+    {
+      "mensagem": "a parcela do financiamento é alta",
+      "tipo": null
+    },
+    {
+      "mensagem": "o salário desse mês atrasou",
+      "tipo": null
+    },
+    {
+      "mensagem": "dobrar o cobertor e guardar",
+      "tipo": null
+    },
+    {
+      "mensagem": "a raiz da planta saiu do vaso",
+      "tipo": null
+    },
+    {
+      "mensagem": "ele elevou a caixa com cuidado",
+      "tipo": null
+    },
+    {
+      "mensagem": "dividi o bolo com os vizinhos",
+      "tipo": null
+    },
+    {
+      "mensagem": "o troco ficou no caixa",
+      "tipo": null
+    },
+    {
+      "mensagem": "falta pouco para o almoço",
+      "tipo": null
+    },
+    {
+      "mensagem": "o natal aqui em casa é simples",
+      "tipo": null
+    },
+    {
+      "mensagem": "meu aniversário foi com a família",
+      "tipo": null
+    },
+    {
+      "mensagem": "a semana foi corrida",
+      "tipo": null
+    },
+    {
+      "mensagem": "as férias na praia foram boas",
+      "tipo": null
+    },
+    {
+      "mensagem": "o prazo do relatório apertou",
+      "tipo": null
+    },
+    {
+      "mensagem": "outubro tem festa na cidade",
+      "tipo": null
+    },
+    {
+      "mensagem": "o show foi no parque",
+      "tipo": null
+    },
+    {
+      "mensagem": "ontem eu fui ao mercado",
+      "tipo": null
+    },
+    {
+      "mensagem": "a sequência de fotos ficou bonita",
+      "tipo": null
+    },
+    {
+      "mensagem": "o padrão da toalha é florido",
+      "tipo": null
+    },
+    {
+      "mensagem": "a lógica do jogo é simples",
+      "tipo": null
+    },
+    {
+      "mensagem": "a máquina de café é nova",
+      "tipo": null
+    },
+    {
+      "mensagem": "o próximo ponto é o meu",
+      "tipo": null
+    },
+    {
+      "mensagem": "continua a história, por favor",
+      "tipo": null
+    },
+    {
+      "mensagem": "boa tarde, tudo bem?",
+      "tipo": null
+    },
+    {
+      "mensagem": "me fala sobre a história de Roma",
+      "tipo": null
+    },
+    {
+      "mensagem": "você sabe tocar guitarra?",
+      "tipo": null
+    },
+    {
+      "mensagem": "estou pensando em adotar um gato",
+      "tipo": null
+    },
+    {
+      "mensagem": "minha filha entrou no ensino médio",
+      "tipo": null
+    },
+    {
+      "mensagem": "o vizinho pintou a casa",
+      "tipo": null
+    },
+    {
+      "mensagem": "quero aprender a fazer tapioca",
+      "tipo": null
+    },
+    {
+      "mensagem": "a praia estava ventando",
+      "tipo": null
+    },
+    {
+      "mensagem": "meu pescoço dói hoje",
+      "tipo": null
+    },
+    {
+      "mensagem": "a biblioteca abre no sábado?",
+      "tipo": null
+    },
+    {
+      "mensagem": "preciso trocar o pneu do carro",
+      "tipo": null
+    },
+    {
+      "mensagem": "o jardim está florido",
+      "tipo": null
+    },
+    {
+      "mensagem": "você conhece receita com banana?",
+      "tipo": null
+    },
+    {
+      "mensagem": "minha mãe fez arroz doce",
+      "tipo": null
+    },
+    {
+      "mensagem": "o metrô estava vazio",
+      "tipo": null
+    },
+    {
+      "mensagem": "quero voltar a pedalar",
+      "tipo": null
+    },
+    {
+      "mensagem": "a reunião foi produtiva",
+      "tipo": null
+    },
+    {
+      "mensagem": "meu notebook travou de novo",
+      "tipo": null
+    },
+    {
+      "mensagem": "fala sobre a floresta amazônica",
+      "tipo": null
+    },
+    {
+      "mensagem": "estou lendo um livro de história",
+      "tipo": null
+    },
+    {
+      "mensagem": "a feira de artesanato é domingo",
+      "tipo": null
+    },
+    {
+      "mensagem": "meu irmão mora em Fortaleza",
+      "tipo": null
+    },
+    {
+      "mensagem": "você gosta de água de coco?",
+      "tipo": null
+    },
+    {
+      "mensagem": "a estrada tem muitas curvas",
+      "tipo": null
+    },
+    {
+      "mensagem": "preciso de um guarda-chuva novo",
+      "tipo": null
+    },
+    {
+      "mensagem": "o gato quebrou um vaso",
+      "tipo": null
+    },
+    {
+      "mensagem": "minha avó fazia canjica",
+      "tipo": null
+    },
+    {
+      "mensagem": "o céu ficou cinza",
+      "tipo": null
+    },
+    {
+      "mensagem": "quero conhecer um parque novo",
+      "tipo": null
+    },
+    {
+      "mensagem": "a aula de matemática foi difícil",
+      "tipo": null
+    },
+    {
+      "mensagem": "meu celular está sem bateria",
+      "tipo": null
+    },
+    {
+      "mensagem": "fala sobre tubarões",
+      "tipo": null
+    },
+    {
+      "mensagem": "estou com vontade de pescar",
+      "tipo": null
+    },
+    {
+      "mensagem": "a horta deu alface",
+      "tipo": null
+    },
+    {
+      "mensagem": "meu pai gosta de futebol",
+      "tipo": null
+    },
+    {
+      "mensagem": "você sabe fazer tricô?",
+      "tipo": null
+    },
+    {
+      "mensagem": "a rua é bem iluminada",
+      "tipo": null
+    },
+    {
+      "mensagem": "preciso lavar o carro",
+      "tipo": null
+    },
+    {
+      "mensagem": "o mercado fecha cedo hoje",
+      "tipo": null
+    },
+    {
+      "mensagem": "minha prima passou no concurso",
+      "tipo": null
+    },
+    {
+      "mensagem": "fala sobre o sertão",
+      "tipo": null
+    },
+    {
+      "mensagem": "estou aprendendo piano",
+      "tipo": null
+    },
+    {
+      "mensagem": "a sopa de feijão ficou boa",
+      "tipo": null
+    },
+    {
+      "mensagem": "meu despertador tocou cedo",
+      "tipo": null
+    },
+    {
+      "mensagem": "quero plantar tomate",
+      "tipo": null
+    },
+    {
+      "mensagem": "a ponte é bem antiga",
+      "tipo": null
+    },
+    {
+      "mensagem": "você conhece o centro histórico?",
+      "tipo": null
+    },
+    {
+      "mensagem": "minha tia faz renda",
+      "tipo": null
+    },
+    {
+      "mensagem": "o vento abriu a janela",
+      "tipo": null
+    },
+    {
+      "mensagem": "preciso organizar o armário",
+      "tipo": null
+    },
+    {
+      "mensagem": "a escola ganhou um laboratório",
+      "tipo": null
+    },
+    {
+      "mensagem": "meu amigo abriu uma loja",
+      "tipo": null
+    },
+    {
+      "mensagem": "fala sobre girafas",
+      "tipo": null
+    },
+    {
+      "mensagem": "estou animado com o curso",
+      "tipo": null
+    },
+    {
+      "mensagem": "o bolo de cenoura acabou",
+      "tipo": null
+    },
+    {
+      "mensagem": "minha cozinha é pequena",
+      "tipo": null
+    },
+    {
+      "mensagem": "você prefere praia ou campo?",
+      "tipo": null
+    },
+    {
+      "mensagem": "a chuva molhou a varanda",
+      "tipo": null
+    },
+    {
+      "mensagem": "quero terminar o relatório",
+      "tipo": null
+    },
+    {
+      "mensagem": "o passarinho fez barulho",
+      "tipo": null
+    },
+    {
+      "mensagem": "minha bicicleta está nova",
+      "tipo": null
+    },
+    {
+      "mensagem": "fala sobre polvos",
+      "tipo": null
+    },
+    {
+      "mensagem": "estou com saudade da infância",
+      "tipo": null
+    },
+    {
+      "mensagem": "a praça tem um coreto",
+      "tipo": null
+    },
+    {
+      "mensagem": "meu vizinho tem um pomar",
+      "tipo": null
+    },
+    {
+      "mensagem": "você sabe andar de skate?",
+      "tipo": null
+    },
+    {
+      "mensagem": "a música era do rádio",
+      "tipo": null
+    },
+    {
+      "mensagem": "preciso comprar leite",
+      "tipo": null
+    },
+    {
+      "mensagem": "o sol nasceu cedo hoje",
+      "tipo": null
+    },
+    {
+      "mensagem": "minha irmã cuida de gatos",
+      "tipo": null
+    },
+    {
+      "mensagem": "fala sobre meteoros",
+      "tipo": null
+    },
+    {
+      "mensagem": "estou contente com a notícia",
+      "tipo": null
+    },
+    {
+      "mensagem": "a estrada é bem longa",
+      "tipo": null
+    },
+    {
+      "mensagem": "meu tio mora na fazenda",
+      "tipo": null
+    },
+    {
+      "mensagem": "quero aprender a costurar",
+      "tipo": null
+    },
+    {
+      "mensagem": "a porta está emperrada",
+      "tipo": null
+    },
+    {
+      "mensagem": "você conhece o folclore do norte?",
+      "tipo": null
+    },
+    {
+      "mensagem": "minha planta cresceu muito",
+      "tipo": null
+    },
+    {
+      "mensagem": "o rio está cheio",
+      "tipo": null
+    },
+    {
+      "mensagem": "preciso descansar amanhã",
+      "tipo": null
+    },
+    {
+      "mensagem": "a cidade tem um museu",
+      "tipo": null
+    },
+    {
+      "mensagem": "meu cachorro gosta de correr",
+      "tipo": null
+    },
+    {
+      "mensagem": "fala sobre focas",
+      "tipo": null
+    },
+    {
+      "mensagem": "estou arrumando a casa",
+      "tipo": null
+    },
+    {
+      "mensagem": "a feira é toda quarta",
+      "tipo": null
+    },
+    {
+      "mensagem": "minha mãe gosta de rosas",
+      "tipo": null
+    },
+    {
+      "mensagem": "você já andou de avião?",
+      "tipo": null
+    },
+    {
+      "mensagem": "o ônibus atrasou bastante",
+      "tipo": null
+    },
+    {
+      "mensagem": "quero fazer aula de desenho",
+      "tipo": null
+    },
+    {
+      "mensagem": "a horta da vizinha cresceu",
+      "tipo": null
+    }
+  ]
+}

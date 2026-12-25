@@ -40,14 +40,25 @@ const PALAVRAS_NUMERO = {
 };
 
 function numerosPorExtensoParaDigitos(normalizado) {
-  return normalizado
+  const dezenas = { vinte: 20, trinta: 30, quarenta: 40, cinquenta: 50, sessenta: 60, setenta: 70, oitenta: 80, noventa: 90 };
+  const unidades = { um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9 };
+  let texto = normalizado.replace(
+    new RegExp(`\\b(${Object.keys(dezenas).join("|")}) e (${Object.keys(unidades).join("|")})\\b`, "g"),
+    (m, d, u) => String(dezenas[d] + unidades[u]));
+  return texto
     .replace(/\bdividido por\b/g, "/")
     .replace(/\b(mais|menos|vezes)\b/g, (m) => ({ mais: "+", menos: "-", vezes: "*" })[m])
     .replace(new RegExp(`\\b(${Object.keys(PALAVRAS_NUMERO).join("|")})\\b`, "g"),
       (m) => String(PALAVRAS_NUMERO[m]));
 }
 
-function sinaisConta(texto, normalizado) {
+function semDatasComBarra(texto) {
+  return texto.replace(/\b(\d{1,2})\/(\d{1,2})(\/\d{2,4})?\b/g,
+    (m, dia, mes) => (Number(dia) <= 31 && Number(mes) <= 12 ? " data " : m));
+}
+
+function sinaisConta(textoOriginal, normalizado) {
+  const texto = semDatasComBarra(textoOriginal);
   const sinais = [];
   const expressao = texto.match(
     new RegExp(`(${NUMERO}\\s*(?:\\+|-|\\*|x|×|/|÷)\\s*${NUMERO}(?:\\s*(?:\\+|-|\\*|x|×|/|÷)\\s*${NUMERO})*)`, "i"));
@@ -60,20 +71,60 @@ function sinaisConta(texto, normalizado) {
     sinais.push("percentual");
   }
   const porExtenso = numerosPorExtensoParaDigitos(normalizado);
-  if (/\b(quanto (e|da|fica)|calcula|calcule)\b/.test(normalizado)
+  if (/\b(quanto|calcula|calcule|soma|subtrai|multiplica|divide)\b/.test(normalizado)
       && new RegExp(`${NUMERO}\\s*(?:\\+|-|\\*|/)\\s*${NUMERO}`).test(porExtenso)) {
     sinais.push("calculo_por_extenso");
+  }
+  if (new RegExp(`${NUMERO}\\s+(mais|menos|vezes)\\s+${NUMERO}`).test(porExtenso)
+      || new RegExp(`${NUMERO}\\s+dividido por\\s+${NUMERO}`).test(normalizado)) {
+    sinais.push("operacao_nomeada");
+  }
+  if (/\b(metade|dobro|triplo|quadruplo|raiz quadrada|ao quadrado|ao cubo|elevado a|terco|quarto) (de|do|da)?\s*\d/.test(normalizado)
+      || /\b(dobra|triplica) \d/.test(normalizado)) {
+    sinais.push("operacao_nomeada_unaria");
+  }
+  if (/\b(soma|diferenca|produto|resultado) (de|entre) \d+ (e|com) \d+/.test(normalizado)) {
+    sinais.push("soma_ou_diferenca_nomeada");
+  }
+  if ((/\bdesconto de \d+\s*%/.test(texto) || /\d+\s*%\s*de desconto/.test(texto))
+      && (texto.match(/\d+/g) || []).length >= 2) {
+    sinais.push("desconto_percentual");
+  }
+  if (/\b\d+\s*por cento de \d+/.test(normalizado)) sinais.push("percentual_nomeado");
+  const numeros = texto.match(/-?\d+(?:[.,]\d+)?/g) || [];
+  if (numeros.length >= 2
+      && /\b(quanto|quantas|quantos|sobra|sobrou|falta|faltam|total|troco|cada uma|cada um|ao todo|no total)\b/.test(normalizado)) {
+    sinais.push("problema_de_palavras");
+  }
+  if (/\b(cada|por) \w+.*\b(quantas|quantos|quanto)\b/.test(normalizado) && numeros.length >= 1) {
+    sinais.push("problema_de_palavras");
   }
   return sinais;
 }
 
 function sinaisData(texto, normalizado) {
   const sinais = [];
-  const pergunta = /\b(que dia|qual (e|é) a data|quando (e|é|cai|vai ser)|quantos dias|falta quanto|em que dia)\b/.test(normalizado);
-  const expressao = /\b(amanha|depois de amanha|daqui a (\d+|uma|um) (dia|dias|semana|semanas|mes|meses)|proxima (segunda|terca|quarta|quinta|sexta|sabado|domingo)|semana que vem)\b/.test(normalizado)
-    || /\b\d{1,2}\/\d{1,2}(\/\d{2,4})?\b/.test(texto);
+  const meses = "janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro";
+  const pergunta = /\b(que dia|qual (e|é) a data|que data|quando (e|é|cai|vai ser)|quantos dias|quantas semanas|quantos meses|falta quanto|faltam quantos|em que dia|em quantos dias)\b/.test(normalizado);
+  const numeroExtenso = "(\\d+|uma|um|duas|dois|tres|quatro|cinco|seis|sete|oito|nove|dez|quinze|vinte|trinta)";
+  const expressao = new RegExp(`\\b(hoje|ontem|amanha|depois de amanha|semana passada|daqui a ${numeroExtenso} (dia|dias|semana|semanas|mes|meses)|proxima (segunda|terca|quarta|quinta|sexta|sabado|domingo)|semana que vem|ano novo|natal)\\b`).test(normalizado)
+    || /\b\d{1,2}\/\d{1,2}(\/\d{2,4})?\b/.test(texto)
+    || new RegExp(`\\b\\d{1,2} de (${meses})\\b`).test(normalizado)
+    || new RegExp(`\\bpara (${meses})\\b`).test(normalizado)
+    || new RegExp(`\\bde (${meses}) de \\d{4}\\b`).test(normalizado);
   if (pergunta && expressao) sinais.push("pergunta_com_expressao_de_data");
-  if (/\bquantos dias (faltam|tem|ate|até)\b/.test(normalizado)) sinais.push("prazo_em_dias");
+  if (/\b(quantos dias|quantas semanas|quantos meses) (faltam|tem|ate|até|se passaram)\b/.test(normalizado)) sinais.push("prazo_em_dias");
+  if (/\b(falta quanto tempo|quantos dias (eu )?tenho)\b/.test(normalizado)
+      && (expressao || /\b(vence|aniversario|prazo|boleto)\b/.test(normalizado))) {
+    sinais.push("prazo_nomeado");
+  }
+  if (/\b(que dia|qual dia|que data|qual e a data|data de|lembra a data)\b/.test(normalizado)
+      && /\b(hoje|ontem|amanha|depois de amanha)\b/.test(normalizado)) {
+    sinais.push("dia_relativo_nomeado");
+  }
+  if (new RegExp(`\\bquantos dias tem (o mes de )?(${meses})\\b`).test(normalizado)) {
+    sinais.push("dias_do_mes");
+  }
   return sinais;
 }
 
@@ -84,6 +135,18 @@ function sinaisRegra(texto, normalizado) {
   if (/\b(descobre|descubra|qual (e|é) a regra|qual (e|é) o padrao|sequencia|sequência)\b/.test(normalizado)
       && (pares.length >= 2 || (texto.match(/-?\d+/g) || []).length >= 4)) {
     sinais.push("pedido_de_regra_com_numeros");
+  }
+  const lista = texto.match(/-?\d+(?:[.,]\d+)?(?:\s*,\s*-?\d+(?:[.,]\d+)?){3,}/);
+  if (lista && /\b(proximo|proxima|vem depois|continua|logica|padrao|sequencia|depois)\b/.test(normalizado)) {
+    sinais.push("sequencia_por_contexto");
+  }
+  const vira = normalizado.match(/\d+\s+(vira|resulta em|transforma \d+ em|em)\s+\d+/g) || [];
+  if (/\b(vira|resulta em|transforma)\b/.test(normalizado)
+      && (texto.match(/-?\d+/g) || []).length >= 4) {
+    sinais.push("transformacao_por_exemplos");
+  }
+  if (/\bcontinua a sequencia\b/.test(normalizado) && (texto.match(/-?\d+/g) || []).length >= 3) {
+    sinais.push("sequencia_por_contexto");
   }
   return sinais;
 }
@@ -179,7 +242,9 @@ function evidenciaConta(texto) {
 }
 
 function evidenciaData(texto, referencia) {
-  const ajustado = texto.replace(/daqui a (uma|um)\b/i, "daqui a 1");
+  const extenso = { uma: 1, um: 1, duas: 2, dois: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9, dez: 10, quinze: 15, vinte: 20, trinta: 30 };
+  const ajustado = texto.replace(/daqui a (uma|um|duas|dois|tres|quatro|cinco|seis|sete|oito|nove|dez|quinze|vinte|trinta)\b/i,
+    (m, palavra) => `daqui a ${extenso[normalizarTexto(palavra)]}`);
   const resultado = interpretarDataRelativa(ajustado, referencia);
   if (!resultado) return null;
   return {
@@ -210,8 +275,52 @@ function evidenciaRegra(texto) {
   };
 }
 
+function evidenciaContaNomeada(texto) {
+  const normalizado = normalizarTexto(texto);
+  const numero = (m) => Number(String(m).replace(",", "."));
+  let m = normalizado.match(/\b(metade|dobro|triplo|quadruplo|raiz quadrada|terco|quarto) (?:de|do|da)?\s*(\d+(?:[.,]\d+)?)/);
+  if (m) {
+    const valor = numero(m[2]);
+    const resultado = {
+      metade: valor / 2, dobro: valor * 2, triplo: valor * 3, quadruplo: valor * 4,
+      "raiz quadrada": Math.sqrt(valor), terco: valor / 3, quarto: valor / 4,
+    }[m[1]];
+    return { tipo: "conta", operacao: m[1], entradas: [valor], valor: arred(resultado, 6) };
+  }
+  m = normalizado.match(/\b(\d+(?:[.,]\d+)?) ao (quadrado|cubo)\b/);
+  if (m) {
+    const valor = numero(m[1]);
+    return { tipo: "conta", operacao: `ao ${m[2]}`, entradas: [valor], valor: arred(m[2] === "quadrado" ? valor ** 2 : valor ** 3, 6) };
+  }
+  m = normalizado.match(/\b(\d+(?:[.,]\d+)?) elevado a (\d+)\b/);
+  if (m) return { tipo: "conta", operacao: "potencia", entradas: [numero(m[1]), Number(m[2])], valor: arred(numero(m[1]) ** Number(m[2]), 6) };
+  m = normalizado.match(/\b(soma|diferenca|produto) (?:de|entre) (\d+(?:[.,]\d+)?) (?:e|com) (\d+(?:[.,]\d+)?)/);
+  if (m) {
+    const a = numero(m[2]); const b = numero(m[3]);
+    const resultado = m[1] === "soma" ? a + b : m[1] === "diferenca" ? Math.abs(a - b) : a * b;
+    return { tipo: "conta", operacao: m[1], entradas: [a, b], valor: arred(resultado, 6) };
+  }
+  m = texto.match(/desconto de (\d+(?:[.,]\d+)?)\s*%/i)
+    || texto.match(/(\d+(?:[.,]\d+)?)\s*%\s*de desconto/i);
+  if (m) {
+    const percentual = numero(m[1]);
+    const outros = (texto.replace(m[0], " ").match(/-?\d+(?:[.,]\d+)?/g) || []).map(numero);
+    if (outros.length) {
+      const preco = outros[0];
+      return { tipo: "conta", operacao: "desconto", entradas: [preco, percentual], valor: arred(preco * (1 - percentual / 100), 6) };
+    }
+  }
+  const numeros = (semDatasComBarra(texto).match(/-?\d+(?:[.,]\d+)?/g) || []).map(numero);
+  if (numeros.length >= 2) {
+    return { tipo: "conta", operacao: "problema_de_palavras", entradas: numeros, valor: null };
+  }
+  return null;
+}
+
 const CALCULADORES = {
-  conta: (texto) => evidenciaConta(texto),
+  conta: (texto) => (/desconto/i.test(texto)
+    ? evidenciaContaNomeada(texto) ?? evidenciaConta(texto)
+    : evidenciaConta(texto) ?? evidenciaContaNomeada(texto)),
   data: (texto, referencia) => evidenciaData(texto, referencia),
   regra: (texto) => evidenciaRegra(texto),
 };
