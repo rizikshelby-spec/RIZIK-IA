@@ -903,7 +903,7 @@ class KaggleNotebookTests(unittest.TestCase):
             def encode(self, chunk):
                 self.max_chars=max(self.max_chars,len(chunk))
                 self.total += len(chunk)
-                return types.SimpleNamespace(ids=[1] * max(1,(len(chunk)+3)//4))
+                return types.SimpleNamespace(ids=[1] * len(chunk))
         with tempfile.TemporaryDirectory() as temporary:
             root=Path(temporary)
             large=root/"wikipedia-large.txt"
@@ -915,7 +915,7 @@ class KaggleNotebookTests(unittest.TestCase):
             result=namespace["_count_bpe_sources"](rows,tokenizer,2,report,"b"*64,"c"*64,chunk_chars=8192)
             self.assertLessEqual(tokenizer.max_chars,8192)
             self.assertEqual(tokenizer.total,large.stat().st_size)
-            self.assertEqual(result["by_source"]["wiki-train"]["tokens_bpe_including_eos"],tokenizer.total//4+1)
+            self.assertEqual(result["by_source"]["wiki-train"]["tokens_bpe_including_eos"],tokenizer.total+1)
             saved=json.loads(report.read_text(encoding="utf-8"))
             self.assertTrue(saved["completed"])
             self.assertEqual(saved["by_source"]["wiki-train"]["sha256"],"a"*64)
