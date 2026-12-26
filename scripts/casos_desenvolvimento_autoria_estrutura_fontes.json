@@ -1,0 +1,258 @@
+{
+  "manifesto": {
+    "descricao": "Desenvolvimento separado de autoria e estrutura, separando aceita, recusa e ambiguo, sem usar os 60 casos medidos, sem avaliacao de 200 e sem congelados.",
+    "total": 50
+  },
+  "casos": [
+    {
+      "categoria": "aceita",
+      "pergunta": "quem criou a teoria da relatividade?",
+      "fonteEsperada": "wiki-relatividade"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "quem inventou o dirigível com motor?",
+      "fonteEsperada": "wiki-santos-dumont"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "quem assinou a Lei Áurea?",
+      "fonteEsperada": "wiki-lei-aurea"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "quem proclamou a independência do Brasil?",
+      "fonteEsperada": "wiki-independencia"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "quem liderou a Proclamação da República?",
+      "fonteEsperada": "wiki-proclamacao-republica"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "que cume é o mais alto de todos?",
+      "fonteEsperada": "wiki-everest"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "que ser só se reproduz dentro de célula alheia?",
+      "fonteEsperada": "wiki-virus"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "que fenômeno põe a Lua na frente do Sol?",
+      "fonteEsperada": "wiki-eclipse"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "que campo cria máquina automática?",
+      "fonteEsperada": "wiki-robotica"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "que tremor sacode o chão?",
+      "fonteEsperada": "wiki-terremoto"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "que montanha joga lava?",
+      "fonteEsperada": "wiki-vulcao"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "que oceano é maior que os demais?",
+      "fonteEsperada": "wiki-oceano-pacifico"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "que rio corta o Egito?",
+      "fonteEsperada": "wiki-rio-nilo"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "que deserto quente fica ao norte da África?",
+      "fonteEsperada": "wiki-saara"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "que mata fica no litoral brasileiro?",
+      "fonteEsperada": "wiki-mata-atlantica"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "que bioma fica no sul gaúcho?",
+      "fonteEsperada": "wiki-pampa"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "que técnica cifra a mensagem?",
+      "fonteEsperada": "wiki-criptografia"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "que remédio trata bactéria?",
+      "fonteEsperada": "wiki-antibiotico"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "que lei protege a mulher?",
+      "fonteEsperada": "oficial-maria-penha"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "que lei organiza o ensino?",
+      "fonteEsperada": "oficial-ldb"
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "quem descobriu a gravidade?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "quem escreveu o Código Civil?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "quem criou a internet?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "quem inventou o computador?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "quem pintou a Mata Atlântica?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "quem descobriu o rio Amazonas?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "quem criou a vacina?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "quem escreveu a Lei Maria da Penha?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "quem inventou a eletricidade?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "quem descobriu o DNA?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "quem criou o Sistema Solar?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "quem escreveu sobre evolução?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é o maior animal terrestre?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é a velocidade do som?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "quem ganhou o torneio de xadrez?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é o telefone do mercado?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "como fazer bolo de chocolate?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é a capital da Espanha?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "quem compôs a nona sinfonia?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "quem fundou a cidade de Curitiba?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "ambiguo",
+      "pergunta": "quem propôs a relatividade, Einstein ou outro?",
+      "fonteEsperada": "wiki-relatividade"
+    },
+    {
+      "categoria": "ambiguo",
+      "pergunta": "floresta da costa, não da bacia",
+      "fonteEsperada": "wiki-mata-atlantica"
+    },
+    {
+      "categoria": "ambiguo",
+      "pergunta": "rio do Egito, não da Amazônia",
+      "fonteEsperada": "wiki-rio-nilo"
+    },
+    {
+      "categoria": "ambiguo",
+      "pergunta": "lei do trabalho, não do consumidor",
+      "fonteEsperada": "oficial-clt"
+    },
+    {
+      "categoria": "ambiguo",
+      "pergunta": "remédio contra bactéria, não vacina",
+      "fonteEsperada": "wiki-antibiotico"
+    },
+    {
+      "categoria": "ambiguo",
+      "pergunta": "bioma seco, não alagado",
+      "fonteEsperada": "wiki-caatinga"
+    },
+    {
+      "categoria": "ambiguo",
+      "pergunta": "bioma alagado, não seco",
+      "fonteEsperada": "wiki-pantanal"
+    },
+    {
+      "categoria": "ambiguo",
+      "pergunta": "código civil, não do consumidor",
+      "fonteEsperada": "oficial-codigo-civil"
+    },
+    {
+      "categoria": "ambiguo",
+      "pergunta": "educação, não saúde",
+      "fonteEsperada": "oficial-ldb"
+    },
+    {
+      "categoria": "ambiguo",
+      "pergunta": "mulher protegida em casa, não consumidor",
+      "fonteEsperada": "oficial-maria-penha"
+    }
+  ]
+}
