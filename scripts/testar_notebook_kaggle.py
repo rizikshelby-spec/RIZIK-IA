@@ -914,7 +914,7 @@ class KaggleNotebookTests(unittest.TestCase):
             rows=[{"id":"wiki-train","split":"train","_path":large,"_sha256":"a"*64}]
             result=namespace["_count_bpe_sources"](rows,tokenizer,2,report,"b"*64,"c"*64,chunk_chars=8192)
             self.assertLessEqual(tokenizer.max_chars,8192)
-            self.assertEqual(tokenizer.total,large.stat().st_size)
+            self.assertEqual(tokenizer.total,len("Corpus grande para teste de fluxo e memória.\\n")*180000)
             self.assertEqual(result["by_source"]["wiki-train"]["tokens_bpe_including_eos"],tokenizer.total+1)
             saved=json.loads(report.read_text(encoding="utf-8"))
             self.assertTrue(saved["completed"])
