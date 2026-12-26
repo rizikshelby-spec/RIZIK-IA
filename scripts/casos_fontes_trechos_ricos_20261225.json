@@ -1,0 +1,308 @@
+{
+  "manifesto": {
+    "descricao": "Conjunto novo apos trechos ricos e atributo raro, rotulado antes de rodar, sem avaliacao de 200 e sem congelados.",
+    "total": 60
+  },
+  "casos": [
+    {
+      "categoria": "literal",
+      "pergunta": "resume oceano Pacífico",
+      "fonteEsperada": "wiki-oceano-pacifico"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "resume monte Everest",
+      "fonteEsperada": "wiki-everest"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "resume rio Nilo",
+      "fonteEsperada": "wiki-rio-nilo"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "resume deserto do Saara",
+      "fonteEsperada": "wiki-saara"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "resume vírus",
+      "fonteEsperada": "wiki-virus"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "resume bactéria",
+      "fonteEsperada": "wiki-bacteria"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "resume terremoto",
+      "fonteEsperada": "wiki-terremoto"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "resume vulcão",
+      "fonteEsperada": "wiki-vulcao"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "resume eclipse",
+      "fonteEsperada": "wiki-eclipse"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "resume Mata Atlântica",
+      "fonteEsperada": "wiki-mata-atlantica"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "resume caatinga",
+      "fonteEsperada": "wiki-caatinga"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "resume pampa",
+      "fonteEsperada": "wiki-pampa"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "resume teoria da relatividade",
+      "fonteEsperada": "wiki-relatividade"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "resume criptografia",
+      "fonteEsperada": "wiki-criptografia"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "resume robótica",
+      "fonteEsperada": "wiki-robotica"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "resume antibiótico",
+      "fonteEsperada": "wiki-antibiotico"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "resume Consolidação das Leis do Trabalho",
+      "fonteEsperada": "oficial-clt"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "resume Lei Maria da Penha",
+      "fonteEsperada": "oficial-maria-penha"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "resume Código Civil",
+      "fonteEsperada": "oficial-codigo-civil"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "resume Lei de Diretrizes e Bases da Educação",
+      "fonteEsperada": "oficial-ldb"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que oceano domina em tamanho?",
+      "fonteEsperada": "wiki-oceano-pacifico"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que cume domina em altura?",
+      "fonteEsperada": "wiki-everest"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que rio irriga o Egito?",
+      "fonteEsperada": "wiki-rio-nilo"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que deserto quente cobre o norte africano?",
+      "fonteEsperada": "wiki-saara"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que agente se aloja em célula?",
+      "fonteEsperada": "wiki-virus"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que ser microscópico ignora núcleo?",
+      "fonteEsperada": "wiki-bacteria"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que tremor abala o solo?",
+      "fonteEsperada": "wiki-terremoto"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que montanha expele lava?",
+      "fonteEsperada": "wiki-vulcao"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que fenômeno encobre a luz do Sol?",
+      "fonteEsperada": "wiki-eclipse"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que floresta margeia o litoral?",
+      "fonteEsperada": "wiki-mata-atlantica"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que vegetação branqueia no sertão?",
+      "fonteEsperada": "wiki-caatinga"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que campos cobrem o território gaúcho?",
+      "fonteEsperada": "wiki-pampa"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que teoria une tempo e espaço?",
+      "fonteEsperada": "wiki-relatividade"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que técnica cifra mensagem secreta?",
+      "fonteEsperada": "wiki-criptografia"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que campo cria robô automático?",
+      "fonteEsperada": "wiki-robotica"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que remédio combate bactéria?",
+      "fonteEsperada": "wiki-antibiotico"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que norma regula relação de emprego?",
+      "fonteEsperada": "oficial-clt"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que norma ampara mulher agredida?",
+      "fonteEsperada": "oficial-maria-penha"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que código regula vida civil?",
+      "fonteEsperada": "oficial-codigo-civil"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que norma regula ensino nacional?",
+      "fonteEsperada": "oficial-ldb"
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "quem descobriu a gravidade universal?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "quem escreveu um romance histórico?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é o maior pássaro do mundo?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é a velocidade de um carro?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é o telefone da farmácia?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "como fazer bolo de cenoura?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é a capital da Bolívia?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "quantos habitantes tem Salvador?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é a altura de um elefante?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "como trocar a bateria do carro?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é a língua oficial do Japão?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "quem compôs uma sonata famosa?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é o rio mais longo da África do Sul?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "como funciona um microfone?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é o preço do arroz?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "quem ganhou o torneio de xadrez?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "quem inventou o microscópio?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "quem pintou um retrato famoso?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é a constante de Boltzmann?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é a distância até Júpiter?",
+      "fonteEsperada": null
+    }
+  ]
+}
