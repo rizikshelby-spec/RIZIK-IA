@@ -1,0 +1,308 @@
+{
+  "manifesto": {
+    "descricao": "Conjunto novo corpus 67, rotulado antes de rodar, sem avaliacao de 200 e sem congelados.",
+    "total": 60
+  },
+  "casos": [
+    {
+      "categoria": "literal",
+      "pergunta": "resume Marte",
+      "fonteEsperada": "wiki-marte"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "resume Oceano Atlântico",
+      "fonteEsperada": "wiki-oceano-atlantico"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "resume Rio São Francisco",
+      "fonteEsperada": "wiki-rio-sao-francisco"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "resume Júpiter",
+      "fonteEsperada": "wiki-jupiter"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "resume Coração",
+      "fonteEsperada": "wiki-coracao"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "resume Cérebro",
+      "fonteEsperada": "wiki-cerebro"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "resume Anéis de Saturno",
+      "fonteEsperada": "wiki-aneis-saturno"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "resume Pulmão",
+      "fonteEsperada": "wiki-pulmao"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "resume Água",
+      "fonteEsperada": "wiki-agua"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "resume Código Penal",
+      "fonteEsperada": "oficial-codigo-penal"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "explica Marte",
+      "fonteEsperada": "wiki-marte"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "explica Oceano Atlântico",
+      "fonteEsperada": "wiki-oceano-atlantico"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "explica Rio São Francisco",
+      "fonteEsperada": "wiki-rio-sao-francisco"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "explica Júpiter",
+      "fonteEsperada": "wiki-jupiter"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "explica Coração",
+      "fonteEsperada": "wiki-coracao"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "explica Cérebro",
+      "fonteEsperada": "wiki-cerebro"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "explica Anéis de Saturno",
+      "fonteEsperada": "wiki-aneis-saturno"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "explica Pulmão",
+      "fonteEsperada": "wiki-pulmao"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "explica Água",
+      "fonteEsperada": "wiki-agua"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "explica Código Penal",
+      "fonteEsperada": "oficial-codigo-penal"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que planeta avermelhado gira depois da Terra?",
+      "fonteEsperada": "wiki-marte"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que oceano separa América de Europa e África?",
+      "fonteEsperada": "wiki-oceano-atlantico"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que rio Velho Chico atravessa cinco estados?",
+      "fonteEsperada": "wiki-rio-sao-francisco"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que gigante gasoso lidera em massa?",
+      "fonteEsperada": "wiki-jupiter"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que órgão muscular empurra sangue?",
+      "fonteEsperada": "wiki-coracao"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que órgão protegido pelo crânio comanda nervos?",
+      "fonteEsperada": "wiki-cerebro"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que anéis de gelo cercam Saturno?",
+      "fonteEsperada": "wiki-aneis-saturno"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que órgão oxigena sangue nos alvéolos?",
+      "fonteEsperada": "wiki-pulmao"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que substância junta hidrogênio e oxigênio?",
+      "fonteEsperada": "wiki-agua"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que código define crime e pena?",
+      "fonteEsperada": "oficial-codigo-penal"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "qual planeta avermelhado gira depois da Terra?",
+      "fonteEsperada": "wiki-marte"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "qual oceano separa América de Europa e África?",
+      "fonteEsperada": "wiki-oceano-atlantico"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "qual rio Velho Chico atravessa cinco estados?",
+      "fonteEsperada": "wiki-rio-sao-francisco"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "qual gigante gasoso lidera em massa?",
+      "fonteEsperada": "wiki-jupiter"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "qual órgão muscular empurra sangue?",
+      "fonteEsperada": "wiki-coracao"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "qual órgão protegido pelo crânio comanda nervos?",
+      "fonteEsperada": "wiki-cerebro"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "qual anéis de gelo cercam Saturno?",
+      "fonteEsperada": "wiki-aneis-saturno"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "qual órgão oxigena sangue nos alvéolos?",
+      "fonteEsperada": "wiki-pulmao"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "qual substância junta hidrogênio e oxigênio?",
+      "fonteEsperada": "wiki-agua"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "qual código define crime e pena?",
+      "fonteEsperada": "oficial-codigo-penal"
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "quem descobriu a penicilina?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "quem escreveu um soneto famoso?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é o maior mamífero marinho?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é a velocidade de um trem?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é o telefone da oficina?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "como fazer sopa de legumes?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é a capital do Chile?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "quantos habitantes tem Curitiba?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é a altura de uma árvore comum?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "como trocar a torneira?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é a língua oficial da Alemanha?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "quem compôs uma valsa famosa?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é o rio mais longo da Ásia?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "como funciona um ventilador?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é o preço do café?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "quem ganhou o torneio de tênis?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "quem inventou o rádio?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "quem pintou um quadro abstrato?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é a constante gravitacional?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é a distância até Saturno?",
+      "fonteEsperada": null
+    }
+  ]
+}

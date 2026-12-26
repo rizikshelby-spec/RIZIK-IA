@@ -2,7 +2,7 @@
   "manifesto": {
     "descricao": "Corpus de conhecimento com fontes da BACH, crescido documento por documento pelo manifesto solo. Somente fontes licenciadas: Wikipedia em portugues sob CC BY-SA 4.0 com atribuicao e atos oficiais. Sem avaliacao de 200 e sem casos congelados em treino, busca ou exemplos.",
     "origem": "trechos curtos conferidos nas fontes em 2026-12-25",
-    "total": 57
+    "total": 67
   },
   "documentos": [
     {
@@ -517,6 +517,96 @@
       "url": "https://www.planalto.gov.br/ccivil_03/leis/l9394.htm",
       "licenca": "ato oficial",
       "atribuicao": "Lei nº 9.394, de 20 de dezembro de 1996"
+    },
+    {
+      "id": "wiki-marte",
+      "titulo": "Marte",
+      "texto": "Marte é o quarto planeta a partir do Sol, o segundo menor do Sistema Solar, atrás apenas de Mercúrio. Muitas vezes é descrito como o Planeta Vermelho, porque o óxido de ferro predominante em sua superfície lhe dá uma aparência avermelhada. Tem duas luas, Fobos e Deimos.",
+      "fonte": "Wikipédia em português",
+      "url": "https://pt.wikipedia.org/wiki/Marte_(planeta)",
+      "licenca": "CC BY-SA 4.0",
+      "atribuicao": "Wikipédia em português, CC BY-SA 4.0"
+    },
+    {
+      "id": "wiki-oceano-atlantico",
+      "titulo": "Oceano Atlântico",
+      "texto": "Oceano Atlântico é o segundo maior dos cinco oceanos do mundo, com uma área de cerca de 85 133 000 quilômetros quadrados. Separa a América, a oeste, da Europa e da África, a leste.",
+      "fonte": "Wikipédia em português",
+      "url": "https://pt.wikipedia.org/wiki/Oceano_Atl%C3%A2ntico",
+      "licenca": "CC BY-SA 4.0",
+      "atribuicao": "Wikipédia em português, CC BY-SA 4.0"
+    },
+    {
+      "id": "wiki-rio-sao-francisco",
+      "titulo": "Rio São Francisco",
+      "texto": "O rio São Francisco, popularmente conhecido por Velho Chico, é um curso de água inteiramente em território brasileiro, sendo o quarto maior rio do Brasil e da América do Sul. Passa por cinco estados e é chamado de rio da integração nacional, desaguando no Oceano Atlântico.",
+      "fonte": "Wikipédia em português",
+      "url": "https://pt.wikipedia.org/wiki/Rio_S%C3%A3o_Francisco",
+      "licenca": "CC BY-SA 4.0",
+      "atribuicao": "Wikipédia em português, CC BY-SA 4.0"
+    },
+    {
+      "id": "wiki-jupiter",
+      "titulo": "Júpiter",
+      "texto": "Júpiter é o maior planeta do Sistema Solar, tanto em diâmetro quanto em massa, e é o quinto mais próximo do Sol. É um planeta gasoso, junto com Saturno, Urano e Netuno, composto principalmente de hidrogênio e hélio.",
+      "fonte": "Wikipédia em português",
+      "url": "https://pt.wikipedia.org/wiki/J%C3%BApiter_(planeta)",
+      "licenca": "CC BY-SA 4.0",
+      "atribuicao": "Wikipédia em português, CC BY-SA 4.0"
+    },
+    {
+      "id": "wiki-coracao",
+      "titulo": "Coração",
+      "texto": "O coração é um órgão muscular presente nos humanos e em outros animais que bombeia o sangue através dos vasos sanguíneos do sistema circulatório. O sangue fornece ao corpo oxigênio e nutrientes e ajuda a eliminar resíduos metabólicos. O coração humano divide-se em quatro cavidades.",
+      "fonte": "Wikipédia em português",
+      "url": "https://pt.wikipedia.org/wiki/Cora%C3%A7%C3%A3o",
+      "licenca": "CC BY-SA 4.0",
+      "atribuicao": "Wikipédia em português, CC BY-SA 4.0"
+    },
+    {
+      "id": "wiki-cerebro",
+      "titulo": "Cérebro",
+      "texto": "O cérebro é o principal órgão e centro do sistema nervoso em todos os animais vertebrados, e em muitos invertebrados. Nos vertebrados o cérebro localiza-se na cabeça protegido pelo crânio, próximo aos aparatos sensoriais primários. O cérebro humano contém cerca de 86 bilhões de neurônios.",
+      "fonte": "Wikipédia em português",
+      "url": "https://pt.wikipedia.org/wiki/C%C3%A9rebro",
+      "licenca": "CC BY-SA 4.0",
+      "atribuicao": "Wikipédia em português, CC BY-SA 4.0"
+    },
+    {
+      "id": "wiki-aneis-saturno",
+      "titulo": "Anéis de Saturno",
+      "texto": "Os anéis de Saturno são o mais extenso sistema de anéis de todos os planetas do Sistema Solar. Eles consistem em incontáveis pequenas partículas em órbita ao redor de Saturno, compostas quase totalmente de gelo de água, com um componente residual de material rochoso.",
+      "fonte": "Wikipédia em português",
+      "url": "https://pt.wikipedia.org/wiki/An%C3%A9is_de_Saturno",
+      "licenca": "CC BY-SA 4.0",
+      "atribuicao": "Wikipédia em português, CC BY-SA 4.0"
+    },
+    {
+      "id": "wiki-pulmao",
+      "titulo": "Pulmão",
+      "texto": "O pulmão é o órgão do sistema respiratório responsável pelas trocas gasosas entre o ambiente e o sangue. Sua principal função é oxigenar o sangue e eliminar o dióxido de carbono do corpo. Nos alvéolos se dão as trocas gasosas entre o meio ambiente e o corpo.",
+      "fonte": "Wikipédia em português",
+      "url": "https://pt.wikipedia.org/wiki/Pulm%C3%A3o",
+      "licenca": "CC BY-SA 4.0",
+      "atribuicao": "Wikipédia em português, CC BY-SA 4.0"
+    },
+    {
+      "id": "wiki-agua",
+      "titulo": "Água",
+      "texto": "Água, fórmula química H2O, é uma substância química cujas moléculas são formadas por dois átomos de hidrogênio e um de oxigênio. Possui alto calor específico e capacidade de dissolver um grande número de substâncias.",
+      "fonte": "Wikipédia em português",
+      "url": "https://pt.wikipedia.org/wiki/%C3%81gua",
+      "licenca": "CC BY-SA 4.0",
+      "atribuicao": "Wikipédia em português, CC BY-SA 4.0"
+    },
+    {
+      "id": "oficial-codigo-penal",
+      "titulo": "Código Penal",
+      "texto": "Decreto-Lei número 2.848, de 7 de dezembro de 1940, Código Penal. Não há crime sem lei anterior que o defina. Não há pena sem prévia cominação legal. Aplica-se a lei brasileira ao crime cometido no território nacional.",
+      "fonte": "Presidência da República, Casa Civil",
+      "url": "https://www.planalto.gov.br/ccivil_03/decreto-lei/del2848compilado.htm",
+      "licenca": "ato oficial",
+      "atribuicao": "Presidência da República, ato oficial"
     }
   ]
 }
