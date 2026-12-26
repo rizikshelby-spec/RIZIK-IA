@@ -2,7 +2,7 @@
   "manifesto": {
     "descricao": "Corpus de conhecimento com fontes da BACH, crescido documento por documento pelo manifesto solo. Somente fontes licenciadas: Wikipedia em portugues sob CC BY-SA 4.0 com atribuicao e atos oficiais. Sem avaliacao de 200 e sem casos congelados em treino, busca ou exemplos.",
     "origem": "trechos curtos conferidos nas fontes em 2026-12-25",
-    "total": 17
+    "total": 37
   },
   "documentos": [
     {
@@ -157,6 +157,186 @@
       "licenca": "ato oficial",
       "atribuicao": "Texto oficial da Lei nº 8.078, de 11 de setembro de 1990, Presidência da República.",
       "texto": "O Código de Defesa do Consumidor estabelece normas de proteção e defesa do consumidor, de ordem pública e interesse social. Consumidor é toda pessoa física ou jurídica que adquire ou utiliza produto ou serviço como destinatário final. São direitos básicos do consumidor a proteção da vida, saúde e segurança, a informação adequada e clara sobre produtos e serviços e a proteção contra a publicidade enganosa e abusiva."
+    },
+    {
+      "id": "wiki-sistema-solar",
+      "titulo": "Sistema Solar",
+      "fonte": "Wikipédia em português",
+      "url": "https://pt.wikipedia.org/wiki/Sistema_Solar",
+      "licenca": "CC BY-SA 4.0",
+      "atribuicao": "Texto adaptado de «Sistema Solar», Wikipédia em português, sob CC BY-SA 4.0.",
+      "texto": "Sistema Solar compreende o conjunto constituído pelo Sol e todos os corpos celestes que estão sob seu domínio gravitacional. Os oito planetas, por ordem de distância crescente em relação ao Sol, são Mercúrio, Vênus, Terra, Marte, Júpiter, Saturno, Urano e Netuno."
+    },
+    {
+      "id": "wiki-atomo",
+      "titulo": "Átomo",
+      "fonte": "Wikipédia em português",
+      "url": "https://pt.wikipedia.org/wiki/%C3%81tomo",
+      "licenca": "CC BY-SA 4.0",
+      "atribuicao": "Texto adaptado de «Átomo», Wikipédia em português, sob CC BY-SA 4.0.",
+      "texto": "Átomo é uma unidade básica de matéria que consiste num núcleo central de carga elétrica positiva envolto por uma nuvem de elétrons de carga negativa. O núcleo atômico é composto por prótons e nêutrons. Os átomos são classificados de acordo com o número de prótons no seu núcleo: o número de prótons determina o elemento químico."
+    },
+    {
+      "id": "wiki-celula",
+      "titulo": "Célula",
+      "fonte": "Wikipédia em português",
+      "url": "https://pt.wikipedia.org/wiki/C%C3%A9lulas",
+      "licenca": "CC BY-SA 4.0",
+      "atribuicao": "Texto adaptado de «Célula», Wikipédia em português, sob CC BY-SA 4.0.",
+      "texto": "Célula é a unidade estrutural e funcional básica de todas as formas de vida ou organismos. Uma célula biológica consiste basicamente em uma membrana celular semipermeável que envolve o citoplasma, o qual contém o material genético. A teoria celular afirma que todos os organismos são compostos por uma ou mais células e que todas as células provêm de células preexistentes."
+    },
+    {
+      "id": "wiki-vacina",
+      "titulo": "Vacina",
+      "fonte": "Wikipédia em português",
+      "url": "https://pt.wikipedia.org/wiki/Vacina",
+      "licenca": "CC BY-SA 4.0",
+      "atribuicao": "Texto adaptado de «Vacina», Wikipédia em português, sob CC BY-SA 4.0.",
+      "texto": "Vacina é uma preparação biológica que fornece imunidade adquirida ativa para uma doença particular. O agente estimula o sistema imunológico do corpo a reconhecê-lo como uma ameaça, destruí-lo e manter um registro seu, a memória imunológica, para reconhecer e destruir microrganismos semelhantes no futuro. A vacinação é o método mais eficaz de prevenção de doenças infecciosas."
+    },
+    {
+      "id": "wiki-rio-amazonas",
+      "titulo": "Rio Amazonas",
+      "fonte": "Wikipédia em português",
+      "url": "https://pt.wikipedia.org/wiki/Rio_Amazonas",
+      "licenca": "CC BY-SA 4.0",
+      "atribuicao": "Texto adaptado de «Rio Amazonas», Wikipédia em português, sob CC BY-SA 4.0.",
+      "texto": "Rio Amazonas é o maior rio em vazão de água da Terra e o segundo mais extenso do mundo, após o Rio Nilo. Percorre o norte da América do Sul, a floresta amazônica, e deságua no Oceano Atlântico. A bacia do rio Amazonas é a maior do mundo, com mais de sete milhões de quilômetros quadrados."
+    },
+    {
+      "id": "wiki-pantanal",
+      "titulo": "Pantanal",
+      "fonte": "Wikipédia em português",
+      "url": "https://pt.wikipedia.org/wiki/Pantanal",
+      "licenca": "CC BY-SA 4.0",
+      "atribuicao": "Texto adaptado de «Pantanal», Wikipédia em português, sob CC BY-SA 4.0.",
+      "texto": "Pantanal é um bioma constituído principalmente por uma savana estépica, alagada em sua maior parte. É considerado a maior planície alagada contínua do mundo. Está localizado no centro da América do Sul, na bacia hidrográfica do Alto Paraguai, com território em Mato Grosso do Sul e Mato Grosso."
+    },
+    {
+      "id": "wiki-cerrado",
+      "titulo": "Cerrado",
+      "fonte": "Wikipédia em português",
+      "url": "https://pt.wikipedia.org/wiki/Cerrado",
+      "licenca": "CC BY-SA 4.0",
+      "atribuicao": "Texto adaptado de «Cerrado», Wikipédia em português, sob CC BY-SA 4.0.",
+      "texto": "Cerrado é bioma brasileiro de savanas, sendo o segundo maior em extensão territorial depois da Amazônia, ocupando uma área de mais de dois milhões de quilômetros quadrados. É uma das regiões de savana tropical mais ricas em biodiversidade e apresenta altos níveis de endemismo."
+    },
+    {
+      "id": "wiki-proclamacao-republica",
+      "titulo": "Proclamação da República do Brasil",
+      "fonte": "Wikipédia em português",
+      "url": "https://pt.wikipedia.org/wiki/Proclama%C3%A7%C3%A3o_da_Rep%C3%BAblica_do_Brasil",
+      "licenca": "CC BY-SA 4.0",
+      "atribuicao": "Texto adaptado de «Proclamação da República do Brasil», Wikipédia em português, sob CC BY-SA 4.0.",
+      "texto": "Proclamação da República do Brasil foi o golpe de Estado político-militar ocorrido em 15 de novembro de 1889 que pôs fim ao Império do Brasil e instaurou a forma republicana de governo no país. O evento ocorreu no Rio de Janeiro, quando unidades do Exército Brasileiro lideradas pelo marechal Deodoro da Fonseca depuseram o gabinete imperial."
+    },
+    {
+      "id": "wiki-lei-aurea",
+      "titulo": "Lei Áurea",
+      "fonte": "Wikipédia em português",
+      "url": "https://pt.wikipedia.org/wiki/Lei_%C3%81urea",
+      "licenca": "CC BY-SA 4.0",
+      "atribuicao": "Texto adaptado de «Lei Áurea», Wikipédia em português, sob CC BY-SA 4.0.",
+      "texto": "Lei Áurea, oficialmente Lei nº 3.353 de 13 de maio de 1888, é a lei que extinguiu a escravidão no Brasil. Foi sancionada pela princesa regente Isabel. O Brasil foi o último país independente da América Latina e do Ocidente a abolir oficialmente a escravidão."
+    },
+    {
+      "id": "wiki-algoritmo",
+      "titulo": "Algoritmo",
+      "fonte": "Wikipédia em português",
+      "url": "https://pt.wikipedia.org/wiki/Algoritmo",
+      "licenca": "CC BY-SA 4.0",
+      "atribuicao": "Texto adaptado de «Algoritmo», Wikipédia em português, sob CC BY-SA 4.0.",
+      "texto": "Em matemática e ciência da computação, um algoritmo é uma sequência finita de ações executáveis que visam obter uma solução para um determinado tipo de problema. Um algoritmo não representa necessariamente um programa de computador, e sim os passos necessários para realizar uma tarefa."
+    },
+    {
+      "id": "wiki-computador",
+      "titulo": "Computador",
+      "fonte": "Wikipédia em português",
+      "url": "https://pt.wikipedia.org/wiki/Sistema_computacional",
+      "licenca": "CC BY-SA 4.0",
+      "atribuicao": "Texto adaptado de «Computador», Wikipédia em português, sob CC BY-SA 4.0.",
+      "texto": "Computador é uma máquina que pode ser programada para realizar automaticamente sequências de operações aritméticas ou lógicas, a computação. Um computador moderno consiste em pelo menos um elemento de processamento, normalmente uma unidade central de processamento, junto com algum tipo de memória de computador."
+    },
+    {
+      "id": "wiki-gases-efeito-estufa",
+      "titulo": "Gases de efeito estufa",
+      "fonte": "Wikipédia em português",
+      "url": "https://pt.wikipedia.org/wiki/Gases_de_efeito_estufa",
+      "licenca": "CC BY-SA 4.0",
+      "atribuicao": "Texto adaptado de «Gases de efeito estufa», Wikipédia em português, sob CC BY-SA 4.0.",
+      "texto": "Os gases do efeito estufa são gases que absorvem e emitem energia radiante dentro da faixa do infravermelho térmico, causando o efeito estufa. Os principais gases do efeito estufa na atmosfera da Terra são o vapor de água, o dióxido de carbono, o metano, o óxido nitroso e o ozônio."
+    },
+    {
+      "id": "wiki-energia-solar",
+      "titulo": "Energia solar",
+      "fonte": "Wikipédia em português",
+      "url": "https://pt.wikipedia.org/wiki/Energia_solar",
+      "licenca": "CC BY-SA 4.0",
+      "atribuicao": "Texto adaptado de «Energia solar», Wikipédia em português, sob CC BY-SA 4.0.",
+      "texto": "Energia solar é o termo que se refere à energia proveniente da luz e do calor do Sol. Ela é aproveitada por meio de tecnologias como o aquecimento solar, a energia solar fotovoltaica, a energia heliotérmica e a arquitetura solar. Na geração fotovoltaica, a energia luminosa é convertida diretamente em energia elétrica."
+    },
+    {
+      "id": "wiki-reciclagem",
+      "titulo": "Reciclagem",
+      "fonte": "Wikipédia em português",
+      "url": "https://pt.wikipedia.org/wiki/Reciclagem",
+      "licenca": "CC BY-SA 4.0",
+      "atribuicao": "Texto adaptado de «Reciclagem», Wikipédia em português, sob CC BY-SA 4.0.",
+      "texto": "Reciclagem é o processo de conversão de desperdício em materiais ou produtos de potencial utilidade. Entre os materiais recicláveis estão diversos tipos de vidro, papel, metal, plástico, tecido e componentes eletrônicos. Os materiais são separados, limpos e reprocessados em novos materiais para produção industrial."
+    },
+    {
+      "id": "wiki-portugues-brasileiro",
+      "titulo": "Português brasileiro",
+      "fonte": "Wikipédia em português",
+      "url": "https://pt.wikipedia.org/wiki/Portugu%C3%AAs_(Brasil)",
+      "licenca": "CC BY-SA 4.0",
+      "atribuicao": "Texto adaptado de «Português brasileiro», Wikipédia em português, sob CC BY-SA 4.0.",
+      "texto": "Português brasileiro, também conhecido como português do Brasil, é o termo utilizado para classificar a variante da língua portuguesa falada de forma nativa pelos brasileiros no país e por milhões que vivem fora do Brasil. A língua portuguesa é o idioma oficial da República Federativa do Brasil."
+    },
+    {
+      "id": "wiki-matematica",
+      "titulo": "Matemática",
+      "fonte": "Wikipédia em português",
+      "url": "https://pt.wikipedia.org/wiki/Portal:Matemática",
+      "licenca": "CC BY-SA 4.0",
+      "atribuicao": "Texto adaptado de «Matemática», Wikipédia em português, sob CC BY-SA 4.0.",
+      "texto": "A matemática é a ciência do raciocínio lógico e abstrato, que estuda através dos números, quantidades, medidas, espaços, estruturas, variações e estatísticas. Um trabalho matemático consiste em procurar por padrões, formular conjecturas e, por meio de deduções rigorosas a partir de axiomas e definições, estabelecer novos resultados."
+    },
+    {
+      "id": "wiki-clima",
+      "titulo": "Clima",
+      "fonte": "Wikipédia em português",
+      "url": "https://pt.wikipedia.org/wiki/Clima",
+      "licenca": "CC BY-SA 4.0",
+      "atribuicao": "Texto adaptado de «Clima», Wikipédia em português, sob CC BY-SA 4.0.",
+      "texto": "O clima compreende um padrão da atmosfera da Terra. Em suma, o clima corresponde ao comportamento médio dos elementos atmosféricos num determinado lugar, durante pelo menos trinta anos. As quantidades geralmente consideradas são temperatura, precipitação e vento."
+    },
+    {
+      "id": "oficial-eca",
+      "titulo": "Lei nº 8.069, de 13 de julho de 1990, Estatuto da Criança e do Adolescente",
+      "fonte": "Ato oficial",
+      "url": "https://portaldalegislacao.presidencia.gov.br/ccivil_03/leis/l8069.htm",
+      "licenca": "ato oficial",
+      "atribuicao": "Texto oficial da Lei nº 8.069, de 13 de julho de 1990, Presidência da República.",
+      "texto": "Esta Lei dispõe sobre a proteção integral à criança e ao adolescente. Considera-se criança a pessoa até doze anos de idade incompletos, e adolescente aquela entre doze e dezoito anos de idade. É dever da família, da comunidade, da sociedade em geral e do poder público assegurar, com absoluta prioridade, os direitos referentes à vida, à saúde, à alimentação, à educação e à dignidade."
+    },
+    {
+      "id": "oficial-estatuto-idosa",
+      "titulo": "Lei nº 10.741, de 1º de outubro de 2003, Estatuto da Pessoa Idosa",
+      "fonte": "Ato oficial",
+      "url": "https://www.planalto.gov.br/ccivil_03/leis/2003/l10.741.htm",
+      "licenca": "ato oficial",
+      "atribuicao": "Texto oficial da Lei nº 10.741, de 1º de outubro de 2003, Presidência da República.",
+      "texto": "É instituído o Estatuto da Pessoa Idosa, destinado a regular os direitos assegurados às pessoas com idade igual ou superior a 60 anos. A pessoa idosa goza de todos os direitos fundamentais inerentes à pessoa humana, sem prejuízo da proteção integral. É obrigação da família, da comunidade, da sociedade e do poder público assegurar à pessoa idosa, com absoluta prioridade, o direito à vida, à saúde, à alimentação, à educação e à dignidade."
+    },
+    {
+      "id": "oficial-sus",
+      "titulo": "Lei nº 8.080, de 19 de setembro de 1990, Sistema Único de Saúde",
+      "fonte": "Ato oficial",
+      "url": "https://www.planalto.gov.br/ccivil_03/leis/l8080.htm",
+      "licenca": "ato oficial",
+      "atribuicao": "Texto oficial da Lei nº 8.080, de 19 de setembro de 1990, Presidência da República.",
+      "texto": "A saúde é um direito fundamental do ser humano, devendo o Estado prover as condições indispensáveis ao seu pleno exercício. O conjunto de ações e serviços de saúde prestados por órgãos e instituições públicas federais, estaduais e municipais constitui o Sistema Único de Saúde, o SUS."
     }
   ]
 }

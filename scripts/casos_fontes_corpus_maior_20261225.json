@@ -1,0 +1,308 @@
+{
+  "manifesto": {
+    "descricao": "Conjunto novo rotulado antes de rodar apos rodada maior do corpus, separando literal, parafrase e sem cobertura. Sem ajuste nos 45 casos anteriores nem nestes depois do resultado, sem avaliacao de 200 e sem casos congelados.",
+    "total": 60
+  },
+  "casos": [
+    {
+      "categoria": "literal",
+      "pergunta": "os oito planetas do Sistema Solar são Mercúrio, Vênus, Terra, Marte, Júpiter, Saturno, Urano e Netuno?",
+      "fonteEsperada": "wiki-sistema-solar"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "o número de prótons determina o elemento químico do átomo?",
+      "fonteEsperada": "wiki-atomo"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "a célula é a unidade estrutural e funcional básica da vida?",
+      "fonteEsperada": "wiki-celula"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "a vacina fornece imunidade adquirida ativa para uma doença?",
+      "fonteEsperada": "wiki-vacina"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "o rio Amazonas é o maior rio em vazão de água da Terra?",
+      "fonteEsperada": "wiki-rio-amazonas"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "o Pantanal é a maior planície alagada contínua do mundo?",
+      "fonteEsperada": "wiki-pantanal"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "o Cerrado é o segundo maior bioma em extensão depois da Amazônia?",
+      "fonteEsperada": "wiki-cerrado"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "a Proclamação da República ocorreu em 15 de novembro de 1889?",
+      "fonteEsperada": "wiki-proclamacao-republica"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "a Lei Áurea extinguiu a escravidão no Brasil em 1888?",
+      "fonteEsperada": "wiki-lei-aurea"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "algoritmo é uma sequência finita de ações executáveis?",
+      "fonteEsperada": "wiki-algoritmo"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "computador pode ser programado para operações aritméticas ou lógicas?",
+      "fonteEsperada": "wiki-computador"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "dióxido de carbono e metano são gases do efeito estufa?",
+      "fonteEsperada": "wiki-gases-efeito-estufa"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "na geração fotovoltaica a energia luminosa vira energia elétrica?",
+      "fonteEsperada": "wiki-energia-solar"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "reciclagem converte desperdício em materiais de potencial utilidade?",
+      "fonteEsperada": "wiki-reciclagem"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "o português brasileiro é a variante falada de forma nativa no Brasil?",
+      "fonteEsperada": "wiki-portugues-brasileiro"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "a matemática estuda números, quantidades, medidas e estruturas?",
+      "fonteEsperada": "wiki-matematica"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "o clima é o comportamento médio dos elementos atmosféricos por trinta anos?",
+      "fonteEsperada": "wiki-clima"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "criança é a pessoa até doze anos de idade incompletos pelo ECA?",
+      "fonteEsperada": "oficial-eca"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "o Estatuto da Pessoa Idosa regula direitos de quem tem 60 anos ou mais?",
+      "fonteEsperada": "oficial-estatuto-idosa"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "a saúde é um direito fundamental do ser humano pela lei do SUS?",
+      "fonteEsperada": "oficial-sus"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "qual conjunto tem o Sol e oito planetas sob seu domínio gravitacional?",
+      "fonteEsperada": "wiki-sistema-solar"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que unidade da matéria tem núcleo com prótons e nuvem de elétrons?",
+      "fonteEsperada": "wiki-atomo"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "qual é a menor unidade estrutural dos seres vivos com membrana e citoplasma?",
+      "fonteEsperada": "wiki-celula"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que preparação ensina o sistema imunológico a reconhecer um microrganismo?",
+      "fonteEsperada": "wiki-vacina"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "qual rio despeja mais água no Atlântico atravessando a floresta amazônica?",
+      "fonteEsperada": "wiki-rio-amazonas"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "qual bioma alagado do Alto Paraguai fica em Mato Grosso e Mato Grosso do Sul?",
+      "fonteEsperada": "wiki-pantanal"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "qual savana brasileira rica em biodiversidade só perde em extensão para a Amazônia?",
+      "fonteEsperada": "wiki-cerrado"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "quando Deodoro depôs o gabinete imperial e instaurou a República?",
+      "fonteEsperada": "wiki-proclamacao-republica"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que lei sancionada pela princesa Isabel acabou com a escravidão?",
+      "fonteEsperada": "wiki-lei-aurea"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "como se chama a sequência de passos para resolver um problema na computação?",
+      "fonteEsperada": "wiki-algoritmo"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que máquina programável executa operações lógicas com processador e memória?",
+      "fonteEsperada": "wiki-computador"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "quais gases absorvem infravermelho e aquecem a atmosfera?",
+      "fonteEsperada": "wiki-gases-efeito-estufa"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que energia vem da luz e do calor do Sol e pode gerar eletricidade?",
+      "fonteEsperada": "wiki-energia-solar"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que processo transforma vidro, papel e plástico descartados em novos materiais?",
+      "fonteEsperada": "wiki-reciclagem"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "qual variante da língua portuguesa é falada pelos brasileiros?",
+      "fonteEsperada": "wiki-portugues-brasileiro"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que ciência procura padrões com deduções a partir de axiomas?",
+      "fonteEsperada": "wiki-matematica"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "como se chama o padrão médio de temperatura, chuva e vento de um lugar por décadas?",
+      "fonteEsperada": "wiki-clima"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que lei garante proteção integral a crianças e adolescentes com prioridade absoluta?",
+      "fonteEsperada": "oficial-eca"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que estatuto protege com prioridade quem tem sessenta anos ou mais?",
+      "fonteEsperada": "oficial-estatuto-idosa"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que sistema público reúne ações e serviços de saúde da União, estados e municípios?",
+      "fonteEsperada": "oficial-sus"
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é a receita de bolo de cenoura com cobertura?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "quem foi o artilheiro do campeonato passado?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "como trocar a correia do alternador do carro?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é a capital da Finlândia?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "quem escreveu Dom Casmurro?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é o animal terrestre mais rápido?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "como fazer muda de tomate em vaso?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "quantos graus faz no deserto de Atacama à noite?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "quem pintou a Mona Lisa?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "como funciona um piano de cauda?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é o símbolo químico do ouro?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "como adestrar um gato para usar a caixa de areia?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual seleção venceu a última copa de basquete?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "como desentupir a pia da cozinha?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é a cachoeira mais alta do Brasil?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "quem compôs o Hino Nacional brasileiro?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "como plantar orquídea em tronco?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é a moeda oficial do Japão?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "como afiar uma faca de chef?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "quem descobriu o caminho marítimo para a Índia?",
+      "fonteEsperada": null
+    }
+  ]
+}
