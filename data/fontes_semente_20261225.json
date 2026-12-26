@@ -1,8 +1,8 @@
 {
   "manifesto": {
-    "descricao": "Corpus semente de conhecimento com fontes da BACH. Somente fontes licenciadas do manifesto solo: Wikipedia em portugues sob CC BY-SA 4.0 com atribuicao e atos oficiais. Sem avaliacao de 200 e sem casos congelados em treino, busca ou exemplos.",
+    "descricao": "Corpus de conhecimento com fontes da BACH, crescido documento por documento pelo manifesto solo. Somente fontes licenciadas: Wikipedia em portugues sob CC BY-SA 4.0 com atribuicao e atos oficiais. Sem avaliacao de 200 e sem casos congelados em treino, busca ou exemplos.",
     "origem": "trechos curtos conferidos nas fontes em 2026-12-25",
-    "total": 8
+    "total": 17
   },
   "documentos": [
     {
@@ -76,6 +76,87 @@
       "licenca": "ato oficial",
       "atribuicao": "Texto oficial da Lei nº 12.527, de 18 de novembro de 2011, Presidência da República.",
       "texto": "A Lei nº 12.527, de 18 de novembro de 2011, regula o acesso a informações previsto na Constituição Federal. Os procedimentos previstos nesta Lei destinam-se a assegurar o direito fundamental de acesso à informação, com observância da publicidade como preceito geral e do sigilo como exceção. É dever do Estado garantir o direito de acesso à informação."
+    },
+    {
+      "id": "wiki-lua",
+      "titulo": "Lua",
+      "fonte": "Wikipédia em português",
+      "url": "https://pt.wikipedia.org/wiki/Lua",
+      "licenca": "CC BY-SA 4.0",
+      "atribuicao": "Texto adaptado de «Lua», Wikipédia em português, sob CC BY-SA 4.0.",
+      "texto": "Lua é o único satélite natural da Terra e o quinto maior do Sistema Solar. É o maior satélite natural de um planeta no sistema solar em relação ao tamanho do seu corpo primário, tendo 27% do diâmetro e 60% da densidade da Terra, o que representa 1/81 da sua massa."
+    },
+    {
+      "id": "wiki-gravidade",
+      "titulo": "Gravidade",
+      "fonte": "Wikipédia em português",
+      "url": "https://pt.wikipedia.org/wiki/Gravidade",
+      "licenca": "CC BY-SA 4.0",
+      "atribuicao": "Texto adaptado de «Gravidade», Wikipédia em português, sob CC BY-SA 4.0.",
+      "texto": "Na física, a gravidade é uma das quatro interações fundamentais da física. Na descrição newtoniana, é a força de atração entre corpos com massa. Na relatividade geral, é explicada pela geometria do espaço-tempo e pela distribuição de matéria e energia. A lei da gravitação universal de Newton descreve a força como proporcional ao produto das massas e inversamente proporcional ao quadrado da distância entre elas."
+    },
+    {
+      "id": "wiki-dna",
+      "titulo": "Ácido desoxirribonucleico",
+      "fonte": "Wikipédia em português",
+      "url": "https://pt.wikipedia.org/wiki/DNA",
+      "licenca": "CC BY-SA 4.0",
+      "atribuicao": "Texto adaptado de «Ácido desoxirribonucleico», Wikipédia em português, sob CC BY-SA 4.0.",
+      "texto": "Ácido desoxirribonucleico, ou DNA, é um polímero composto por duas cadeias polinucleotídicas que se enrolam umas sobre as outras para formar uma dupla hélice. O polímero carrega instruções genéticas para o desenvolvimento, funcionamento, crescimento e reprodução de todos os organismos conhecidos e muitos vírus. Os segmentos de DNA que contêm a informação genética são denominados genes."
+    },
+    {
+      "id": "wiki-independencia",
+      "titulo": "Independência do Brasil",
+      "fonte": "Wikipédia em português",
+      "url": "https://pt.wikipedia.org/wiki/Grito_do_Ipiranga",
+      "licenca": "CC BY-SA 4.0",
+      "atribuicao": "Texto adaptado de «Independência do Brasil», Wikipédia em português, sob CC BY-SA 4.0.",
+      "texto": "Independência do Brasil foi o processo histórico de separação política entre o Reino do Brasil e o Reino de Portugal e Algarves, ocorrido entre 1821 e 1825. Convencionalmente, a independência é associada ao episódio conhecido como Grito do Ipiranga, ocorrido em 7 de setembro de 1822, às margens do riacho Ipiranga, na cidade de São Paulo, quando o então príncipe regente Pedro de Alcântara proclamou a ruptura política com Portugal."
+    },
+    {
+      "id": "wiki-internet",
+      "titulo": "Internet",
+      "fonte": "Wikipédia em português",
+      "url": "https://pt.wikipedia.org/wiki/Internet",
+      "licenca": "CC BY-SA 4.0",
+      "atribuicao": "Texto adaptado de «Internet», Wikipédia em português, sob CC BY-SA 4.0.",
+      "texto": "A Internet é um sistema global de redes de computadores interligadas que utilizam um conjunto próprio de protocolos, o TCP/IP, com o propósito de servir progressivamente usuários no mundo inteiro. É uma rede de várias outras redes, que consiste de milhões de empresas privadas, públicas, acadêmicas e de governo, com alcance local e global."
+    },
+    {
+      "id": "wiki-evolucao",
+      "titulo": "Evolução",
+      "fonte": "Wikipédia em português",
+      "url": "https://pt.wikipedia.org/wiki/Evolu%C3%A7%C3%A3o",
+      "licenca": "CC BY-SA 4.0",
+      "atribuicao": "Texto adaptado de «Evolução», Wikipédia em português, sob CC BY-SA 4.0.",
+      "texto": "Na biologia, evolução é a mudança das características hereditárias de uma população de seres vivos de uma geração para outra. A evolução ocorre quando estas diferenças hereditárias tornam-se mais comuns ou raras numa população, quer de maneira não-aleatória, através de seleção natural, ou aleatoriamente, através de deriva genética. A seleção natural é um processo pelo qual características hereditárias que contribuem para a sobrevivência e a reprodução se tornam mais comuns numa população."
+    },
+    {
+      "id": "wiki-eletricidade",
+      "titulo": "Eletricidade",
+      "fonte": "Wikipédia em português",
+      "url": "https://pt.wikipedia.org/wiki/Electricidade",
+      "licenca": "CC BY-SA 4.0",
+      "atribuicao": "Texto adaptado de «Eletricidade», Wikipédia em português, sob CC BY-SA 4.0.",
+      "texto": "Eletricidade é o conjunto de fenômenos físicos associados à presença e ao movimento de matéria com carga elétrica. A presença de uma carga elétrica positiva ou negativa produz um campo elétrico. O movimento de cargas elétricas é uma corrente elétrica e produz um campo magnético."
+    },
+    {
+      "id": "oficial-lgpd",
+      "titulo": "Lei nº 13.709, de 14 de agosto de 2018, LGPD",
+      "fonte": "Ato oficial, Lei Geral de Proteção de Dados Pessoais",
+      "url": "https://repositorio.cgu.gov.br/bitstream/1/43887/12/LEI_13709_2018..pdf",
+      "licenca": "ato oficial",
+      "atribuicao": "Texto oficial da Lei nº 13.709, de 14 de agosto de 2018, Lei Geral de Proteção de Dados Pessoais.",
+      "texto": "A Lei nº 13.709, de 14 de agosto de 2018, Lei Geral de Proteção de Dados Pessoais, dispõe sobre o tratamento de dados pessoais, inclusive nos meios digitais, por pessoa natural ou por pessoa jurídica de direito público ou privado, com o objetivo de proteger os direitos fundamentais de liberdade e de privacidade e o livre desenvolvimento da personalidade da pessoa natural. Toda pessoa natural tem assegurada a titularidade de seus dados pessoais e garantidos os direitos fundamentais de liberdade, de intimidade e de privacidade."
+    },
+    {
+      "id": "oficial-cdc",
+      "titulo": "Lei nº 8.078, de 11 de setembro de 1990, Código de Defesa do Consumidor",
+      "fonte": "Ato oficial, Código de Defesa do Consumidor",
+      "url": "https://www.planalto.gov.br/ccivil_03/leis/l8078compilado.htm",
+      "licenca": "ato oficial",
+      "atribuicao": "Texto oficial da Lei nº 8.078, de 11 de setembro de 1990, Presidência da República.",
+      "texto": "O Código de Defesa do Consumidor estabelece normas de proteção e defesa do consumidor, de ordem pública e interesse social. Consumidor é toda pessoa física ou jurídica que adquire ou utiliza produto ou serviço como destinatário final. São direitos básicos do consumidor a proteção da vida, saúde e segurança, a informação adequada e clara sobre produtos e serviços e a proteção contra a publicidade enganosa e abusiva."
     }
   ]
 }
