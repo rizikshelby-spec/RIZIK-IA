@@ -260,7 +260,7 @@ class KaggleNotebookTests(unittest.TestCase):
 
     def test_load_source_text_is_defined_before_use(self):
         self.assertIn("def load_source_text(path):", self.code)
-        self.assertIn("load_source_text(r['_path'])", self.code)
+        self.assertIn('_iter_text_chunks(row["_path"])', self.code)
         self.assertIn("jsonl", self.code)
 
     def test_gate_file_and_report_use_detected_environment_output(self):
@@ -895,7 +895,7 @@ class KaggleNotebookTests(unittest.TestCase):
         nodes = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name in wanted]
         isolated = ast.Module(body=nodes, type_ignores=[])
         ast.fix_missing_locations(isolated)
-        namespace = {"Path":Path,"json":json,"DRY_RUN":True,"ESTIMATED_TOKEN_FLOOR":118_374_400}
+        namespace = {"Path":Path,"json":json,"DRY_RUN":True,"ESTIMATED_TOKEN_FLOOR":118_374_400,"CHUNK_CHARS":262_144}
         exec(compile(isolated, "streaming-bpe-count", "exec"), namespace)
         class ObservedTokenizer:
             def __init__(self): self.max_chars=0; self.total=0
