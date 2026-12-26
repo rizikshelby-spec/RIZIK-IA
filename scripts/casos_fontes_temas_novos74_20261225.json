@@ -1,0 +1,308 @@
+{
+  "manifesto": {
+    "descricao": "Conjunto novo temas novos corpus 74, parafrases variadas, rotulado antes.",
+    "total": 60
+  },
+  "casos": [
+    {
+      "categoria": "literal",
+      "pergunta": "resume Oceano Índico",
+      "fonteEsperada": "wiki-oceano-indico"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "resume Osso",
+      "fonteEsperada": "wiki-osso"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "resume Sangue",
+      "fonteEsperada": "wiki-sangue"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "resume Oxigênio",
+      "fonteEsperada": "wiki-oxigenio"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "resume Carbono",
+      "fonteEsperada": "wiki-carbono"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "resume Ferro",
+      "fonteEsperada": "wiki-ferro"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "resume Ouro",
+      "fonteEsperada": "wiki-ouro"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "resume Júpiter",
+      "fonteEsperada": "wiki-jupiter"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "resume Marte",
+      "fonteEsperada": "wiki-marte"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "resume Água",
+      "fonteEsperada": "wiki-agua"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "explica Oceano Índico",
+      "fonteEsperada": "wiki-oceano-indico"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "explica Osso",
+      "fonteEsperada": "wiki-osso"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "explica Sangue",
+      "fonteEsperada": "wiki-sangue"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "explica Oxigênio",
+      "fonteEsperada": "wiki-oxigenio"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "explica Carbono",
+      "fonteEsperada": "wiki-carbono"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "explica Ferro",
+      "fonteEsperada": "wiki-ferro"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "explica Ouro",
+      "fonteEsperada": "wiki-ouro"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "explica Júpiter",
+      "fonteEsperada": "wiki-jupiter"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "explica Marte",
+      "fonteEsperada": "wiki-marte"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "explica Água",
+      "fonteEsperada": "wiki-agua"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que oceano banha a Índia?",
+      "fonteEsperada": "wiki-oceano-indico"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "qual é o maior osso do corpo?",
+      "fonteEsperada": "wiki-osso"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que líquido vermelho circula no corpo?",
+      "fonteEsperada": "wiki-sangue"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que gás respiramos do ar?",
+      "fonteEsperada": "wiki-oxigenio"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que elemento forma o diamante?",
+      "fonteEsperada": "wiki-carbono"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que metal forma o aço?",
+      "fonteEsperada": "wiki-ferro"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que metal dourado vira moeda?",
+      "fonteEsperada": "wiki-ouro"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que planeta tem a grande mancha?",
+      "fonteEsperada": "wiki-jupiter"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que planeta é avermelhado?",
+      "fonteEsperada": "wiki-marte"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que substância cobre os oceanos?",
+      "fonteEsperada": "wiki-agua"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "terceiro oceano em tamanho",
+      "fonteEsperada": "wiki-oceano-indico"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "peça rígida com medula",
+      "fonteEsperada": "wiki-osso"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "plasma e hemoglobina",
+      "fonteEsperada": "wiki-sangue"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "gás da respiração celular",
+      "fonteEsperada": "wiki-oxigenio"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "base dos compostos orgânicos",
+      "fonteEsperada": "wiki-carbono"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "metal que enferruja",
+      "fonteEsperada": "wiki-ferro"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "reserva de valor amarela",
+      "fonteEsperada": "wiki-ouro"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "gasoso que domina em massa",
+      "fonteEsperada": "wiki-jupiter"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "planeta das calotas polares",
+      "fonteEsperada": "wiki-marte"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "molécula polar que dissolve",
+      "fonteEsperada": "wiki-agua"
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "quem descobriu a insulina?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "quem escreveu uma ópera?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é o maior peixe do mar?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é a velocidade de um avião?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é o telefone da farmácia?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "como fazer macarrão?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é a capital do México?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "quantos habitantes tem Fortaleza?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é a altura de uma montanha comum?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "como trocar o chuveiro?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é a língua oficial da França?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "quem compôs uma sinfonia?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é o rio mais longo da Europa?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "como funciona uma geladeira?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é o preço do arroz?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "quem ganhou o campeonato de xadrez?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "quem inventou o telefone?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "quem pintou uma paisagem famosa?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é a constante de Planck?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é a distância até Saturno?",
+      "fonteEsperada": null
+    }
+  ]
+}

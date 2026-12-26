@@ -1,0 +1,103 @@
+{
+  "manifesto": {
+    "descricao": "Desenvolvimento separado temas novos corpus 74, sem usar casos medidos.",
+    "total": 19
+  },
+  "casos": [
+    {
+      "categoria": "aceita",
+      "pergunta": "oceano da Índia",
+      "fonteEsperada": "wiki-oceano-indico"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "maior osso fêmur",
+      "fonteEsperada": "wiki-osso"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "fluido vermelho do corpo",
+      "fonteEsperada": "wiki-sangue"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "gás comburente",
+      "fonteEsperada": "wiki-oxigenio"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "elemento do carvão",
+      "fonteEsperada": "wiki-carbono"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "metal magnético",
+      "fonteEsperada": "wiki-ferro"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "metal dourado de moeda",
+      "fonteEsperada": "wiki-ouro"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "planeta da mancha vermelha",
+      "fonteEsperada": "wiki-jupiter"
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "quem descobriu o antibiótico?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é o maior deserto gelado?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é o telefone do mercado?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "como fazer bolo?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é a capital da Argentina?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "quantos habitantes tem Recife?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "como trocar a lâmpada?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é a língua da Itália?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "ambiguo",
+      "pergunta": "metal amarelo, não cinzento",
+      "fonteEsperada": "wiki-ouro"
+    },
+    {
+      "categoria": "ambiguo",
+      "pergunta": "metal magnético, não dourado",
+      "fonteEsperada": "wiki-ferro"
+    },
+    {
+      "categoria": "ambiguo",
+      "pergunta": "oceano terceiro, não maior",
+      "fonteEsperada": "wiki-oceano-indico"
+    }
+  ]
+}
