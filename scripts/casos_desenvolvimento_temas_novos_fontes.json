@@ -1,0 +1,188 @@
+{
+  "manifesto": {
+    "descricao": "Desenvolvimento separado para temas novos do corpus de 57, sem usar os 60 casos medidos, sem avaliacao de 200 e sem congelados.",
+    "total": 36
+  },
+  "casos": [
+    {
+      "categoria": "conceito",
+      "pergunta": "que oceano separa a Ásia das Américas?",
+      "fonteEsperada": "wiki-oceano-pacifico"
+    },
+    {
+      "categoria": "conceito",
+      "pergunta": "que pico dos Himalaias é o mais alto?",
+      "fonteEsperada": "wiki-everest"
+    },
+    {
+      "categoria": "conceito",
+      "pergunta": "que rio passa pelo Egito até o Mediterrâneo?",
+      "fonteEsperada": "wiki-rio-nilo"
+    },
+    {
+      "categoria": "conceito",
+      "pergunta": "que deserto quente fica no norte da África?",
+      "fonteEsperada": "wiki-saara"
+    },
+    {
+      "categoria": "conceito",
+      "pergunta": "que partícula infecciosa precisa de hospedeiro celular?",
+      "fonteEsperada": "wiki-virus"
+    },
+    {
+      "categoria": "conceito",
+      "pergunta": "que ser unicelular sem núcleo vive em todo lugar?",
+      "fonteEsperada": "wiki-bacteria"
+    },
+    {
+      "categoria": "conceito",
+      "pergunta": "que abalo sísmico vem das placas tectônicas?",
+      "fonteEsperada": "wiki-terremoto"
+    },
+    {
+      "categoria": "conceito",
+      "pergunta": "que montanha expele lava e cinza?",
+      "fonteEsperada": "wiki-vulcao"
+    },
+    {
+      "categoria": "conceito",
+      "pergunta": "quando a sombra da Terra cobre a Lua, o que é?",
+      "fonteEsperada": "wiki-eclipse"
+    },
+    {
+      "categoria": "conceito",
+      "pergunta": "que floresta da costa brasileira tem mico-leão?",
+      "fonteEsperada": "wiki-mata-atlantica"
+    },
+    {
+      "categoria": "conceito",
+      "pergunta": "que mata branca do sertão perde as folhas na seca?",
+      "fonteEsperada": "wiki-caatinga"
+    },
+    {
+      "categoria": "conceito",
+      "pergunta": "que campos de gramíneas ficam no Rio Grande do Sul?",
+      "fonteEsperada": "wiki-pampa"
+    },
+    {
+      "categoria": "conceito",
+      "pergunta": "que teoria fala de espaço-tempo curvo?",
+      "fonteEsperada": "wiki-relatividade"
+    },
+    {
+      "categoria": "conceito",
+      "pergunta": "como proteger uma mensagem com cifra?",
+      "fonteEsperada": "wiki-criptografia"
+    },
+    {
+      "categoria": "conceito",
+      "pergunta": "que área constrói máquinas automáticas programáveis?",
+      "fonteEsperada": "wiki-robotica"
+    },
+    {
+      "categoria": "conceito",
+      "pergunta": "que medicamento mata bactéria em infecção?",
+      "fonteEsperada": "wiki-antibiotico"
+    },
+    {
+      "categoria": "conceito",
+      "pergunta": "que consolidação rege o trabalho assalariado?",
+      "fonteEsperada": "oficial-clt"
+    },
+    {
+      "categoria": "conceito",
+      "pergunta": "que lei coíbe violência contra a mulher em casa?",
+      "fonteEsperada": "oficial-maria-penha"
+    },
+    {
+      "categoria": "conceito",
+      "pergunta": "que código trata da vida civil das pessoas?",
+      "fonteEsperada": "oficial-codigo-civil"
+    },
+    {
+      "categoria": "conceito",
+      "pergunta": "que lei organiza a educação escolar brasileira?",
+      "fonteEsperada": "oficial-ldb"
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é o rio mais longo da Ásia?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é a língua oficial da França?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é a capital da Argentina?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é o maior lago da Europa?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "quem ganhou a copa do mundo?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é o preço da gasolina?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "como fazer pão caseiro?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é a moeda da Inglaterra?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "quem escreveu Hamlet?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é a altura do Cristo Redentor?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "conversa",
+      "pergunta": "oq eh esse negocio de tremor de terra",
+      "fonteEsperada": "wiki-terremoto"
+    },
+    {
+      "categoria": "conversa",
+      "pergunta": "me fala da mata da costa do brasil",
+      "fonteEsperada": "wiki-mata-atlantica"
+    },
+    {
+      "categoria": "conversa",
+      "pergunta": "e aquele deserto enorme da africa",
+      "fonteEsperada": "wiki-saara"
+    },
+    {
+      "categoria": "conversa",
+      "pergunta": "remedio q mata bacteria eh oq",
+      "fonteEsperada": "wiki-antibiotico"
+    },
+    {
+      "categoria": "conversa",
+      "pergunta": "lei q protege mulher de agressao em casa",
+      "fonteEsperada": "oficial-maria-penha"
+    },
+    {
+      "categoria": "conversa",
+      "pergunta": "maquina automatica q trabalha sozinha chama como",
+      "fonteEsperada": "wiki-robotica"
+    }
+  ]
+}

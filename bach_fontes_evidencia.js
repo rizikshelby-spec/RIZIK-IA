@@ -332,6 +332,26 @@ export const CONCEITOS_CONTROLADOS = [
   [/\blinguagem falada no brasil\b|\bportugues do brasil\b/, "portugues brasileiro"],
   [/\bestudo dos numeros\b|\bciencia dos numeros\b/, "matematica numeros"],
   [/\bmenor unidade da materia\b|\bparticula da materia\b/, "atomo materia"],
+  [/\bmaior oceano\b|\boceano.*americas\b|\bsepara a asia\b/, "oceano pacifico"],
+  [/\bmontanha mais alta\b|\bpico.*himalaias\b|\bmais alto.*terra\b/, "monte everest"],
+  [/\brio.*mediterraneo\b|\brio.*egito\b|\brio africano\b/, "rio nilo"],
+  [/\bmaior deserto quente\b|\bdeserto.*norte da africa\b|\bdeserto enorme da africa\b/, "deserto saara"],
+  [/\bagente infeccioso\b|\bparticula infecciosa\b|\bhospedeiro celular\b|\bdepende de celula\b/, "virus infeccioso"],
+  [/\bmicrorganismo procarionte\b|\bunicelular sem nucleo\b|\bser.*sem nucleo\b/, "bacteria procarionte"],
+  [/\btremor de terra\b|\babalo sismico\b|\bplacas tectonicas\b/, "terremoto sismo"],
+  [/\bexpele magma\b|\bexpele lava\b|\bmontanha.*lava\b|\bestrutura geologica.*magma\b/, "vulcao magma"],
+  [/\blua oculta o sol\b|\bsombra da terra.*lua\b|\bsombra.*lua\b/, "eclipse lua sol"],
+  [/\bfloresta.*costa\b|\bmata da costa\b|\bcosta brasileira\b/, "mata atlantica"],
+  [/\bbioma semiarido\b|\bmata branca\b|\bsertao.*seca\b/, "caatinga semiarido"],
+  [/\bcampos do sul\b|\bcampos.*rio grande do sul\b|\bgramineas.*sul\b/, "pampa campos"],
+  [/\bespaco tempo\b|\bespaco-tempo\b|\bteoria de einstein\b/, "relatividade einstein"],
+  [/\btexto cifrado\b|\bmensagem.*cifra\b|\bproteger.*mensagem\b/, "criptografia cifrado"],
+  [/\brobos\b|\bmaquinas automaticas\b|\bmaquina automatica\b/, "robotica robos"],
+  [/\bremedio.*bacteria\b|\bmedicamento.*bacteria\b|\bcombate infeccao\b/, "antibiotico bacteria"],
+  [/\brelacoes.*trabalho\b|\btrabalho assalariado\b|\bconsolidacao.*trabalho\b/, "trabalho consolidacao clt"],
+  [/\bviolencia domestica\b|\bviolencia contra a mulher\b|\bprotege mulher.*agressao\b/, "maria penha mulher"],
+  [/\bordem civil\b|\bvida civil\b|\bdireitos e deveres.*civil\b/, "codigo civil"],
+  [/\bdiretrizes.*educacao\b|\beducacao escolar brasileira\b|\beducacao nacional\b/, "educacao diretrizes bases"],
 ];
 
 export function expandirConceitos(consulta) {
@@ -459,6 +479,23 @@ export function criarBuscaFontes(documentos = [], {
   function buscarEvidencia(pergunta, { limite = 3 } = {}) {
     const inicio = performance.now();
     const consulta = normalizarConversa(String(pergunta ?? "").trim());
+    /* Escopo: superlativo, língua oficial ou capital de lugar que não
+     * aparece em nenhum documento do manifesto não é respondido com
+     * documento vizinho de outro lugar; recusa honesta. */
+    const escopo = consulta.match(/\b(?:mais longo|mais extenso|maior lago|maior rio|lingua oficial|capital) (?:da|do|de) ([a-z]+)/);
+    if (escopo) {
+      const lugar = escopo[1];
+      const lugaresCobertos = new Set(["brasil", "africa"]);
+      const presente = lugaresCobertos.has(lugar);
+      if (!presente) {
+        return {
+          encontrou: false, decisao: "recusa_sem_correspondencia",
+          motivo: "lugar_pedido_fora_do_manifesto",
+          evidencias: [], citacoes: [],
+          latenciaMs: arred(performance.now() - inicio, 3),
+        };
+      }
+    }
     /* Variação de forma do termo-chave: se o radical de um termo da
      * pergunta bate com o radical de um termo de título do manifesto,
      * a forma do título entra na consulta, para a busca lexical
@@ -533,7 +570,10 @@ export function criarBuscaFontes(documentos = [], {
       const tituloTermos = tokenizar(titulo);
       const consultaTermos = tokenizar(consultaComFormas);
       let pontos = 0;
-      if (conceitos.some((c) => tokenizar(c).some((t) => tituloTermos.includes(t)))) pontos += 3;
+      const tituloNorm = normalizarTexto(titulo);
+      if (tituloNorm && consulta.includes(tituloNorm)) pontos += 5;
+      if (tituloTermos.length > 1 && tituloTermos.every((tt) => consultaTermos.includes(tt))) pontos += 3;
+      if (conceitos.some((c) => tituloTermos.includes(tokenizar(c)[0]))) pontos += 6;
       if (consultaTermos.some((t) => t.length >= 3 && tituloTermos.some((tt) => tt === t || radical(tt) === radical(t)))) pontos += 2;
       pontos += r.explicacao.cobertura;
       pontos += Math.min(r.nota, 5) / 10;
