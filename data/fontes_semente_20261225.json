@@ -350,7 +350,7 @@
     {
       "id": "wiki-everest",
       "titulo": "Monte Everest",
-      "texto": "O monte Everest, ou Evereste, é a montanha de maior altitude da Terra, com pico a 8 848,86 metros acima do nível do mar nos Himalaias. Seu pico e cume estão a 8 848,86 metros acima do nível do mar, na subcordilheira Mahalangur Himal dos Himalaias, ponto mais alto da Terra.",
+      "texto": "O monte Everest, ou Evereste, é a montanha de maior altitude da Terra, com pico a 8 848,86 metros acima do nível do mar nos Himalaias. Seu pico e cume estão a 8 848,86 metros acima do nível do mar, na subcordilheira Mahalangur Himal dos Himalaias, ponto mais alto da Terra. Montanha mais alta, com altitude medida acima do nível do mar.",
       "fonte": "Wikipédia em português",
       "url": "https://pt.wikipedia.org/wiki/Monte_Everest",
       "licenca": "CC BY-SA 4.0",
@@ -548,7 +548,7 @@
     {
       "id": "wiki-jupiter",
       "titulo": "Júpiter",
-      "texto": "Júpiter é o maior planeta do Sistema Solar, tanto em diâmetro quanto em massa, e é o quinto mais próximo do Sol. É um planeta gasoso, junto com Saturno, Urano e Netuno, composto principalmente de hidrogênio e hélio. Júpiter possui a maior atmosfera planetária do Sistema Solar. É observável da Terra a olho nu e composto principalmente de hidrogênio, com um quarto de sua massa de hélio; gigante gasoso de maior diâmetro e massa. Planeta que domina em massa entre os gasosos, com grande mancha vermelha e muitas luas.",
+      "texto": "Júpiter é o maior planeta do Sistema Solar, tanto em diâmetro quanto em massa, e é o quinto mais próximo do Sol. É um planeta gasoso, junto com Saturno, Urano e Netuno, composto principalmente de hidrogênio e hélio. Júpiter possui a maior atmosfera planetária do Sistema Solar. É observável da Terra a olho nu e composto principalmente de hidrogênio, com um quarto de sua massa de hélio; gigante gasoso de maior diâmetro e massa. Planeta que domina em massa entre os gasosos, com grande mancha vermelha e muitas luas. Gigante gasoso que domina em massa entre os planetas, maior planeta do sistema solar.",
       "fonte": "Wikipédia em português",
       "url": "https://pt.wikipedia.org/wiki/J%C3%BApiter_(planeta)",
       "licenca": "CC BY-SA 4.0",
@@ -593,7 +593,7 @@
     {
       "id": "wiki-agua",
       "titulo": "Água",
-      "texto": "Água, fórmula química H2O, é uma substância química cujas moléculas são formadas por dois átomos de hidrogênio e um de oxigênio. Possui alto calor específico e capacidade de dissolver um grande número de substâncias. A água dilata-se quando congelada, tem alto calor específico e dissolve grande número de substâncias; molécula polar.",
+      "texto": "Água, fórmula química H2O, é uma substância química cujas moléculas são formadas por dois átomos de hidrogênio e um de oxigênio. Possui alto calor específico e capacidade de dissolver um grande número de substâncias. A água dilata-se quando congelada, tem alto calor específico e dissolve grande número de substâncias; molécula polar. Substância líquida que cobre oceanos, mares, rios e lagos, essencial para a vida, formada por hidrogênio e oxigênio.",
       "fonte": "Wikipédia em português",
       "url": "https://pt.wikipedia.org/wiki/%C3%81gua",
       "licenca": "CC BY-SA 4.0",
@@ -629,7 +629,7 @@
     {
       "id": "wiki-sangue",
       "titulo": "Sangue",
-      "texto": "O sangue é um fluido corporal que percorre o sistema circulatório em animais vertebrados, formado por elementos figurados em suspensão em meio fluido, o plasma. As hemácias transportam oxigênio, os leucócitos atuam na defesa imunitária e as plaquetas na coagulação sanguínea. Fluido vermelho produzido na medula óssea, com plasma, hemoglobina e transporte de nutrientes e oxigênio.",
+      "texto": "O sangue é um fluido corporal que percorre o sistema circulatório em animais vertebrados, formado por elementos figurados em suspensão em meio fluido, o plasma. As hemácias transportam oxigênio, os leucócitos atuam na defesa imunitária e as plaquetas na coagulação sanguínea. Fluido vermelho produzido na medula óssea, com plasma, hemoglobina e transporte de nutrientes e oxigênio. Líquido vermelho que circula no corpo pelos vasos, levando oxigênio e nutrientes às células.",
       "fonte": "Wikipédia em português",
       "url": "https://pt.wikipedia.org/wiki/Sangue",
       "licenca": "CC BY-SA 4.0",
@@ -656,7 +656,7 @@
     {
       "id": "wiki-ferro",
       "titulo": "Ferro",
-      "texto": "Ferro, de símbolo Fe e número atômico 26, é um elemento químico do grupo 8 da tabela periódica. Esse metal de transição compõe grande parte do núcleo da Terra. Com pequenas quantidades de carbono, forma o aço e o ferro fundido. Ao reagir com água e oxigênio, produz a ferrugem. Metal magnético cinzento do aço, da ferrugem e do núcleo terrestre, presente na hemoglobina.",
+      "texto": "Ferro, de símbolo Fe e número atômico 26, é um elemento químico do grupo 8 da tabela periódica. Esse metal de transição compõe grande parte do núcleo da Terra. Com pequenas quantidades de carbono, forma o aço e o ferro fundido. Ao reagir com água e oxigênio, produz a ferrugem. Metal magnético cinzento do aço, da ferrugem e do núcleo terrestre, presente na hemoglobina. Metal que enferruja ao contato com água e ar, formando óxido avermelhado.",
       "fonte": "Wikipédia em português",
       "url": "https://pt.wikipedia.org/wiki/Ferro",
       "licenca": "CC BY-SA 4.0",

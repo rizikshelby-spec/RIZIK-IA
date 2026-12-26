@@ -1,0 +1,88 @@
+{
+  "manifesto": {
+    "descricao": "Desenvolvimento separado vizinhos restantes, sem usar casos medidos.",
+    "total": 16
+  },
+  "casos": [
+    {
+      "categoria": "aceita",
+      "pergunta": "substância dos mares",
+      "fonteEsperada": "wiki-agua"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "líquido das veias",
+      "fonteEsperada": "wiki-sangue"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "metal que oxida avermelhado",
+      "fonteEsperada": "wiki-ferro"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "planeta gasoso maior",
+      "fonteEsperada": "wiki-jupiter"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "montanha mais alta",
+      "fonteEsperada": "wiki-everest"
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "quem descobriu a vacina?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é o maior lago?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é o telefone da loja?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "como fazer café?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é a capital do Uruguai?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "quantos habitantes tem Salvador?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "como trocar o pneu?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é a língua da Alemanha?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "ambiguo",
+      "pergunta": "substância líquida, não oceano",
+      "fonteEsperada": "wiki-agua"
+    },
+    {
+      "categoria": "ambiguo",
+      "pergunta": "líquido vermelho, não água",
+      "fonteEsperada": "wiki-sangue"
+    },
+    {
+      "categoria": "ambiguo",
+      "pergunta": "gasoso maior, não rochoso",
+      "fonteEsperada": "wiki-jupiter"
+    }
+  ]
+}
