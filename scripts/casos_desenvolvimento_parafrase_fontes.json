@@ -1,0 +1,128 @@
+{
+  "manifesto": {
+    "descricao": "Conjunto de desenvolvimento separado para sinonimos e embeddings proprios. Nao usa os 40 casos medidos, nao usa avaliacao de 200 e nao usa casos congelados.",
+    "total": 24
+  },
+  "casos": [
+    {
+      "categoria": "parafrase_desenvolvimento",
+      "pergunta": "que astro acompanha a Terra como satélite?",
+      "fonteEsperada": "wiki-lua"
+    },
+    {
+      "categoria": "parafrase_desenvolvimento",
+      "pergunta": "qual força puxa os corpos um para o outro?",
+      "fonteEsperada": "wiki-gravidade"
+    },
+    {
+      "categoria": "parafrase_desenvolvimento",
+      "pergunta": "qual molécula guarda o código genético?",
+      "fonteEsperada": "wiki-dna"
+    },
+    {
+      "categoria": "parafrase_desenvolvimento",
+      "pergunta": "em que ano o Brasil se separou de Portugal?",
+      "fonteEsperada": "wiki-independencia"
+    },
+    {
+      "categoria": "parafrase_desenvolvimento",
+      "pergunta": "qual rede liga computadores no mundo todo?",
+      "fonteEsperada": "wiki-internet"
+    },
+    {
+      "categoria": "parafrase_desenvolvimento",
+      "pergunta": "como as espécies mudam ao longo das gerações?",
+      "fonteEsperada": "wiki-evolucao"
+    },
+    {
+      "categoria": "parafrase_desenvolvimento",
+      "pergunta": "o que acontece quando cargas se movem num fio?",
+      "fonteEsperada": "wiki-eletricidade"
+    },
+    {
+      "categoria": "parafrase_desenvolvimento",
+      "pergunta": "que norma protege informações pessoais dos cidadãos?",
+      "fonteEsperada": "oficial-lgpd"
+    },
+    {
+      "categoria": "parafrase_desenvolvimento",
+      "pergunta": "quem compra para uso final tem quais direitos?",
+      "fonteEsperada": "oficial-cdc"
+    },
+    {
+      "categoria": "parafrase_desenvolvimento",
+      "pergunta": "como a planta produz alimento usando luz do sol?",
+      "fonteEsperada": "wiki-fotossintese"
+    },
+    {
+      "categoria": "parafrase_desenvolvimento",
+      "pergunta": "qual cidade é a sede do governo federal brasileiro?",
+      "fonteEsperada": "wiki-brasilia"
+    },
+    {
+      "categoria": "parafrase_desenvolvimento",
+      "pergunta": "que direito garante pedir informação ao poder público?",
+      "fonteEsperada": "oficial-lei-acesso-informacao"
+    },
+    {
+      "categoria": "sem_cobertura_desenvolvimento",
+      "pergunta": "qual é a melhor ração para gato castrado?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura_desenvolvimento",
+      "pergunta": "quem ganhou o prêmio de literatura deste ano?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura_desenvolvimento",
+      "pergunta": "como afinar um violão de ouvido?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura_desenvolvimento",
+      "pergunta": "qual é o telefone da prefeitura da minha cidade?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura_desenvolvimento",
+      "pergunta": "quantas calorias tem uma banana média?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura_desenvolvimento",
+      "pergunta": "quem foi o primeiro presidente dos Estados Unidos?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura_desenvolvimento",
+      "pergunta": "como tirar mancha de vinho da camisa branca?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura_desenvolvimento",
+      "pergunta": "qual é a distância entre São Paulo e Curitiba de carro?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura_desenvolvimento",
+      "pergunta": "quem escreveu a peça Hamlet?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura_desenvolvimento",
+      "pergunta": "como funciona a vacina contra a gripe?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura_desenvolvimento",
+      "pergunta": "qual é o maior deserto quente do mundo?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura_desenvolvimento",
+      "pergunta": "como plantar alface em apartamento?",
+      "fonteEsperada": null
+    }
+  ]
+}
