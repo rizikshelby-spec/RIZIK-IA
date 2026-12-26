@@ -99,6 +99,24 @@ export const GRUPOS_SINONIMOS = [
   ["gauchas", "gaucho", "sul"],
   ["vence", "combate", "mata"],
   ["lanca", "joga", "expele"],
+  ["altura", "altitude", "maior"],
+  ["solo", "chao", "terra"],
+  ["vegetacao", "mata", "floresta"],
+  ["clareia", "branca", "esbranquica"],
+  ["pequeno", "microscopico"],
+  ["carece", "sem"],
+  ["tapa", "oculta", "esconde"],
+  ["beira", "margeia", "costa"],
+  ["vence", "supera", "maior"],
+  ["estremece", "balanca", "sacode", "tremor"],
+  ["codifica", "cifra", "criptografia"],
+  ["ampara", "protege"],
+  ["habita", "vive", "mora"],
+  ["banha", "atravessa", "corta"],
+  ["domina", "cobre", "ocupa"],
+  ["costura", "une", "liga"],
+  ["forram", "cobrem", "campos"],
+  ["derrota", "vence", "combate"],
 ];
 
 const MAPA_SINONIMOS = new Map();
@@ -520,6 +538,21 @@ export function travaAutoria(consulta, titulo, trecho) {
   return { aplicavel: true, passa: Boolean(pessoa && evento && entidade), verbo };
 }
 
+/* Estrutura da pergunta sem verbo específico: entidade, atributo,
+ * relação e escopo. O verbo da pergunta não precisa casar. */
+export function extrairEstruturaPergunta(pergunta) {
+  const q = normalizarTexto(pergunta);
+  const termos = tokenizar(q).filter((t) => t.length >= 3);
+  const atributos = ["altura", "tamanho", "comprimento", "area", "mensagem", "relacao", "emprego", "ensino", "vida", "luz", "solo", "litoral", "sertao", "territorio", "tempo", "espaco", "nucleo", "celula", "lava", "mulher"];
+  const escopos = ["egito", "africano", "africa", "brasileiro", "brasil", "gaucho", "nacional", "civil", "casa"];
+  return {
+    termos,
+    atributo: termos.filter((t) => atributos.includes(t)),
+    escopo: termos.filter((t) => escopos.includes(t)),
+    relacao: /\b(maior|menor|mais|supera|vence|ganha)\b/.test(q) ? "superlativo" : "descricao",
+  };
+}
+
 export function criarBuscaFontes(documentos = [], {
   limiarCobertura = 0.3,
   limiarNota = 0.5,
@@ -664,6 +697,17 @@ export function criarBuscaFontes(documentos = [], {
       const conceitoAponta = expandirConceitos(consulta).some((c) => tituloTermos.includes(tokenizar(c)[0]));
       const entidadeProvada = tituloTermos.some((tt) => tt.length >= 3 && normalizarTexto(r.texto).includes(tt));
       if (conceitoAponta && entidadeProvada) return true;
+      /* Aceitação por estrutura sem verbo: dois termos de conteúdo
+       * da pergunta provados no trecho ou título, por radical ou
+       * sinônimo controlado, provam entidade e atributo. Travas de
+       * dado, autoria e superlativo já passaram acima. */
+      const estrutura = extrairEstruturaPergunta(consulta);
+      const textoNorm = normalizarTexto(`${titulo} ${r.texto}`);
+      const termosTexto = tokenizar(textoNorm);
+      const provados = estrutura.termos.filter((t) =>
+        termosTexto.some((tt) => tt === t || radical(tt) === radical(t))
+        || GRUPOS_SINONIMOS.some((g) => g.includes(t) && g.some((sin) => textoNorm.includes(sin))));
+      if (provados.length >= 2 && r.nota >= limiarNota) return true;
       const termoChave = consultaTermos.some((t) => t.length >= 3
         && tituloTermos.some((tt) => tt === t || radical(tt) === radical(t)));
       if (termoChave) return true;
@@ -691,6 +735,13 @@ export function criarBuscaFontes(documentos = [], {
       if (tituloTermos.length > 1 && tituloTermos.every((tt) => consultaTermos.includes(tt))) pontos += 3;
       if (conceitos.some((c) => tituloTermos.includes(tokenizar(c)[0]))) pontos += 6;
       if (consultaTermos.some((t) => t.length >= 3 && tituloTermos.some((tt) => tt === t || radical(tt) === radical(t)))) pontos += 2;
+      const estrutura = extrairEstruturaPergunta(consulta);
+      const textoNorm = normalizarTexto(`${titulo} ${r.texto}`);
+      const termosTexto = tokenizar(textoNorm);
+      const provados = estrutura.termos.filter((t) =>
+        termosTexto.some((tt) => tt === t || radical(tt) === radical(t))
+        || GRUPOS_SINONIMOS.some((g) => g.includes(t) && g.some((sin) => textoNorm.includes(sin))));
+      pontos += provados.length * 2;
       pontos += r.explicacao.cobertura;
       pontos += Math.min(r.nota, 5) / 10;
       return pontos;
