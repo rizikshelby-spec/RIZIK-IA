@@ -50,6 +50,9 @@ class _FakeModule:
         self.device = device
         return self
 
+    def parameters(self):
+        return [types.SimpleNamespace(numel=lambda: 1)]
+
 
 class _FakeLinear(_FakeModule):
     pass
@@ -230,14 +233,15 @@ class KaggleNotebookTests(unittest.TestCase):
     def test_solo_gate_runs_before_training(self):
         self.assertIn("from portao_dados_solo_colab import filter_manifest", self.code)
         self.assertIn("gate_report = filter_manifest(manifest, DATA_ROOT)", self.code)
-        self.assertIn("metadata_allows_download", self.code)
+        self.assertIn("_resolve_kaggle_input_file", self.code)
+        self.assertIn("input_dataset", self.code)
 
     def test_kaggle_downloads_require_license_and_hash(self):
         self.assertIn("commercial_use_allowed", self.code)
         self.assertIn("evidence_url", self.code)
-        self.assertIn("download_url", self.code)
-        self.assertIn("actual != expected", self.code)
-        self.assertIn("url.startswith('https://')", self.code)
+        self.assertIn("staged_hash_mismatch", self.code)
+        self.assertIn("actual_sha256", self.code)
+        self.assertIn("expected_sha256", self.code)
 
     def test_checkpoint_and_session_budget_are_present(self):
         self.assertIn("SESSION_BUDGET_SECONDS", self.code)
@@ -249,6 +253,16 @@ class KaggleNotebookTests(unittest.TestCase):
         self.assertIn("if DRY_RUN or not training_complete:", self.code)
         self.assertIn("EXPECTED_EVAL_SHA", self.code)
 
+    def test_zero_historical_reviews_are_metadata_not_sft_blocker(self):
+        sft_cell = ''.join(self.nb['cells'][6]['source'])
+        self.assertIn('_sft_historical_review_record', sft_cell)
+        self.assertIn('SFT_HISTORICAL_REVIEW_RECORD', sft_cell)
+        self.assertIn('historical_review_record', sft_cell)
+        self.assertIn("'completed_opinions': 0", sft_cell)
+        self.assertIn('Não há bloqueio por 0/44', sft_cell)
+        blocker = sft_cell.split('def _sft_source_blockers', 1)[1].split('def _sft_parse_text_blocks', 1)[0]
+        self.assertNotIn('independent_reviews', blocker)
+        self.assertNotIn('completed_opinions', blocker)
     def test_historical_record_and_frozen_case_exclusion_remain(self):
         self.assertIn("historical_review_record", self.code)
         self.assertIn("casos_congelados", self.code)
@@ -256,7 +270,7 @@ class KaggleNotebookTests(unittest.TestCase):
 
     def test_load_source_text_is_defined_before_use(self):
         self.assertIn("def load_source_text(path):", self.code)
-        self.assertIn("load_source_text(r['_path'])", self.code)
+        self.assertIn('_iter_text_chunks(row["_path"])', self.code)
         self.assertIn("jsonl", self.code)
 
     def test_gate_file_and_report_use_detected_environment_output(self):
@@ -264,11 +278,12 @@ class KaggleNotebookTests(unittest.TestCase):
         self.assertIn('OUT / "relatorio_portao_dados.json"', self.code)
         self.assertIn("sys.path.insert(0, str(OUT))", self.code)
 
-    def test_dry_run_stops_before_tokenizer_and_model_floor(self):
+    def test_dry_run_counts_real_bpe_without_neural_training(self):
         self.assertIn("if DRY_RUN:", self.code)
-        self.assertIn("PREFLIGHT CONCLUÍDO", self.code)
-        self.assertIn("if not DRY_RUN:", self.code)
         self.assertIn("tok.train_from_iterator", self.code)
+        self.assertIn("_count_bpe_sources(pretraining_records", self.code)
+        self.assertIn("contagem_tokens_por_fonte.json", self.code)
+        self.assertIn("nenhum modelo/otimizador/treino neural foi criado", self.code)
         self.assertIn("if not torch.cuda.is_available() and not DRY_RUN", self.code)
         self.assertIn("o preflight pode rodar em CPU", self.code)
 
@@ -372,11 +387,14 @@ class KaggleNotebookTests(unittest.TestCase):
             output_root = root / "working" / "BACH_GPU_T4_6M"
             cache_root = root / "temp" / "bach_gpu_cache"
 
+            dataset_b = input_root / "dataset-b"
+            (dataset_b / "corpus").mkdir(parents=True)
             sources = []
             for split in ("train", "validation", "test"):
                 relative = f"corpus/{split}.txt"
                 payload = (f"texto simulado {split} para teste de execução\\n" * 8).encode("utf-8")
-                (dataset / relative).write_bytes(payload)
+                target_dataset = dataset if split == "train" else dataset_b
+                (target_dataset / relative).write_bytes(payload)
                 source_id = f"sim-{split}"
                 sources.append({
                     "id": source_id,
@@ -395,6 +413,7 @@ class KaggleNotebookTests(unittest.TestCase):
                     "quarantine": False,
                     "rejected": False,
                     "split": split,
+                    "input_dataset": "dataset" if split == "train" else "dataset-b",
                     "author": f"autor-{split}",
                     "families": {
                         "origin": f"origem-{split}",
@@ -448,25 +467,23 @@ class KaggleNotebookTests(unittest.TestCase):
                 self.assertEqual(namespace["device"].type, expected_device)
                 self.assertIs(namespace["DEVICE"], namespace["device"])
 
+                # Célula 3: gate solo e preparação dos registros a partir de várias entradas.
+                exec(compile(self.cells[2][1], "notebook-cell-3", "exec"), namespace)
+                # Célula 4: BPE + contagem; DRY_RUN não instancia Transformer.
                 if dry_run:
-                    # O preflight normal continua em CPU sem criar tokenizer, modelo ou treino.
-                    exec(compile(self.cells[2][1], "notebook-cell-3", "exec"), namespace)
+                    exec(compile(self.cells[3][1], "notebook-cell-4", "exec"), namespace)
                     self.assertTrue(namespace["DRY_RUN"])
                     self.assertNotIn("model", namespace)
                     self.assertTrue((output_root / "relatorio_portao_dados.json").is_file())
+                    self.assertTrue((output_root / "contagem_tokens_por_fonte.json").is_file())
+                    self.assertGreater(namespace["token_counts"]["train_tokens"], 0)
+                    self.assertFalse((output_root / "avaliacao_200.json").exists())
                     return namespace
 
-                # Só o simulador autoriza atravessar o gate em CPU; nenhuma célula de treino é executada.
+                # Só o simulador autoriza atravessar o gate em CPU; nenhum treino é executado.
                 namespace["DRY_RUN"] = False
-                exec(compile(self.cells[2][1], "notebook-cell-3", "exec"), namespace)
-
-                # Executa a célula real do tokenizer até, e inclusive, a criação do modelo.
-                model_cell = self.cells[3][1]
-                start = model_cell.index("    # Tokenizer Byte-BPE")
-                marker = "    model=BACHGPT().to(device)"
-                end = model_cell.index(marker, start) + len(marker)
-                model_prefix = "if not DRY_RUN:\n" + model_cell[start:end]
-                exec(compile(model_prefix, "notebook-cell-4-through-model", "exec"), namespace)
+                # Reexecuta a célula 4 no modo de prova técnica até criar o modelo.
+                exec(compile(self.cells[3][1], "notebook-cell-4-model", "exec"), namespace)
 
                 self.assertIn("model", namespace)
                 self.assertEqual(namespace["model"].device.type, expected_device)
@@ -521,7 +538,8 @@ class KaggleNotebookTests(unittest.TestCase):
         namespace = {
             "Path":Path, "hashlib":hashlib, "json":json, "re":re,
             "unicodedata":unicodedata, "Counter":Counter, "math":math,
-            "date":date
+            "date":date,
+            "SFT_HISTORICAL_REVIEW_RECORD":{"documents":44,"review_slots":132,"completed_opinions":0,"independent_reviews_claimed":False}
         }
         exec(compile(isolated, "notebook-sft-helpers", "exec"), namespace)
         return namespace
@@ -848,6 +866,71 @@ class KaggleNotebookTests(unittest.TestCase):
         self.assertIn("31_casos", self.code)
         self.assertIn("evaluation_200_opens_after_sft_complete", self.code)
         self.assertIn("frozen_cases_accessed", self.code)
+
+    def test_resolves_manifest_path_across_all_two_private_kaggle_inputs(self):
+        # Entrada A contém apenas fontes.json; entrada B contém o corpus grande.
+        source = next(source for _, source in self.cells if "def _resolve_kaggle_input_file" in source)
+        tree = ast.parse(source)
+        resolver = next(node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef) and node.name == "_resolve_kaggle_input_file")
+        isolated = ast.Module(body=[resolver], type_ignores=[])
+        ast.fix_missing_locations(isolated)
+        namespace = {"Path":Path}
+        exec(compile(isolated, "kaggle-path-resolver", "exec"), namespace)
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary) / "input"
+            part1 = root / "corpus-parte-1"
+            part2 = root / "corpus-parte-2"
+            part1.mkdir(parents=True)
+            (part1 / "fontes.json").write_text('{"sources":[]}', encoding="utf-8")
+            corpus = part2 / "corpus" / "wikipedia-pt-train.txt"
+            corpus.parent.mkdir(parents=True)
+            payload = ("Texto longo de corpus em português brasileiro.\\n" * 25000).encode("utf-8")
+            corpus.write_bytes(payload)
+            resolved, reason = namespace["_resolve_kaggle_input_file"](root, "corpus/wikipedia-pt-train.txt", dataset_name="corpus-parte-1")
+            self.assertIsNone(reason)
+            self.assertEqual(resolved, corpus.resolve())
+            self.assertEqual(hashlib.sha256(resolved.read_bytes()).hexdigest(), hashlib.sha256(payload).hexdigest())
+            self.assertGreater(resolved.stat().st_size, 500_000)
+            duplicate = part1 / "corpus" / "wikipedia-pt-train.txt"
+            duplicate.parent.mkdir(parents=True)
+            duplicate.write_bytes(payload)
+            ambiguous, reason = namespace["_resolve_kaggle_input_file"](root, "corpus/wikipedia-pt-train.txt")
+            self.assertIsNone(ambiguous)
+            self.assertIn("ambíguo", reason)
+
+    def test_streaming_bpe_count_bounds_memory_and_saves_each_source(self):
+        # Executa os helpers reais com um arquivo sintético grande e tokenizer observável.
+        source = next(text for _, text in self.cells if "def _count_bpe_sources" in text)
+        tree = ast.parse(source)
+        wanted = {"_iter_text_chunks", "_count_bpe_sources"}
+        nodes = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name in wanted]
+        isolated = ast.Module(body=nodes, type_ignores=[])
+        ast.fix_missing_locations(isolated)
+        namespace = {"Path":Path,"json":json,"DRY_RUN":True,"ESTIMATED_TOKEN_FLOOR":118_374_400,"CHUNK_CHARS":262_144}
+        exec(compile(isolated, "streaming-bpe-count", "exec"), namespace)
+        class ObservedTokenizer:
+            def __init__(self): self.max_chars=0; self.total=0
+            def get_vocab_size(self): return 4096
+            def encode(self, chunk):
+                self.max_chars=max(self.max_chars,len(chunk))
+                self.total += len(chunk)
+                return types.SimpleNamespace(ids=[1] * len(chunk))
+        with tempfile.TemporaryDirectory() as temporary:
+            root=Path(temporary)
+            large=root/"wikipedia-large.txt"
+            large.write_text(("Corpus grande para teste de fluxo e memória.\\n"*180000),encoding="utf-8")
+            self.assertGreater(large.stat().st_size,5_000_000)
+            tokenizer=ObservedTokenizer()
+            report=root/"contagem_tokens_por_fonte.json"
+            rows=[{"id":"wiki-train","split":"train","_path":large,"_sha256":"a"*64}]
+            result=namespace["_count_bpe_sources"](rows,tokenizer,2,report,"b"*64,"c"*64,chunk_chars=8192)
+            self.assertLessEqual(tokenizer.max_chars,8192)
+            self.assertEqual(tokenizer.total,len("Corpus grande para teste de fluxo e memória.\\n")*180000)
+            self.assertEqual(result["by_source"]["wiki-train"]["tokens_bpe_including_eos"],tokenizer.total+1)
+            saved=json.loads(report.read_text(encoding="utf-8"))
+            self.assertTrue(saved["completed"])
+            self.assertEqual(saved["by_source"]["wiki-train"]["sha256"],"a"*64)
+            self.assertFalse(list(root.glob("*.tmp")))
 
 if __name__ == "__main__":
     unittest.main()

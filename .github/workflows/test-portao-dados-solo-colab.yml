@@ -6,6 +6,7 @@ on:
       - "bach-colab-gpu-30m"
       - "bach-escala-intermediaria-1m"
       - "bach-escala-t4-6m-20261225"
+      - "bach-t4-corpus-multikaggle-20261225"
   pull_request:
     paths:
       - "scripts/portao_dados_solo_colab.py"
