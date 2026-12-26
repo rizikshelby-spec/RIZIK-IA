@@ -2,7 +2,7 @@
   "manifesto": {
     "descricao": "Corpus de conhecimento com fontes da BACH, crescido documento por documento pelo manifesto solo. Somente fontes licenciadas: Wikipedia em portugues sob CC BY-SA 4.0 com atribuicao e atos oficiais. Sem avaliacao de 200 e sem casos congelados em treino, busca ou exemplos.",
     "origem": "trechos curtos conferidos nas fontes em 2026-12-25",
-    "total": 67
+    "total": 74
   },
   "documentos": [
     {
@@ -607,6 +607,69 @@
       "url": "https://www.planalto.gov.br/ccivil_03/decreto-lei/del2848compilado.htm",
       "licenca": "ato oficial",
       "atribuicao": "Presidência da República, ato oficial"
+    },
+    {
+      "id": "wiki-oceano-indico",
+      "titulo": "Oceano Índico",
+      "texto": "Oceano Índico é a terceira maior das cinco divisões oceânicas do mundo, cobrindo 70 560 000 quilômetros quadrados, ou aproximadamente 20 por cento da área aquática da superfície da Terra. É limitado pela Ásia ao norte, África a oeste e Austrália a leste.",
+      "fonte": "Wikipédia em português",
+      "url": "https://pt.wikipedia.org/wiki/Oceano_%C3%8Dndico",
+      "licenca": "CC BY-SA 4.0",
+      "atribuicao": "Wikipédia em português, CC BY-SA 4.0"
+    },
+    {
+      "id": "wiki-osso",
+      "titulo": "Osso",
+      "texto": "O osso é cada uma das peças formadas por tecido rígido que compõe os esqueletos dos vertebrados. O conjunto dos ossos de um animal é o esqueleto, que sustenta o corpo e serve de apoio para os músculos, permitindo o movimento. O esqueleto humano adulto tem normalmente 206 ossos.",
+      "fonte": "Wikipédia em português",
+      "url": "https://pt.wikipedia.org/wiki/Osso",
+      "licenca": "CC BY-SA 4.0",
+      "atribuicao": "Wikipédia em português, CC BY-SA 4.0"
+    },
+    {
+      "id": "wiki-sangue",
+      "titulo": "Sangue",
+      "texto": "O sangue é um fluido corporal que percorre o sistema circulatório em animais vertebrados, formado por elementos figurados em suspensão em meio fluido, o plasma. As hemácias transportam oxigênio, os leucócitos atuam na defesa imunitária e as plaquetas na coagulação sanguínea.",
+      "fonte": "Wikipédia em português",
+      "url": "https://pt.wikipedia.org/wiki/Sangue",
+      "licenca": "CC BY-SA 4.0",
+      "atribuicao": "Wikipédia em português, CC BY-SA 4.0"
+    },
+    {
+      "id": "wiki-oxigenio",
+      "titulo": "Oxigênio",
+      "texto": "O oxigênio é um elemento químico de número atômico 8 e símbolo O. Dois átomos do elemento ligam-se para formar o dioxigênio, gás diatômico com fórmula O2, que constitui 20,8 por cento da atmosfera e é fundamental para suportar a vida terrestre.",
+      "fonte": "Wikipédia em português",
+      "url": "https://pt.wikipedia.org/wiki/Oxig%C3%AAnio",
+      "licenca": "CC BY-SA 4.0",
+      "atribuicao": "Wikipédia em português, CC BY-SA 4.0"
+    },
+    {
+      "id": "wiki-carbono",
+      "titulo": "Carbono",
+      "texto": "O carbono é um elemento químico, símbolo C, número atômico 6, sólido à temperatura ambiente. Como membro do grupo 14 da tabela periódica, é um não metal tetravalente. Entre seus alótropos mais conhecidos estão a grafite, o diamante e o carbono amorfo.",
+      "fonte": "Wikipédia em português",
+      "url": "https://pt.wikipedia.org/wiki/Carbono",
+      "licenca": "CC BY-SA 4.0",
+      "atribuicao": "Wikipédia em português, CC BY-SA 4.0"
+    },
+    {
+      "id": "wiki-ferro",
+      "titulo": "Ferro",
+      "texto": "Ferro, de símbolo Fe e número atômico 26, é um elemento químico do grupo 8 da tabela periódica. Esse metal de transição compõe grande parte do núcleo da Terra. Com pequenas quantidades de carbono, forma o aço e o ferro fundido. Ao reagir com água e oxigênio, produz a ferrugem.",
+      "fonte": "Wikipédia em português",
+      "url": "https://pt.wikipedia.org/wiki/Ferro",
+      "licenca": "CC BY-SA 4.0",
+      "atribuicao": "Wikipédia em português, CC BY-SA 4.0"
+    },
+    {
+      "id": "wiki-ouro",
+      "titulo": "Ouro",
+      "texto": "O ouro é um elemento químico com o símbolo Au e número atômico 79. É um metal brilhante, levemente amarelo-alaranjado, denso, macio, maleável e dúctil na sua forma pura. Por ser relativamente raro, é considerado um metal precioso, usado em joalheria, indústria e eletrônica.",
+      "fonte": "Wikipédia em português",
+      "url": "https://pt.wikipedia.org/wiki/Ouro",
+      "licenca": "CC BY-SA 4.0",
+      "atribuicao": "Wikipédia em português, CC BY-SA 4.0"
     }
   ]
 }
