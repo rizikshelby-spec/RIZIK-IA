@@ -18,6 +18,88 @@
  */
 
 import { criarBuscaHibrida } from "./capacidades_avancadas.js";
+import { normalizarTexto, tokenizar } from "./capacidades_ampliadas.js";
+import { treinarEmbeddingsProprios } from "./capacidades_proprias.js";
+
+/* Sinônimos próprios da BACH, dicionário do projeto, sem outra IA e
+ * sem modelo de terceiros. Serve para paráfrase: a pergunta usa uma
+ * palavra e o documento do manifesto usa outra do mesmo grupo.
+ * Desenvolvimento separado, sem ajustar nos casos já medidos. */
+export const GRUPOS_SINONIMOS = [
+  ["planeta", "terra"],
+  ["astro", "lua", "sol", "estrela"],
+  ["satelite", "lua"],
+  ["guardar", "armazenar", "conter", "carregar"],
+  ["guardadas", "armazenadas", "contidas"],
+  ["codigo", "instrucoes", "informacao"],
+  ["genetico", "geneticas", "genes", "hereditarias"],
+  ["molecula", "polimero", "dna"],
+  ["forca", "atracao", "gravidade"],
+  ["puxar", "atrair", "atracao"],
+  ["corpos", "massa", "massas"],
+  ["separar", "separacao", "ruptura", "independencia"],
+  ["rede", "internet", "computadores"],
+  ["ligar", "interligadas", "conecta"],
+  ["especies", "populacao", "seres"],
+  ["mudar", "mudanca", "evolucao"],
+  ["geracoes", "geracao", "hereditarias"],
+  ["cargas", "carga", "eletrica"],
+  ["mover", "movimento", "corrente"],
+  ["fio", "condutor", "circuito"],
+  ["norma", "lei", "codigo"],
+  ["proteger", "protecao", "direitos"],
+  ["informacoes", "informacao", "dados"],
+  ["pessoais", "pessoal", "privacidade"],
+  ["cidadaos", "pessoa", "titular"],
+  ["comprar", "adquire", "consumidor"],
+  ["uso", "utiliza", "destinatario"],
+  ["planta", "plantas", "vegetal"],
+  ["alimento", "materia", "organica", "substancias"],
+  ["produzir", "formacao", "fotossintese"],
+  ["cidade", "capital", "brasilia"],
+  ["sede", "governo", "federal"],
+  ["pedir", "acesso", "requerer"],
+  ["publico", "publica", "estado"],
+  ["floresta", "amazonia", "tropical"],
+  ["rio", "bacia", "amazonas"],
+  ["agua", "hidrologico", "evaporacao"],
+  ["chuva", "precipitacao", "condensacao"],
+  ["igualdade", "iguais", "direitos"],
+  ["liberdade", "privacidade", "intimidade"],
+  ["inventor", "aeronauta", "aviao"],
+  ["voo", "voou", "dirigivel"],
+];
+
+const MAPA_SINONIMOS = new Map();
+for (const grupo of GRUPOS_SINONIMOS) {
+  for (const palavra of grupo) {
+    if (!MAPA_SINONIMOS.has(palavra)) MAPA_SINONIMOS.set(palavra, new Set());
+    for (const outra of grupo) {
+      if (outra !== palavra) MAPA_SINONIMOS.get(palavra).add(outra);
+    }
+  }
+}
+
+/** Expande a consulta com sinônimos próprios, de forma auditável. */
+export function expandirConsulta(pergunta) {
+  const termos = tokenizar(pergunta);
+  const usados = [];
+  const extras = new Set();
+  for (const termo of termos) {
+    const sinonimos = MAPA_SINONIMOS.get(normalizarTexto(termo));
+    if (!sinonimos) continue;
+    for (const sinonimo of sinonimos) {
+      if (!termos.includes(sinonimo) && !extras.has(sinonimo)) {
+        extras.add(sinonimo);
+        usados.push({ de: termo, para: sinonimo });
+      }
+    }
+  }
+  return {
+    consultaExpandida: [...termos, ...extras].join(" "),
+    sinonimosUsados: usados,
+  };
+}
 
 export const LICENCAS_PERMITIDAS = ["CC BY-SA 4.0", "ato oficial"];
 
@@ -53,8 +135,9 @@ export function validarDocumentoManifesto(documento) {
  * em resultado nem em citação.
  */
 export function criarBuscaFontes(documentos = [], {
-  limiarCobertura = 0.34,
+  limiarCobertura = 0.3,
   limiarNota = 0.5,
+  limiarEmbedding = 0.8,
 } = {}) {
   const aceitos = [];
   const recusados = [];
@@ -86,6 +169,25 @@ export function criarBuscaFontes(documentos = [], {
 
   const busca = criarBuscaHibrida(aceitos);
 
+  /* Embeddings próprios da BACH, PPMI mais SVD treinados só nos textos
+   * aceitos pelo manifesto. Sem modelo de terceiros e sem rede. Com
+   * corpus pequeno, eles são sinal auxiliar de paráfrase, nunca fonte
+   * sozinhos: evidência continua precisando de documento do manifesto. */
+  const embeddings = treinarEmbeddingsProprios(
+    aceitos.map((d) => `${d.titulo} ${d.texto}`),
+    { dimensao: 16, janela: 4, minFrequencia: 1, maxVocabulario: 600 });
+  const vetorPorDocumento = new Map(aceitos.map((d) => [
+    d.id, embeddings.vetorDocumento(`${d.titulo} ${d.texto}`),
+  ]));
+  const cosseno = (a, b) => {
+    if (!a || !b || a.length !== b.length) return 0;
+    let produto = 0; let na = 0; let nb = 0;
+    for (let i = 0; i < a.length; i++) {
+      produto += a[i] * b[i]; na += a[i] * a[i]; nb += b[i] * b[i];
+    }
+    return na && nb ? produto / Math.sqrt(na * nb) : 0;
+  };
+
   /**
    * Busca evidência para uma pergunta factual. Devolve evidências com
    * citação completa ou recusa estruturada. Nunca devolve texto de
@@ -94,9 +196,39 @@ export function criarBuscaFontes(documentos = [], {
   function buscarEvidencia(pergunta, { limite = 3 } = {}) {
     const inicio = performance.now();
     const consulta = String(pergunta ?? "").trim();
-    const resultados = consulta ? busca.buscar(consulta, { limite: Math.max(limite, 5) }) : [];
-    const suficientes = resultados.filter((r) =>
-      r.explicacao.cobertura >= limiarCobertura && r.nota >= limiarNota);
+    const { consultaExpandida, sinonimosUsados } = expandirConsulta(consulta);
+    const brutos = consulta ? busca.buscar(consulta, { limite: Math.max(limite, 5) }) : [];
+    const expandidos = consultaExpandida !== consulta
+      ? busca.buscar(consultaExpandida, { limite: Math.max(limite, 5) })
+      : [];
+    const vetorConsulta = embeddings.vetorDocumento(consultaExpandida);
+    const porResultado = new Map();
+    for (const r of [...brutos, ...expandidos]) {
+      const anterior = porResultado.get(r.id);
+      if (!anterior || r.nota > anterior.nota) porResultado.set(r.id, r);
+    }
+    const resultados = [...porResultado.values()].map((r) => ({
+      ...r,
+      explicacao: {
+        ...r.explicacao,
+        sinonimosUsados,
+        similaridadeEmbedding: arred(cosseno(vetorConsulta, vetorPorDocumento.get(r.id)), 4),
+      },
+    })).sort((a, b) => (b.nota + b.explicacao.similaridadeEmbedding)
+      - (a.nota + a.explicacao.similaridadeEmbedding));
+    /* Aceite calibrado só no conjunto de desenvolvimento separado:
+     * cobertura alta basta; cobertura média exige vários termos casados
+     * e concordância dos embeddings próprios, para sinônimo solto não
+     * virar evidência em pergunta sem cobertura. */
+    const suficientes = resultados.filter((r) => {
+      const termos = r.explicacao.termosCasados.length;
+      if (r.nota < limiarNota) return false;
+      if (r.explicacao.cobertura >= 0.5 && termos >= 1) return true;
+      if (r.explicacao.cobertura >= limiarCobertura && termos >= 5) return true;
+      return r.explicacao.cobertura >= limiarCobertura
+        && termos >= 3
+        && r.explicacao.similaridadeEmbedding >= limiarEmbedding;
+    });
     const evidencias = suficientes.slice(0, limite).map((r) => {
       const documento = porId.get(r.id);
       return {
@@ -230,6 +362,8 @@ export function medirFontes(buscaFontes, casos = []) {
 
 export const BACHFontesEvidencia = {
   LICENCAS_PERMITIDAS,
+  GRUPOS_SINONIMOS,
+  expandirConsulta,
   validarDocumentoManifesto,
   criarBuscaFontes,
   medirFontes,

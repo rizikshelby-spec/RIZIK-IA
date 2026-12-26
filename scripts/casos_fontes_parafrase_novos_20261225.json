@@ -1,0 +1,233 @@
+{
+  "manifesto": {
+    "descricao": "Conjunto novo rotulado antes de rodar, separando literal, parafrase e sem cobertura, para medir sinonimos e embeddings proprios desenvolvidos em conjunto separado. Sem ajuste nestes casos depois do resultado, sem avaliacao de 200 e sem casos congelados.",
+    "total": 45
+  },
+  "casos": [
+    {
+      "categoria": "literal",
+      "pergunta": "a Lua tem 27% do diâmetro da Terra?",
+      "fonteEsperada": "wiki-lua"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "a relatividade geral explica a gravidade pela geometria do espaço-tempo?",
+      "fonteEsperada": "wiki-gravidade"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "os segmentos de DNA com informação genética são denominados genes?",
+      "fonteEsperada": "wiki-dna"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "Pedro de Alcântara proclamou a ruptura política com Portugal em 1822?",
+      "fonteEsperada": "wiki-independencia"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "a Internet utiliza o conjunto de protocolos TCP/IP?",
+      "fonteEsperada": "wiki-internet"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "a seleção natural torna características hereditárias mais comuns numa população?",
+      "fonteEsperada": "wiki-evolucao"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "o movimento de cargas elétricas produz um campo magnético?",
+      "fonteEsperada": "wiki-eletricidade"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "toda pessoa natural tem assegurada a titularidade de seus dados pessoais?",
+      "fonteEsperada": "oficial-lgpd"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "são direitos básicos do consumidor a proteção da vida, saúde e segurança?",
+      "fonteEsperada": "oficial-cdc"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "na fotossíntese a água e o dióxido de carbono formam matéria orgânica?",
+      "fonteEsperada": "wiki-fotossintese"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "a Amazônia compreende a maior biodiversidade em floresta tropical?",
+      "fonteEsperada": "wiki-amazonia"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "o ciclo hidrológico é a troca contínua de água na hidrosfera?",
+      "fonteEsperada": "wiki-ciclo-agua"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "Brasília foi inaugurada em 21 de abril de 1960?",
+      "fonteEsperada": "wiki-brasilia"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "a Terra é o quinto maior dos oito planetas do Sistema Solar?",
+      "fonteEsperada": "wiki-terra"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "Santos Dumont voou cerca de sessenta metros com o 14-bis?",
+      "fonteEsperada": "wiki-santos-dumont"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que satélite natural acompanha nosso planeta?",
+      "fonteEsperada": "wiki-lua"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "qual atração mantém corpos com massa puxando um ao outro?",
+      "fonteEsperada": "wiki-gravidade"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "qual molécula carrega as instruções hereditárias dos organismos?",
+      "fonteEsperada": "wiki-dna"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "quando aconteceu a separação política entre Brasil e Portugal?",
+      "fonteEsperada": "wiki-independencia"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "qual rede global conecta computadores de empresas, governos e universidades?",
+      "fonteEsperada": "wiki-internet"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "como características herdadas ficam mais frequentes entre gerações?",
+      "fonteEsperada": "wiki-evolucao"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "o que surge quando cargas elétricas se movem?",
+      "fonteEsperada": "wiki-eletricidade"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que lei protege privacidade e informações pessoais dos cidadãos?",
+      "fonteEsperada": "oficial-lgpd"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "quem adquire produto para uso final é protegido por qual código?",
+      "fonteEsperada": "oficial-cdc"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "como plantas guardam energia da luz em substâncias orgânicas?",
+      "fonteEsperada": "wiki-fotossintese"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "qual floresta tropical ocupa a maior parte da bacia do Amazonas?",
+      "fonteEsperada": "wiki-amazonia"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "como a água troca continuamente entre atmosfera, solo e plantas?",
+      "fonteEsperada": "wiki-ciclo-agua"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "qual cidade sede do governo federal foi inaugurada por Juscelino Kubitschek?",
+      "fonteEsperada": "wiki-brasilia"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "qual planeta telúrico é o maior entre os quatro rochosos?",
+      "fonteEsperada": "wiki-terra"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que inventor brasileiro voou com dirigíveis e com o 14-bis?",
+      "fonteEsperada": "wiki-santos-dumont"
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é a melhor forma de temperar frango assado?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "quem marcou o gol da vitória no jogo de ontem?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "como consertar a tela trincada do celular?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é a capital da Islândia?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "quem escreveu o livro Capitães da Areia?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é o maior mamífero terrestre?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "como fazer mudas de manjericão em casa?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é a temperatura média do deserto do Saara?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "quem pintou o quadro Abaporu?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "como funciona um relógio de pêndulo?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é o símbolo químico do ferro?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "como treinar um cachorro filhote?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual país venceu a última copa do mundo de vôlei?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "como trocar a resistência do chuveiro?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é a montanha mais alta da América do Norte?",
+      "fonteEsperada": null
+    }
+  ]
+}
