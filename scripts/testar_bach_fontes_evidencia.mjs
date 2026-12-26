@@ -14,7 +14,7 @@ assert.equal(auditarSemIAExterna(fonte).ok, true);
 const semente = JSON.parse(
   readFileSync(new URL("../data/fontes_semente_20261225.json", import.meta.url), "utf8"));
 const busca = criarBuscaFontes(semente.documentos);
-assert.equal(busca.total(), 57);
+assert.equal(busca.total(), 67);
 assert.equal(busca.recusados().length, 0);
 
 // Manifesto recusa documento sem licença clara, sem endereço ou sem atribuição.

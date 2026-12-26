@@ -1,0 +1,133 @@
+{
+  "manifesto": {
+    "descricao": "Desenvolvimento separado corpus 67, sem usar os 60 casos medidos, sem avaliacao de 200 e sem congelados.",
+    "total": 25
+  },
+  "casos": [
+    {
+      "categoria": "aceita",
+      "pergunta": "planeta vermelho",
+      "fonteEsperada": "wiki-marte"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "segundo maior oceano",
+      "fonteEsperada": "wiki-oceano-atlantico"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "rio da integração nacional",
+      "fonteEsperada": "wiki-rio-sao-francisco"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "maior planeta",
+      "fonteEsperada": "wiki-jupiter"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "órgão que bombeia sangue",
+      "fonteEsperada": "wiki-coracao"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "centro do sistema nervoso",
+      "fonteEsperada": "wiki-cerebro"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "anéis de gelo ao redor de planeta",
+      "fonteEsperada": "wiki-aneis-saturno"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "órgão das trocas gasosas",
+      "fonteEsperada": "wiki-pulmao"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "molécula H2O",
+      "fonteEsperada": "wiki-agua"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "não há crime sem lei",
+      "fonteEsperada": "oficial-codigo-penal"
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "quem descobriu a insulina?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é o maior peixe?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é a velocidade de um barco?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é o telefone da padaria?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "como fazer arroz?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é a capital do Peru?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "quantos habitantes tem Goiânia?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é a altura de um prédio?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "como trocar o chuveiro?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é a língua oficial da França?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "ambiguo",
+      "pergunta": "oceano segundo maior, não o maior",
+      "fonteEsperada": "wiki-oceano-atlantico"
+    },
+    {
+      "categoria": "ambiguo",
+      "pergunta": "planeta vermelho, não o maior",
+      "fonteEsperada": "wiki-marte"
+    },
+    {
+      "categoria": "ambiguo",
+      "pergunta": "código de crime, não civil",
+      "fonteEsperada": "oficial-codigo-penal"
+    },
+    {
+      "categoria": "ambiguo",
+      "pergunta": "órgão do sangue, não do ar",
+      "fonteEsperada": "wiki-coracao"
+    },
+    {
+      "categoria": "ambiguo",
+      "pergunta": "órgão do ar, não do sangue",
+      "fonteEsperada": "wiki-pulmao"
+    }
+  ]
+}
