@@ -302,6 +302,36 @@ export const CONCEITOS_CONTROLADOS = [
   [/\bdna\b/, "acido desoxirribonucleico dna"],
   [/\bdireito de quem compra\b|\bprotege o consumidor\b/, "consumidor"],
   [/\bsaude publica\b/, "saude sus"],
+  [/\bsavana\b/, "cerrado savana"],
+  [/\bfloresta tropical\b|\bfloresta da bacia\b|\bfloresta amazonica\b/, "amazonia floresta"],
+  [/\bsessenta anos ou mais\b|\bpessoa idosa\b|\bidoso\b|\bidosa\b/, "estatuto pessoa idosa"],
+  [/\bpainel solar\b|\bpainel fotovoltaico\b|\bfotovoltaico\b/, "energia solar"],
+  [/\brio caudaloso\b|\bmaior vazao\b|\bdesagua no atlantico\b/, "rio amazonas"],
+  [/\bacabou com a escravidao\b|\bextinguiu a escravidao\b|\baboliu a escravidao\b/, "lei aurea escravidao"],
+  [/\bgrito do ipiranga\b|\bindependencia do brasil\b/, "independencia grito ipiranga"],
+  [/\bcapital planejada\b|\bcapital do brasil\b/, "brasilia capital"],
+  [/\bciclo da agua\b|\bmove a agua\b/, "ciclo agua"],
+  [/\batrai corpos\b|\bforca de atracao\b/, "gravidade atracao"],
+  [/\bimuniza\b|\bimunizacao\b/, "vacina imunizacao"],
+  [/\bbioma alagado\b/, "pantanal bioma"],
+  [/\bsequencia logica\b/, "algoritmo sequencia"],
+  [/\bgases que aquecem\b|\baquecem o planeta\b/, "gases efeito estufa"],
+  [/\bpadrao climatico\b|\blongo prazo\b.*\btempo\b/, "clima padrao"],
+  [/\bguarda genes\b|\bsubstancia.*genes\b/, "dna genes"],
+  [/\bunidade estrutural\b/, "celula unidade"],
+  [/\brede mundial\b/, "internet rede"],
+  [/\bmaquina programavel\b/, "computador maquina"],
+  [/\bcrianca e adolescente\b|\bmenor de idade\b/, "crianca adolescente eca"],
+  [/\bproduto com defeito\b|\bdireitos do consumidor\b/, "consumidor codigo"],
+  [/\bprotecao de dados\b|\bprivacidade de dados\b/, "dados pessoais lgpd"],
+  [/\bsistema unico de saude\b|\bposto de saude\b/, "saude sus"],
+  [/\bproclamacao da republica\b|\bfim do imperio\b/, "proclamacao republica"],
+  [/\bplaneta terra\b|\bnosso planeta\b/, "terra planeta"],
+  [/\bcorrente eletrica\b|\bcarga eletrica\b/, "eletricidade corrente"],
+  [/\bselecao natural\b|\bmudanca das especies\b/, "evolucao especies"],
+  [/\blinguagem falada no brasil\b|\bportugues do brasil\b/, "portugues brasileiro"],
+  [/\bestudo dos numeros\b|\bciencia dos numeros\b/, "matematica numeros"],
+  [/\bmenor unidade da materia\b|\bparticula da materia\b/, "atomo materia"],
 ];
 
 export function expandirConceitos(consulta) {
@@ -493,11 +523,29 @@ export function criarBuscaFontes(documentos = [], {
     });
     /* Recusa por ambiguidade: dois documentos aceitos empatados em
      * nota e cobertura, sem termo que desempate, não viram resposta. */
+    /* Desempate entre vizinhos por sinais auditáveis, sem chute:
+     * conceito controlado apontando o título, termo do título na
+     * pergunta, cobertura e nota. Recusa por ambiguidade só quando
+     * nem o desempate separa os dois primeiros. */
+    const conceitos = expandirConceitos(consulta);
+    const pontuarDesempate = (r) => {
+      const titulo = porId.get(r.id)?.titulo ?? "";
+      const tituloTermos = tokenizar(titulo);
+      const consultaTermos = tokenizar(consultaComFormas);
+      let pontos = 0;
+      if (conceitos.some((c) => tokenizar(c).some((t) => tituloTermos.includes(t)))) pontos += 3;
+      if (consultaTermos.some((t) => t.length >= 3 && tituloTermos.some((tt) => tt === t || radical(tt) === radical(t)))) pontos += 2;
+      pontos += r.explicacao.cobertura;
+      pontos += Math.min(r.nota, 5) / 10;
+      return pontos;
+    };
+    suficientes.sort((x, y) => pontuarDesempate(y) - pontuarDesempate(x));
     if (suficientes.length >= 2) {
       const [a, b] = suficientes;
       const empateNota = Math.abs(a.nota - b.nota) <= 0.02 * Math.max(a.nota, b.nota, 1);
       const empateCobertura = a.explicacao.cobertura === b.explicacao.cobertura;
-      if (empateNota && empateCobertura && a.id !== b.id) {
+      const empateDesempate = Math.abs(pontuarDesempate(a) - pontuarDesempate(b)) < 0.5;
+      if (empateNota && empateCobertura && empateDesempate && a.id !== b.id) {
         return {
           encontrou: false, decisao: "recusa_por_ambiguidade",
           motivo: "dois_documentos_empatados_sem_desempate",
