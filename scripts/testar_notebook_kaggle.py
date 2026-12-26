@@ -256,7 +256,7 @@ class KaggleNotebookTests(unittest.TestCase):
         source = "".join(self.nb["cells"][5]["source"])
         tree = ast.parse(source)
         wanted = {"_resume_compatibility_reasons", "_load_compatible_resume_checkpoint", "_discover_compatible_resume_checkpoint"}
-        functions = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name in wanted]
+        functions = [node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef) and node.name in wanted]
         self.assertEqual({node.name for node in functions}, wanted)
         namespace = {"Path": Path, "re": __import__("re"), "json": json}
         exec(compile(ast.Module(body=functions, type_ignores=[]), "resume_helpers", "exec"), namespace)
@@ -316,7 +316,7 @@ class KaggleNotebookTests(unittest.TestCase):
         source = "".join(self.nb["cells"][5]["source"])
         tree = ast.parse(source)
         restore = next(
-            node for node in tree.body
+            node for node in ast.walk(tree)
             if isinstance(node, ast.If) and isinstance(node.test, ast.Compare)
             and ast.unparse(node.test).startswith("resume_payload is not None")
         )
