@@ -1,0 +1,208 @@
+{
+  "manifesto": {
+    "descricao": "Perguntas novas rotuladas antes de rodar, separando literal, parafrase e sem cobertura. Sem avaliacao de 200 e sem casos congelados. Nao ajustar limiar nestes casos depois do resultado.",
+    "total": 40
+  },
+  "casos": [
+    {
+      "categoria": "literal",
+      "pergunta": "Lua é o único satélite natural da Terra?",
+      "fonteEsperada": "wiki-lua"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "a gravidade é a força de atração entre corpos com massa?",
+      "fonteEsperada": "wiki-gravidade"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "DNA é um polímero de duas cadeias que formam uma dupla hélice?",
+      "fonteEsperada": "wiki-dna"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "o Grito do Ipiranga ocorreu em 7 de setembro de 1822?",
+      "fonteEsperada": "wiki-independencia"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "a Internet é um sistema global de redes de computadores interligadas?",
+      "fonteEsperada": "wiki-internet"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "evolução é a mudança das características hereditárias de uma população?",
+      "fonteEsperada": "wiki-evolucao"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "eletricidade é o conjunto de fenômenos associados à carga elétrica?",
+      "fonteEsperada": "wiki-eletricidade"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "a LGPD dispõe sobre o tratamento de dados pessoais?",
+      "fonteEsperada": "oficial-lgpd"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "consumidor é quem adquire produto ou serviço como destinatário final?",
+      "fonteEsperada": "oficial-cdc"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "fotossíntese capta energia da luz e guarda em substâncias orgânicas?",
+      "fonteEsperada": "wiki-fotossintese"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "Brasília é a capital federal do Brasil?",
+      "fonteEsperada": "wiki-brasilia"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "todos são iguais perante a lei segundo o artigo 5º?",
+      "fonteEsperada": "oficial-constituicao-art5"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "qual é o satélite que gira em torno do nosso planeta?",
+      "fonteEsperada": "wiki-lua"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "por que os corpos com massa se atraem segundo Newton?",
+      "fonteEsperada": "wiki-gravidade"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "onde ficam guardadas as instruções genéticas dos seres vivos?",
+      "fonteEsperada": "wiki-dna"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "quando o Brasil rompeu politicamente com Portugal?",
+      "fonteEsperada": "wiki-independencia"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que rede mundial liga milhões de computadores com TCP/IP?",
+      "fonteEsperada": "wiki-internet"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "como características hereditárias mudam de geração em geração por seleção natural?",
+      "fonteEsperada": "wiki-evolucao"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "o movimento de cargas elétricas forma o quê?",
+      "fonteEsperada": "wiki-eletricidade"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "qual lei protege a privacidade e os dados pessoais no Brasil?",
+      "fonteEsperada": "oficial-lgpd"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "quais são os direitos básicos de quem compra produto ou serviço?",
+      "fonteEsperada": "oficial-cdc"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "como as plantas transformam luz em matéria orgânica e soltam oxigênio?",
+      "fonteEsperada": "wiki-fotossintese"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "qual floresta tropical cobre a maior parte da bacia amazônica?",
+      "fonteEsperada": "wiki-amazonia"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que lei garante publicidade como regra e sigilo como exceção?",
+      "fonteEsperada": "oficial-lei-acesso-informacao"
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é a receita de pão de queijo mineiro?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "quem venceu a corrida de fórmula um no domingo?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é a cotação do euro neste momento?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "como trocar o pneu de uma bicicleta aro 29?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é a capital da Nova Zelândia?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "quem escreveu o romance Grande Sertão Veredas?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é o rio mais longo da África?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "como funciona uma geladeira por dentro?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "quantos habitantes tem a cidade de Paris hoje?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "quem compôs a Nona Sinfonia?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é o símbolo químico da prata?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "como podar uma roseira no inverno?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual time tem mais títulos do campeonato brasileiro?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "como fazer backup do celular sem computador?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é a montanha mais alta dos Andes?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "quem descobriu a penicilina?",
+      "fonteEsperada": null
+    }
+  ]
+}
