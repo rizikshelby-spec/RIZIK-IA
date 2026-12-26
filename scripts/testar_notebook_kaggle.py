@@ -249,6 +249,68 @@ class KaggleNotebookTests(unittest.TestCase):
         self.assertIn("training_complete = tokens_seen >= required_tokens", self.code)
         self.assertIn("checkpoint_", self.code)
 
+    def test_resume_checkpoint_discovery_selects_highest_compatible_and_rejects_missing_or_incompatible(self):
+        import ast
+        from tempfile import TemporaryDirectory
+
+        source = "".join(self.nb["cells"][5]["source"])
+        tree = ast.parse(source)
+        wanted = {"_resume_compatibility_reasons", "_load_compatible_resume_checkpoint", "_discover_compatible_resume_checkpoint"}
+        functions = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name in wanted]
+        self.assertEqual({node.name for node in functions}, wanted)
+        namespace = {"Path": Path, "re": __import__("re"), "json": json}
+        exec(compile(ast.Module(body=functions, type_ignores=[]), "resume_helpers", "exec"), namespace)
+
+        compatibility = {
+            "architecture": {"vocab": 4096, "context": 512, "width": 256, "layers": 6, "heads": 8, "params": 5918720},
+            "tokenizer_sha256": "a" * 64,
+            "data_splits": {"train": {"sha256": "b" * 64, "tokens": 118374400}},
+        }
+        good = {"resume_compatibility": compatibility, "step": 14450, "model": {"weights": "trained"}, "optimizer": {"state": "saved"}}
+        lower = {**good, "step": 100}
+        incompatible = {**good, "resume_compatibility": {**compatibility, "tokenizer_sha256": "c" * 64}}
+
+        class FakeTorch:
+            def __init__(self, payloads): self.payloads = payloads
+            def load(self, path, **kwargs): return self.payloads[Path(path).name]
+
+        with TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            first = root / "a" / "checkpoint_111111111111.pt"
+            second = root / "b" / "checkpoint_222222222222.pt"
+            rejected = root / "c" / "checkpoint_333333333333.pt"
+            for path in (first, second, rejected):
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(b"fake checkpoint")
+            fake = FakeTorch({first.name: lower, second.name: good, rejected.name: incompatible})
+            (selected, rejected_rows) = namespace["_discover_compatible_resume_checkpoint"](root, compatibility, fake)
+            self.assertEqual(selected[0], 14450)
+            self.assertEqual(selected[1], second)
+            self.assertEqual(len(rejected_rows), 1)
+            loaded = namespace["_load_compatible_resume_checkpoint"](second, compatibility, fake)
+            self.assertEqual(loaded["step"], 14450)
+
+        with TemporaryDirectory() as temporary:
+            with self.assertRaisesRegex(RuntimeError, "nenhum checkpoint compatível"):
+                namespace["_discover_compatible_resume_checkpoint"](Path(temporary), compatibility, FakeTorch({}))
+
+        with TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            bad = root / "checkpoint_444444444444.pt"
+            bad.write_bytes(b"fake checkpoint")
+            with self.assertRaisesRegex(RuntimeError, "nenhum checkpoint compatível"):
+                namespace["_discover_compatible_resume_checkpoint"](root, compatibility, FakeTorch({bad.name: incompatible}))
+
+    def test_kaggle_resume_fails_closed_before_optimizer_if_checkpoint_is_missing(self):
+        cell = "".join(self.nb["cells"][5]["source"])
+        self.assertIn("elif RUNTIME == 'kaggle':", cell)
+        self.assertIn("RETOMADA BLOQUEADA: nenhum checkpoint compatível", cell)
+        self.assertIn("if RUNTIME == 'kaggle' and resume_payload is None:", cell)
+        self.assertLess(cell.index("if RUNTIME == 'kaggle' and resume_payload is None:"), cell.index("optimizer=torch.optim.AdamW"))
+        self.assertIn("CKPT=OUT/f'checkpoint_{RESUME_COMPAT_TAG}.pt'", cell)
+        self.assertNotIn("CKPT=OUT/f'checkpoint_{CONFIG_SHA[:12]}.pt'", cell)
+        self.assertNotIn("treino reiniciado de baseline", cell)
+
     def test_eval_200_is_skipped_until_training_is_complete(self):
         self.assertIn("if DRY_RUN or not training_complete:", self.code)
         self.assertIn("EXPECTED_EVAL_SHA", self.code)
