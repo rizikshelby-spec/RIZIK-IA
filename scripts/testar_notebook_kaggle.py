@@ -311,6 +311,55 @@ class KaggleNotebookTests(unittest.TestCase):
         self.assertNotIn("CKPT=OUT/f'checkpoint_{CONFIG_SHA[:12]}.pt'", cell)
         self.assertNotIn("treino reiniciado de baseline", cell)
 
+    def test_resume_payload_is_loaded_into_model_and_optimizer(self):
+        import ast
+        source = "".join(self.nb["cells"][5]["source"])
+        tree = ast.parse(source)
+        restore = next(
+            node for node in tree.body
+            if isinstance(node, ast.If) and isinstance(node.test, ast.Compare)
+            and ast.unparse(node.test).startswith("resume_payload is not None")
+        )
+
+        class Model:
+            def __init__(self): self.loaded = None
+            def load_state_dict(self, state): self.loaded = state
+
+        class Optimizer:
+            def __init__(self): self.loaded = None; self.param_groups = [{"lr": 0, "weight_decay": 0}]
+            def load_state_dict(self, state): self.loaded = state
+
+        class Scaler:
+            def __init__(self): self.loaded = None
+            def load_state_dict(self, state): self.loaded = state
+
+        payload = {
+            "model": {"weight": "trained"},
+            "optimizer": {"momentum": "restored"},
+            "scaler": {"scale": 128},
+            "config": {"amp_dtype": "float16", "micro_batch": 2, "grad_accum": 3},
+            "step": 14450,
+            "tokens_seen": 118374400,
+            "best_val": 4.0596,
+            "history": [{"step": 14450, "validation_loss": 4.0596}],
+        }
+        model, optimizer, scaler = Model(), Optimizer(), Scaler()
+        namespace = {
+            "resume_payload": payload, "model": model, "optimizer": optimizer, "scaler": scaler,
+            "LEARNING_RATE": 0.0001, "WEIGHT_DECAY": 0.01, "AMP_DTYPE": "float16",
+            "MICRO_BATCH": 2, "CONTEXT": 512, "GRAD_ACCUM": 3, "CONFIG_SHA": "new-config",
+            "resume_notes": [], "CKPT": Path("checkpoint.pt"), "torch": types.SimpleNamespace(),
+            "print": lambda *args, **kwargs: None,
+        }
+        exec(compile(ast.Module(body=[restore], type_ignores=[]), "restore_checkpoint", "exec"), namespace)
+        self.assertEqual(model.loaded, payload["model"])
+        self.assertEqual(optimizer.loaded, payload["optimizer"])
+        self.assertEqual(scaler.loaded, payload["scaler"])
+        self.assertEqual(namespace["start_step"], 14450)
+        self.assertEqual(namespace["tokens_seen"], 118374400)
+        self.assertEqual(namespace["best_val"], 4.0596)
+        self.assertEqual(namespace["history"], payload["history"])
+
     def test_eval_200_is_skipped_until_training_is_complete(self):
         self.assertIn("if DRY_RUN or not training_complete:", self.code)
         self.assertIn("EXPECTED_EVAL_SHA", self.code)
