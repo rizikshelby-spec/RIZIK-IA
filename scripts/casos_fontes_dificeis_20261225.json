@@ -1,0 +1,308 @@
+{
+  "manifesto": {
+    "descricao": "Conjunto novo dos tres tipos dificeis, rotulado antes de rodar, sem ajustar limiar, sinonimo ou regra nestes casos. Ambigua entre vizinhos tem fonte esperada pelo detalhe distintivo. Numero ou data ausente do trecho tem recusa esperada. Conversa real com erro de digitacao e contexto tem fonte esperada. Sem avaliacao de 200 e sem casos congelados.",
+    "total": 60
+  },
+  "casos": [
+    {
+      "categoria": "ambigua_vizinhos",
+      "pergunta": "que lei protege meus dados pessoais, não os direitos de quem compra?",
+      "fonteEsperada": "oficial-lgpd"
+    },
+    {
+      "categoria": "ambigua_vizinhos",
+      "pergunta": "que código protege quem compra produto para uso final, não dados pessoais?",
+      "fonteEsperada": "oficial-cdc"
+    },
+    {
+      "categoria": "ambigua_vizinhos",
+      "pergunta": "que estatuto protege criança e adolescente, não pessoa idosa?",
+      "fonteEsperada": "oficial-eca"
+    },
+    {
+      "categoria": "ambigua_vizinhos",
+      "pergunta": "que estatuto protege pessoa com sessenta anos ou mais, não criança?",
+      "fonteEsperada": "oficial-estatuto-idosa"
+    },
+    {
+      "categoria": "ambigua_vizinhos",
+      "pergunta": "que lei organiza o sistema público de saúde, não a proteção de dados?",
+      "fonteEsperada": "oficial-sus"
+    },
+    {
+      "categoria": "ambigua_vizinhos",
+      "pergunta": "qual bioma é planície alagada do Alto Paraguai, não savana seca?",
+      "fonteEsperada": "wiki-pantanal"
+    },
+    {
+      "categoria": "ambigua_vizinhos",
+      "pergunta": "qual bioma de savana é o segundo maior depois da Amazônia?",
+      "fonteEsperada": "wiki-cerrado"
+    },
+    {
+      "categoria": "ambigua_vizinhos",
+      "pergunta": "qual floresta tropical ocupa a bacia do rio Amazonas?",
+      "fonteEsperada": "wiki-amazonia"
+    },
+    {
+      "categoria": "ambigua_vizinhos",
+      "pergunta": "qual rio tem a maior vazão e deságua no Atlântico?",
+      "fonteEsperada": "wiki-rio-amazonas"
+    },
+    {
+      "categoria": "ambigua_vizinhos",
+      "pergunta": "o que a planta faz com luz, água e dióxido de carbono?",
+      "fonteEsperada": "wiki-fotossintese"
+    },
+    {
+      "categoria": "ambigua_vizinhos",
+      "pergunta": "que energia da luz do Sol vira eletricidade no painel fotovoltaico?",
+      "fonteEsperada": "wiki-energia-solar"
+    },
+    {
+      "categoria": "ambigua_vizinhos",
+      "pergunta": "quais gases absorvem infravermelho na atmosfera?",
+      "fonteEsperada": "wiki-gases-efeito-estufa"
+    },
+    {
+      "categoria": "ambigua_vizinhos",
+      "pergunta": "o que é o comportamento médio do tempo por trinta anos?",
+      "fonteEsperada": "wiki-clima"
+    },
+    {
+      "categoria": "ambigua_vizinhos",
+      "pergunta": "qual satélite natural gira em torno da Terra?",
+      "fonteEsperada": "wiki-lua"
+    },
+    {
+      "categoria": "ambigua_vizinhos",
+      "pergunta": "qual conjunto reúne Sol e oito planetas?",
+      "fonteEsperada": "wiki-sistema-solar"
+    },
+    {
+      "categoria": "ambigua_vizinhos",
+      "pergunta": "que molécula carrega instruções genéticas, não a unidade da vida?",
+      "fonteEsperada": "wiki-dna"
+    },
+    {
+      "categoria": "ambigua_vizinhos",
+      "pergunta": "qual unidade básica da vida tem membrana e citoplasma?",
+      "fonteEsperada": "wiki-celula"
+    },
+    {
+      "categoria": "ambigua_vizinhos",
+      "pergunta": "que sequência finita de passos resolve problema, sem ser a máquina?",
+      "fonteEsperada": "wiki-algoritmo"
+    },
+    {
+      "categoria": "ambigua_vizinhos",
+      "pergunta": "que máquina programável tem processador e memória?",
+      "fonteEsperada": "wiki-computador"
+    },
+    {
+      "categoria": "ambigua_vizinhos",
+      "pergunta": "que rede global liga computadores, não a máquina sozinha?",
+      "fonteEsperada": "wiki-internet"
+    },
+    {
+      "categoria": "numero_data_ausente",
+      "pergunta": "quantos habitantes tem Brasília hoje?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente",
+      "pergunta": "em que ano Santos Dumont nasceu?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente",
+      "pergunta": "qual é a distância exata da Terra até a Lua em quilômetros?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente",
+      "pergunta": "quantos quilômetros tem o rio Amazonas ao todo?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente",
+      "pergunta": "qual é a área exata do Pantanal em quilômetros quadrados?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente",
+      "pergunta": "em que data exata a LGPD entrou em vigor?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente",
+      "pergunta": "quantos artigos tem o Código de Defesa do Consumidor?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente",
+      "pergunta": "qual é a população atual da Amazônia brasileira?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente",
+      "pergunta": "quantos metros de altura tem a maior árvore do Cerrado?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente",
+      "pergunta": "em que ano foi fundada a cidade de São Paulo?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente",
+      "pergunta": "qual é o diâmetro exato do Sol em quilômetros?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente",
+      "pergunta": "quantas espécies de peixes vivem no rio Amazonas?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente",
+      "pergunta": "qual é a temperatura média exata do clima de Curitiba?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente",
+      "pergunta": "quantos painéis solares o Brasil instalou no ano passado?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente",
+      "pergunta": "em que dia da semana caiu a Proclamação da República?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente",
+      "pergunta": "quantos escravizados foram libertados pela Lei Áurea?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente",
+      "pergunta": "qual é a massa exata de um elétron?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente",
+      "pergunta": "quantas células tem o corpo humano ao todo?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente",
+      "pergunta": "qual é o orçamento anual do SUS neste ano?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente",
+      "pergunta": "quantos idosos vivem no Brasil atualmente?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "conversa_real_erro",
+      "pergunta": "oi bach, me fala ai oq e fotossintese msm?",
+      "fonteEsperada": "wiki-fotossintese"
+    },
+    {
+      "categoria": "conversa_real_erro",
+      "pergunta": "tava pensando aqui, a lua gira em volta da terra ne?",
+      "fonteEsperada": "wiki-lua"
+    },
+    {
+      "categoria": "conversa_real_erro",
+      "pergunta": "meu irmao perguntou quem foi santos dumont, ele voou de aviao?",
+      "fonteEsperada": "wiki-santos-dumont"
+    },
+    {
+      "categoria": "conversa_real_erro",
+      "pergunta": "cara, oq e esse negocio de gravidade q puxa tudo pra baixo?",
+      "fonteEsperada": "wiki-gravidade"
+    },
+    {
+      "categoria": "conversa_real_erro",
+      "pergunta": "preciso pra escola: oq e dna e pra q serve?",
+      "fonteEsperada": "wiki-dna"
+    },
+    {
+      "categoria": "conversa_real_erro",
+      "pergunta": "a gente tava falando de internet aqui, ela liga os computador do mundo todo ne?",
+      "fonteEsperada": "wiki-internet"
+    },
+    {
+      "categoria": "conversa_real_erro",
+      "pergunta": "minha mae quer saber se vacina protege de doenca msm",
+      "fonteEsperada": "wiki-vacina"
+    },
+    {
+      "categoria": "conversa_real_erro",
+      "pergunta": "to fazendo trabalho sobre pantanal, ele alaga msm?",
+      "fonteEsperada": "wiki-pantanal"
+    },
+    {
+      "categoria": "conversa_real_erro",
+      "pergunta": "me explica rapido oq e algoritmo, tipo receita de bolo?",
+      "fonteEsperada": "wiki-algoritmo"
+    },
+    {
+      "categoria": "conversa_real_erro",
+      "pergunta": "o pc aqui de casa e um computador programavel ne, como funciona?",
+      "fonteEsperada": "wiki-computador"
+    },
+    {
+      "categoria": "conversa_real_erro",
+      "pergunta": "falaram na tv de efeito estufa, e gas q esquenta a atmosfera?",
+      "fonteEsperada": "wiki-gases-efeito-estufa"
+    },
+    {
+      "categoria": "conversa_real_erro",
+      "pergunta": "quero por painel solar em casa, energia do sol vira eletricidade?",
+      "fonteEsperada": "wiki-energia-solar"
+    },
+    {
+      "categoria": "conversa_real_erro",
+      "pergunta": "aqui em casa a gente separa o lixo, reciclar e transformar em coisa nova ne?",
+      "fonteEsperada": "wiki-reciclagem"
+    },
+    {
+      "categoria": "conversa_real_erro",
+      "pergunta": "minha avo tem 70 anos, q lei protege os direitos dela?",
+      "fonteEsperada": "oficial-estatuto-idosa"
+    },
+    {
+      "categoria": "conversa_real_erro",
+      "pergunta": "meu filho tem 10 anos, q estatuto protege ele?",
+      "fonteEsperada": "oficial-eca"
+    },
+    {
+      "categoria": "conversa_real_erro",
+      "pergunta": "fui no posto de saude hj, o sus e o sistema publico ne?",
+      "fonteEsperada": "oficial-sus"
+    },
+    {
+      "categoria": "conversa_real_erro",
+      "pergunta": "comprei um produto com defeito, q codigo protege o consumidor?",
+      "fonteEsperada": "oficial-cdc"
+    },
+    {
+      "categoria": "conversa_real_erro",
+      "pergunta": "vazaram meus dados, q lei protege dado pessoal?",
+      "fonteEsperada": "oficial-lgpd"
+    },
+    {
+      "categoria": "conversa_real_erro",
+      "pergunta": "to estudando historia, a republica foi proclamada em 1889 ne?",
+      "fonteEsperada": "wiki-proclamacao-republica"
+    },
+    {
+      "categoria": "conversa_real_erro",
+      "pergunta": "na aula falaram da lei aurea, ela acabou com a escravidao?",
+      "fonteEsperada": "wiki-lei-aurea"
+    }
+  ]
+}
