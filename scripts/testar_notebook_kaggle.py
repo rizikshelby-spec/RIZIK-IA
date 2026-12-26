@@ -253,6 +253,16 @@ class KaggleNotebookTests(unittest.TestCase):
         self.assertIn("if DRY_RUN or not training_complete:", self.code)
         self.assertIn("EXPECTED_EVAL_SHA", self.code)
 
+    def test_zero_historical_reviews_are_metadata_not_sft_blocker(self):
+        sft_cell = ''.join(self.nb['cells'][6]['source'])
+        self.assertIn('_sft_historical_review_record', sft_cell)
+        self.assertIn('SFT_HISTORICAL_REVIEW_RECORD', sft_cell)
+        self.assertIn('historical_review_record', sft_cell)
+        self.assertIn('completed_opinions\": 0', sft_cell)
+        self.assertIn('Não há bloqueio por 0/44', sft_cell)
+        blocker = sft_cell.split('def _sft_source_blockers', 1)[1].split('def _sft_parse_text_blocks', 1)[0]
+        self.assertNotIn('independent_reviews', blocker)
+        self.assertNotIn('completed_opinions', blocker)
     def test_historical_record_and_frozen_case_exclusion_remain(self):
         self.assertIn("historical_review_record", self.code)
         self.assertIn("casos_congelados", self.code)
