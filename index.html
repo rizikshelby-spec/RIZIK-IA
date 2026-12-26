@@ -342,7 +342,7 @@ const [
   mBrain, mSaber, mProg, mArq, mMente, mFatos,
   mConv, mDic, mHist, mBase, mReg, mLLM,
   mAuto, mRev, mEd, mErros, mVoz, mExec, mNeural, mNLU, mFusao, mUniv,
-  mDST, mRes, mInstr, mReparo, mRac, mEvol, mMidia, mAgente, mCogn, mMem, mPerc, mSources, mCatalogos, mEspecialistas, mTasks, mCapacidades
+  mDST, mRes, mInstr, mReparo, mRac, mEvol, mMidia, mAgente, mCogn, mMem, mPerc, mSources, mCatalogos, mEspecialistas, mTasks, mCapacidades, mFontesSombra
 ] = await Promise.all([
   loadMod("brain.js", "./brain.js?v=79"),
   loadMod("saber.js", "./saber.js?v=90"),
@@ -385,6 +385,9 @@ const [
   // Capacidades próprias da BACH (ampliadas/avançadas/próprias/profundas via ponte).
   // Opcional: se falhar, o site segue normal sem derrubar nenhum outro módulo.
   loadMod("bach_capacidades.js", "./bach_capacidades.js?v=1", true),
+  // Conhecimento com fontes em sombra: só registra decisão, sem mudar resposta.
+  // Opcional: se falhar, o site segue normal.
+  loadMod("bach_fontes_sombra_fluxo.js", "./bach_fontes_sombra_fluxo.js?v=1", true),
 ]);
 
 const RizikBrain = mBrain.RizikBrain || { think: () => ({ handled: false }), learn: () => {}, remember: () => {}, recall: () => null, logTopic: () => {}, getRecentTopics: () => [], getProfile: () => ({}), getStats: () => ({ examples: 0, synonyms: 0, facts: 0, notes: 0 }), searchMemory: () => [], updateTone: () => ({ mood: "neutro", score: 0 }), getMood: () => ({ mood: "neutro", score: 0, humorAllowed: false }), getSessionState: () => ({}), updateSessionState: () => ({}), resetSessionState: () => {} };
@@ -431,6 +434,8 @@ const Especialistas = mEspecialistas.Especialistas || { plan: () => ({ version: 
 const SolucionadorTarefas = mTasks.SolucionadorTarefas || { responder: () => null };
 const BACHCapacidades = mCapacidades.BACHCapacidades || { responder: () => null, status: () => ({ ok: false, camadas: [] }) };
 window.BACHCapacidades = BACHCapacidades;
+const BACHFontesSombra = mFontesSombra.BACHFontesSombra || { registrar: () => null, desligar: () => false, ligar: () => true, resumo: () => ({ total: 0 }), exportar: () => "{}", limpar: () => true };
+window.BACHFontesSombra = BACHFontesSombra;
 const AgenteCognitivo = mAgente.AgenteCognitivo || { plan: q => ({ query: q }), assess: r => ({ confidence: r?.conf || "baixa", needsCaution: true }), trace: () => {}, stats: () => ({ runs: 0 }) };
 const AutoCorretor = mAuto.AutoCorretor || { ehReclamacao: () => false, tratarExclamacao: () => null, processarSeguimentoDeCorrecao: () => null, registrarFalhaPublica: () => {}, analisarEPreparar: () => null, formatarChat: h => JSON.stringify(h), auditarChat: () => "Módulo autocorretor.js não carregado." };
 const Revisor = mRev.Revisor || { detectarPedidoDireto: () => null, avaliarSite: async () => "revisor.js não carregado.", revisarCodigoFiel: () => null, revisarPortugues: () => null };
@@ -2542,6 +2547,9 @@ async function rotear(texto, profundidadeRoteamento = 0) {
     falar("Claro! Qual é a ideia ou o assunto que você quer pesquisar? Vou procurar fontes confiáveis e explicar o que cada uma sustenta.", "bot", "🔎 pesquisa");
     return;
   }
+
+  // Fontes em sombra: só registra a decisão de evidência, resultado ignorado.
+  try { BACHFontesSombra.registrar(texto); } catch {}
 
   // Somente tarefas simples e autocontidas podem ser resolvidas diretamente.
   // O solucionador recebe o plano global e recua diante de restrições ou pedidos compostos.
