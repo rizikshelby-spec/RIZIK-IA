@@ -1,0 +1,308 @@
+{
+  "manifesto": {
+    "descricao": "Conjunto novo corpus 79, parafrases variadas, rotulado antes.",
+    "total": 60
+  },
+  "casos": [
+    {
+      "categoria": "literal",
+      "pergunta": "resume Prata",
+      "fonteEsperada": "wiki-prata"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "resume Cobre",
+      "fonteEsperada": "wiki-cobre"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "resume Alumínio",
+      "fonteEsperada": "wiki-aluminio"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "resume Zinco",
+      "fonteEsperada": "wiki-zinco"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "resume Estanho",
+      "fonteEsperada": "wiki-estanho"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "resume Ouro",
+      "fonteEsperada": "wiki-ouro"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "resume Ferro",
+      "fonteEsperada": "wiki-ferro"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "resume Oxigênio",
+      "fonteEsperada": "wiki-oxigenio"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "resume Carbono",
+      "fonteEsperada": "wiki-carbono"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "resume Água",
+      "fonteEsperada": "wiki-agua"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "explica Prata",
+      "fonteEsperada": "wiki-prata"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "explica Cobre",
+      "fonteEsperada": "wiki-cobre"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "explica Alumínio",
+      "fonteEsperada": "wiki-aluminio"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "explica Zinco",
+      "fonteEsperada": "wiki-zinco"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "explica Estanho",
+      "fonteEsperada": "wiki-estanho"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "explica Ouro",
+      "fonteEsperada": "wiki-ouro"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "explica Ferro",
+      "fonteEsperada": "wiki-ferro"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "explica Oxigênio",
+      "fonteEsperada": "wiki-oxigenio"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "explica Carbono",
+      "fonteEsperada": "wiki-carbono"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "explica Água",
+      "fonteEsperada": "wiki-agua"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que metal branco é precioso?",
+      "fonteEsperada": "wiki-prata"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que metal avermelhado conduz eletricidade?",
+      "fonteEsperada": "wiki-cobre"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que metal leve vai em avião?",
+      "fonteEsperada": "wiki-aluminio"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que metal protege aço na galvanização?",
+      "fonteEsperada": "wiki-zinco"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que metal macio entra na solda?",
+      "fonteEsperada": "wiki-estanho"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que metal amarelo é reserva?",
+      "fonteEsperada": "wiki-ouro"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que metal enferruja?",
+      "fonteEsperada": "wiki-ferro"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que gás respiramos?",
+      "fonteEsperada": "wiki-oxigenio"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que elemento forma diamante?",
+      "fonteEsperada": "wiki-carbono"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que substância forma os mares?",
+      "fonteEsperada": "wiki-agua"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "elemento de número atômico 47",
+      "fonteEsperada": "wiki-prata"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "elemento de número atômico 29",
+      "fonteEsperada": "wiki-cobre"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "elemento de número atômico 13",
+      "fonteEsperada": "wiki-aluminio"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "elemento de número atômico 30",
+      "fonteEsperada": "wiki-zinco"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "elemento de número atômico 50",
+      "fonteEsperada": "wiki-estanho"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "metal dourado de joia",
+      "fonteEsperada": "wiki-ouro"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "metal magnético do aço",
+      "fonteEsperada": "wiki-ferro"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "gás comburente incolor",
+      "fonteEsperada": "wiki-oxigenio"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "elemento do carvão",
+      "fonteEsperada": "wiki-carbono"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "líquido dos oceanos",
+      "fonteEsperada": "wiki-agua"
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "quem descobriu a eletricidade?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "quem escreveu uma peça teatral?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é o maior pássaro?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é a velocidade de um carro?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é o telefone do hotel?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "como fazer salada?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é a capital da Bolívia?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "quantos habitantes tem Goiânia?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é a altura de um edifício comum?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "como trocar o vidro?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é a língua oficial do Japão?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "quem compôs um concerto?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é o rio mais longo da Oceania?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "como funciona um forno?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é o preço do feijão?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "quem ganhou o campeonato de vôlei?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "quem inventou o avião?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "quem pintou um mural famoso?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é a constante de Avogadro?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é a distância até Marte?",
+      "fonteEsperada": null
+    }
+  ]
+}
