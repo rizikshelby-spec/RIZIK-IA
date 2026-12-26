@@ -650,9 +650,10 @@ export function criarBuscaFontes(documentos = [], {
     }
     const consultaComFormas = [...new Set([...consulta.split(" "), ...formasTitulo, ...expandirConceitos(consulta)])].join(" ");
     const { consultaExpandida, sinonimosUsados } = expandirConsulta(consultaComFormas);
-    const brutos = consulta ? busca.buscar(consultaComFormas, { limite: Math.max(limite, 5) }) : [];
+    const limiteCandidatos = /numero atomico \d+/.test(consulta) ? Math.max(limite, 30) : Math.max(limite, 5);
+    const brutos = consulta ? busca.buscar(consultaComFormas, { limite: limiteCandidatos }) : [];
     const expandidos = consultaExpandida !== consulta
-      ? busca.buscar(`${consultaComFormas} ${consultaComFormas} ${consultaExpandida}`, { limite: Math.max(limite, 5) })
+      ? busca.buscar(`${consultaComFormas} ${consultaComFormas} ${consultaExpandida}`, { limite: limiteCandidatos })
       : [];
     const vetorConsulta = embeddings.vetorDocumento(consultaExpandida);
     const porResultado = new Map();
@@ -677,6 +678,15 @@ export function criarBuscaFontes(documentos = [], {
     const suficientes = resultados.filter((r) => {
       const termos = r.explicacao.termosCasados.length;
       const titulo = porId.get(r.id)?.titulo ?? "";
+      /* Número atômico como atributo provado: entidade é o título,
+       * atributo e valor precisam estar juntos no trecho citado.
+       * Número solto em outro contexto não aceita. */
+      const pedidoAtomico = consulta.match(/numero atomico (?:e |igual a )?(\d+)/);
+      if (pedidoAtomico) {
+        const textoNormAtomico = normalizarTexto(porId.get(r.id)?.texto ?? r.texto);
+        const entidadeAtomica = tokenizar(titulo).some((tt) => tt.length >= 3 && textoNormAtomico.includes(tt));
+        return entidadeAtomica && new RegExp(`numero atomico ${pedidoAtomico[1]}\\b`).test(textoNormAtomico);
+      }
       if (pedidoDado) {
         const pedido = extrairPedidoDado(consulta);
         const comparacao = compararDado(pedido, extrairDadosTrecho(r.texto, titulo), r.texto, titulo);
