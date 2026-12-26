@@ -121,7 +121,7 @@ export function normalizarConversa(pergunta) {
   /* Cláusula de contraste com negação nomeia o vizinho que não é o
    * alvo; ela dilui a cobertura e puxa a busca para o documento
    * errado, então sai da consulta. */
-  const semContraste = normalizarTexto(pergunta).split(/\bnao (?:o|a|os|as|do|da|de|um|uma)\b/)[0];
+  const semContraste = normalizarTexto(pergunta).split(/,\s*nao\b|\bnao (?:o|a|os|as|do|da|de|um|uma)\b/)[0];
   const brutos = semContraste.split(/[^a-z0-9]+/).filter(Boolean);
   const termos = [];
   for (const bruto of brutos) {
@@ -382,6 +382,13 @@ export const CONCEITOS_CONTROLADOS = [
   [/\bremedio.*infeccao\b|\btrata infeccao\b/, "antibiotico bacteria"],
   [/\blei.*ensino\b|\borganiza o ensino\b/, "educacao diretrizes bases"],
   [/\blei do trabalho\b/, "trabalho consolidacao clt"],
+  [/\bcume.*mais alto\b|\bpico.*mais alto\b/, "monte everest"],
+  [/\bdentro de celula\b|\bcelula alheia\b/, "virus infeccioso"],
+  [/\blua na frente do sol\b|\besconde o sol\b/, "eclipse lua sol"],
+  [/\bcria maquina automatica\b|\bcria robo\b/, "robotica robos"],
+  [/\bsacode o chao\b|\bsacode a terra\b/, "terremoto sismo"],
+  [/\bjoga lava\b/, "vulcao magma"],
+  [/\brio.*egito\b|\bcorta o egito\b/, "rio nilo"],
 ];
 
 export function expandirConceitos(consulta) {
@@ -460,7 +467,11 @@ export function travaDadoPedido(consulta, titulo, trecho) {
   const entidade = tokenizar(titulo).some((termo) => termo.length >= 3 && t.includes(termo));
   if (superlativo) {
     const criterio = /\b(maior|menor|mais)\b/.test(t);
-    const atributo = tokenizar(q).some((termo) => termo.length >= 4 && t.includes(termo));
+    const substantivoBruto = q.match(/\b(?:maior|menor) ([a-z]+)/)?.[1];
+    const substantivo = ["que", "de", "do", "da"].includes(substantivoBruto) ? null : substantivoBruto;
+    const sinonimosSuperlativo = { alto: ["altitude", "maior"], alta: ["altitude", "maior"], longo: ["comprimento", "extenso"], profundo: ["profundidade", "profunda"] };
+    const atributo = substantivo ? t.includes(substantivo)
+      : tokenizar(q).some((termo) => termo.length >= 4 && (t.includes(termo) || (sinonimosSuperlativo[termo] ?? []).some((sin) => t.includes(sin))));
     return { aplicavel: true, passa: Boolean(entidade && criterio && atributo), tipo: "superlativo" };
   }
   const atributo = medida[1];
@@ -469,6 +480,21 @@ export function travaDadoPedido(consulta, titulo, trecho) {
   const valor = /\d/.test(trecho);
   const unidade = /\b(metros|quilometros|km|km2|quilos|kg|graus|habitantes|segundo|hora)\b/.test(t);
   return { aplicavel: true, passa: Boolean(entidade && atributoProvado && valor && unidade), tipo: atributo };
+}
+
+/* Trava de autoria e descoberta: quem descobriu, escreveu ou criou só
+ * aceita com pessoa, evento e entidade provados no trecho. */
+export function travaAutoria(consulta, titulo, trecho) {
+  const q = normalizarTexto(consulta);
+  const verbo = q.match(/\bquem (descobriu|escreveu|criou|inventou|pintou|assinou|proclamou|liderou|fundou|propos|compos)\b/)?.[1];
+  if (!verbo) return { aplicavel: false, passa: true };
+  const eventos = { descobriu: ["descobr"], escreveu: ["escrev", "autor"], criou: ["cri", "propost", "formul"], inventou: ["invent", "projet", "constru"], pintou: ["pint"], assinou: ["assin", "sancion"], proclamou: ["proclam"], liderou: ["lider"], fundou: ["fund", "instaurou"], propos: ["propost"], compos: ["compos", "compôs"] };
+  const t = normalizarTexto(trecho);
+  const pessoa = /[A-ZÁÉÍÓÚ][a-záéíóú]+(?: [A-ZÁÉÍÓÚ][a-záéíóú]+)+/.test(trecho)
+    || /\b(princesa|marechal|principe) [a-z]+/.test(t);
+  const evento = (eventos[verbo] ?? []).some((rad) => t.includes(rad));
+  const entidade = tokenizar(titulo).some((termo) => termo.length >= 3 && (t.includes(termo) || q.includes(termo)));
+  return { aplicavel: true, passa: Boolean(pessoa && evento && entidade), verbo };
 }
 
 export function criarBuscaFontes(documentos = [], {
@@ -605,6 +631,8 @@ export function criarBuscaFontes(documentos = [], {
       }
       const trava = travaDadoPedido(consulta, titulo, r.texto);
       if (trava.aplicavel && !trava.passa) return false;
+      const autoria = travaAutoria(consulta, titulo, r.texto);
+      if (autoria.aplicavel && !autoria.passa) return false;
       const tituloTermos = tokenizar(titulo);
       const consultaTermos = tokenizar(consultaComFormas);
       const termoChave = consultaTermos.some((t) => t.length >= 3
@@ -628,6 +656,8 @@ export function criarBuscaFontes(documentos = [], {
       const titulo = porId.get(r.id)?.titulo ?? "";
       const trava = travaDadoPedido(consulta, titulo, r.texto);
       if (trava.aplicavel && !trava.passa) return false;
+      const autoria = travaAutoria(consulta, titulo, r.texto);
+      if (autoria.aplicavel && !autoria.passa) return false;
       const tituloTermos = tokenizar(titulo);
       const consultaTermos = tokenizar(consultaComFormas);
       let pontos = 0;
