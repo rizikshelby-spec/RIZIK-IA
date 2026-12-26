@@ -53,7 +53,7 @@ class TestEscalaT4BACH(unittest.TestCase):
         resolver_node = next(node for node in ast.parse(gate_source).body if isinstance(node,ast.FunctionDef) and node.name=="_resolve_kaggle_input_file")
         resolver_ns={"Path":Path}; exec(compile(ast.Module(body=[resolver_node],type_ignores=[]),"resolver","exec"),resolver_ns)
         counter_nodes=[node for node in ast.parse(token_source).body if isinstance(node,ast.FunctionDef) and node.name in {"_iter_text_chunks","_count_bpe_sources"}]
-        counter_ns={"Path":Path,"json":__import__("json"),"DRY_RUN":True,"ESTIMATED_TOKEN_FLOOR":118_374_400}
+        counter_ns={"Path":Path,"json":__import__("json"),"DRY_RUN":True,"ESTIMATED_TOKEN_FLOOR":118_374_400,"CHUNK_CHARS":262_144}
         exec(compile(ast.Module(body=counter_nodes,type_ignores=[]),"counter","exec"),counter_ns)
         with tempfile.TemporaryDirectory() as temporary:
             root=Path(temporary); first=root/"private-a"/"corpus"; second=root/"private-b"/"corpus"
