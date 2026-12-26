@@ -51,6 +51,7 @@ class TestEscalaT4BACH(unittest.TestCase):
         gate_source = "".join(self.nb["cells"][3]["source"])
         token_source = "".join(self.nb["cells"][4]["source"])
         resolver_node = next(node for node in ast.parse(gate_source).body if isinstance(node,ast.FunctionDef) and node.name=="_resolve_kaggle_input_file")
+        resolver_ns={"Path":Path}; exec(compile(ast.Module(body=[resolver_node],type_ignores=[]),"resolver","exec"),resolver_ns)
         counter_nodes=[node for node in ast.parse(token_source).body if isinstance(node,ast.FunctionDef) and node.name in {"_iter_text_chunks","_count_bpe_sources"}]
         counter_ns={"Path":Path,"json":__import__("json"),"DRY_RUN":True,"ESTIMATED_TOKEN_FLOOR":118_374_400}
         exec(compile(ast.Module(body=counter_nodes,type_ignores=[]),"counter","exec"),counter_ns)
@@ -75,7 +76,7 @@ class TestEscalaT4BACH(unittest.TestCase):
                 {"id":"src-a","split":"train","_path":first/"train.txt","_sha256":hashlib.sha256((first/"train.txt").read_bytes()).hexdigest()},
                 {"id":"src-b","split":"validation","_path":second/"validation.txt","_sha256":hashlib.sha256((second/"validation.txt").read_bytes()).hexdigest()}
             ]
-            report=counter_ns["_count_bpe_sources"](rows,FakeTokenizer(),0,root/"counts.json","d"*64,"e"*64,chunk_chars=4)
+            report=counter_ns["_count_bpe_sources"](rows,FakeTokenizer(),0,root/"counts.json","d"*64,"e"*64,chunk_chars=256)
             report=json.loads((root/"counts.json").read_text(encoding="utf-8"))
             self.assertEqual(report["by_source"]["src-a"]["tokens_bpe_including_eos"],4)
             self.assertEqual(report["by_source"]["src-b"]["tokens_bpe_including_eos"],3)
