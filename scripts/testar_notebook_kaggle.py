@@ -538,7 +538,8 @@ class KaggleNotebookTests(unittest.TestCase):
         namespace = {
             "Path":Path, "hashlib":hashlib, "json":json, "re":re,
             "unicodedata":unicodedata, "Counter":Counter, "math":math,
-            "date":date
+            "date":date,
+            "SFT_HISTORICAL_REVIEW_RECORD":{"documents":44,"review_slots":132,"completed_opinions":0,"independent_reviews_claimed":False}
         }
         exec(compile(isolated, "notebook-sft-helpers", "exec"), namespace)
         return namespace
