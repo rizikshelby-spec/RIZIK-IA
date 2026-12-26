@@ -1,0 +1,81 @@
+{
+  "manifesto": {
+    "descricao": "Corpus semente de conhecimento com fontes da BACH. Somente fontes licenciadas do manifesto solo: Wikipedia em portugues sob CC BY-SA 4.0 com atribuicao e atos oficiais. Sem avaliacao de 200 e sem casos congelados em treino, busca ou exemplos.",
+    "origem": "trechos curtos conferidos nas fontes em 2026-12-25",
+    "total": 8
+  },
+  "documentos": [
+    {
+      "id": "wiki-fotossintese",
+      "titulo": "Fotossíntese",
+      "fonte": "Wikipédia em português",
+      "url": "https://pt.wikipedia.org/wiki/Fotossíntese",
+      "licenca": "CC BY-SA 4.0",
+      "atribuicao": "Texto adaptado de «Fotossíntese», Wikipédia em português, sob CC BY-SA 4.0.",
+      "texto": "Fotossíntese é o processo pelo qual plantas, algas e algumas bactérias captam parte da energia da luz e a guardam em substâncias orgânicas. Na forma realizada por plantas, algas e cianobactérias, a água e o dióxido de carbono participam da formação de matéria orgânica, e o oxigênio é liberado."
+    },
+    {
+      "id": "wiki-santos-dumont",
+      "titulo": "Alberto Santos Dumont",
+      "fonte": "Wikipédia em português",
+      "url": "https://pt.wikipedia.org/wiki/Alberto_Santos_Dumont",
+      "licenca": "CC BY-SA 4.0",
+      "atribuicao": "Texto adaptado de «Alberto Santos Dumont», Wikipédia em português, sob CC BY-SA 4.0.",
+      "texto": "Alberto Santos Dumont foi um aeronauta, esportista, autodidata e inventor brasileiro. Santos Dumont projetou, construiu e voou os primeiros balões dirigíveis com motor a gasolina. Em 23 de outubro de 1906, voou cerca de sessenta metros a uma altura de dois a três metros com o 14-bis."
+    },
+    {
+      "id": "wiki-amazonia",
+      "titulo": "Amazônia",
+      "fonte": "Wikipédia em português",
+      "url": "https://pt.wikipedia.org/wiki/Amaz%C3%B4nia",
+      "licenca": "CC BY-SA 4.0",
+      "atribuicao": "Texto adaptado de «Amazônia», Wikipédia em português, sob CC BY-SA 4.0.",
+      "texto": "A Amazônia é uma floresta latifoliada tropical úmida que cobre a maior parte da Bacia Amazônica na América do Sul. A maior parte da floresta está contida dentro do Brasil, com aproximadamente 60% da floresta. A Amazônia representa mais da metade das florestas tropicais remanescentes no planeta e compreende a maior biodiversidade em uma floresta tropical no mundo."
+    },
+    {
+      "id": "wiki-ciclo-agua",
+      "titulo": "Ciclo hidrológico",
+      "fonte": "Wikipédia em português",
+      "url": "https://pt.wikipedia.org/wiki/Ciclo_hidrol%C3%B3gico",
+      "licenca": "CC BY-SA 4.0",
+      "atribuicao": "Texto adaptado de «Ciclo hidrológico», Wikipédia em português, sob CC BY-SA 4.0.",
+      "texto": "O ciclo da água, conhecido cientificamente como o ciclo hidrológico, refere-se à troca contínua de água na hidrosfera, entre a atmosfera, a água do solo, águas superficiais, subterrâneas e das plantas. Os processos principais de transferência são evaporação, evapotranspiração, precipitação pela condensação do vapor de água e escoamento superficial."
+    },
+    {
+      "id": "wiki-brasilia",
+      "titulo": "Brasília",
+      "fonte": "Wikipédia em português",
+      "url": "https://pt.wikipedia.org/w/index.php?title=Bras%C3%ADlia&useparsoid=0",
+      "licenca": "CC BY-SA 4.0",
+      "atribuicao": "Texto adaptado de «Brasília», Wikipédia em português, sob CC BY-SA 4.0.",
+      "texto": "Brasília é a capital federal do Brasil e a sede de governo do Distrito Federal. A capital está localizada na região Centro-Oeste do país, ao longo da região geográfica conhecida como Planalto Central. Inaugurada em 21 de abril de 1960, pelo então presidente Juscelino Kubitschek, Brasília tornou-se formalmente a terceira capital do Brasil, após Salvador e Rio de Janeiro."
+    },
+    {
+      "id": "wiki-terra",
+      "titulo": "Terra",
+      "fonte": "Wikipédia em português",
+      "url": "https://pt.wikipedia.org/wiki/Planeta_Terra",
+      "licenca": "CC BY-SA 4.0",
+      "atribuicao": "Texto adaptado de «Terra», Wikipédia em português, sob CC BY-SA 4.0.",
+      "texto": "Terra é o terceiro planeta mais próximo do Sol, o mais denso e o quinto maior dos oito planetas do Sistema Solar. É também o maior dos quatro planetas telúricos."
+    },
+    {
+      "id": "oficial-constituicao-art5",
+      "titulo": "Constituição Federal, artigo 5º",
+      "fonte": "Ato oficial, Constituição da República Federativa do Brasil de 1988",
+      "url": "https://www.gov.br/conarq/pt-br/legislacao-arquivistica/excertos-da-constituicao",
+      "licenca": "ato oficial",
+      "atribuicao": "Texto oficial da Constituição da República Federativa do Brasil de 1988, artigo 5º.",
+      "texto": "Art. 5º Todos são iguais perante a lei, sem distinção de qualquer natureza, garantindo-se aos brasileiros e aos estrangeiros residentes no País a inviolabilidade do direito à vida, à liberdade, à igualdade, à segurança e à propriedade."
+    },
+    {
+      "id": "oficial-lei-acesso-informacao",
+      "titulo": "Lei nº 12.527, de 18 de novembro de 2011",
+      "fonte": "Ato oficial, Lei de Acesso à Informação",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2011/lei/l12527.htm",
+      "licenca": "ato oficial",
+      "atribuicao": "Texto oficial da Lei nº 12.527, de 18 de novembro de 2011, Presidência da República.",
+      "texto": "A Lei nº 12.527, de 18 de novembro de 2011, regula o acesso a informações previsto na Constituição Federal. Os procedimentos previstos nesta Lei destinam-se a assegurar o direito fundamental de acesso à informação, com observância da publicidade como preceito geral e do sigilo como exceção. É dever do Estado garantir o direito de acesso à informação."
+    }
+  ]
+}
