@@ -80,6 +80,54 @@ for (const grupo of GRUPOS_SINONIMOS) {
   }
 }
 
+/* Normalização própria de conversa real: abreviação comum do
+ * português informal e remoção de contexto que dilui a cobertura.
+ * Desenvolvimento separado, sem ajustar nos casos já medidos. */
+export const ABREVIACOES_CONVERSA = {
+  oq: "o que", q: "que", ne: "", msm: "", pra: "para", pro: "para o",
+  to: "estou", ta: "esta", ai: "", hj: "hoje", pc: "computador",
+  eai: "", vc: "voce", tb: "tambem", pq: "porque", obg: "",
+  bach: "", cara: "", mano: "", rapidinho: "", rapido: "",
+};
+const CONTEXTO_CONVERSA = new Set([
+  "oi", "ola", "me", "fala", "explica", "ajuda", "preciso", "prova",
+  "escola", "trabalho", "estudando", "estudo", "prof", "professor",
+  "mae", "pai", "irmao", "filho", "filha", "avo", "quer", "saber",
+  "tava", "pensando", "vendo", "falaram", "aqui", "casa", "gente",
+  "afinal", "serve", "tipo", "negocio", "coisa", "isso", "esse",
+  "essa", "dele", "dela", "meu", "minha", "fazer", "fazendo",
+]);
+
+/** Normaliza abreviação e retira contexto, preservando termo-chave. */
+export function normalizarConversa(pergunta) {
+  /* Cláusula de contraste com negação nomeia o vizinho que não é o
+   * alvo; ela dilui a cobertura e puxa a busca para o documento
+   * errado, então sai da consulta. */
+  const semContraste = normalizarTexto(pergunta).split(/\bnao\b/)[0];
+  const brutos = semContraste.split(/[^a-z0-9]+/).filter(Boolean);
+  const termos = [];
+  for (const bruto of brutos) {
+    const expandido = ABREVIACOES_CONVERSA[bruto] ?? bruto;
+    for (const termo of expandido.split(" ").filter(Boolean)) {
+      if (!CONTEXTO_CONVERSA.has(termo)) termos.push(termo);
+    }
+  }
+  return termos.join(" ") || String(pergunta ?? "");
+}
+
+/* Pedido de número ou data: tema não é resposta. Se a pergunta pede
+ * dado quantitativo ou data, o trecho precisa trazer dígito ou ano
+ * por extenso, senão a evidência é recusada mesmo sendo do tema. */
+export function pedeNumeroOuData(pergunta) {
+  const texto = normalizarTexto(pergunta);
+  return /\b(quantos|quantas|quanto|quantidade|em que ano|em que data|que dia|quando nasceu|quando foi|qual e a distancia|qual e a area|qual e a massa|qual e a populacao|qual e o orcamento|qual e o diametro|qual e a altura|qual e a profundidade|qual e o comprimento|temperatura media exata|idade exata)\b/.test(texto);
+}
+
+export function trechoTrazDado(trecho) {
+  return /\d/.test(String(trecho ?? ""))
+    || /\b(oito|doze|dezoito|sessenta|mil|milhao|milhoes)\b/.test(normalizarTexto(trecho));
+}
+
 /** Expande a consulta com sinônimos próprios, de forma auditável. */
 export function expandirConsulta(pergunta) {
   const termos = tokenizar(pergunta);
@@ -195,7 +243,7 @@ export function criarBuscaFontes(documentos = [], {
    */
   function buscarEvidencia(pergunta, { limite = 3 } = {}) {
     const inicio = performance.now();
-    const consulta = String(pergunta ?? "").trim();
+    const consulta = normalizarConversa(String(pergunta ?? "").trim());
     const { consultaExpandida, sinonimosUsados } = expandirConsulta(consulta);
     const brutos = consulta ? busca.buscar(consulta, { limite: Math.max(limite, 5) }) : [];
     const expandidos = consultaExpandida !== consulta
@@ -220,9 +268,15 @@ export function criarBuscaFontes(documentos = [], {
      * cobertura alta basta; cobertura média exige vários termos casados
      * e concordância dos embeddings próprios, para sinônimo solto não
      * virar evidência em pergunta sem cobertura. */
+    const pedidoDado = pedeNumeroOuData(consulta);
     const suficientes = resultados.filter((r) => {
       const termos = r.explicacao.termosCasados.length;
       if (r.nota < limiarNota) return false;
+      if (pedidoDado && (!trechoTrazDado(r.texto) || r.explicacao.cobertura < 0.5)) return false;
+      const tituloTermos = tokenizar(porId.get(r.id)?.titulo ?? "");
+      const termoChave = r.explicacao.termosCasados
+        .some((t) => tituloTermos.includes(t) && t.length >= 4);
+      if (termoChave && r.explicacao.cobertura >= 0.25) return true;
       if (r.explicacao.cobertura >= 0.5 && termos >= 1) return true;
       if (r.explicacao.cobertura >= limiarCobertura && termos >= 5) return true;
       return r.explicacao.cobertura >= limiarCobertura
@@ -363,6 +417,10 @@ export function medirFontes(buscaFontes, casos = []) {
 export const BACHFontesEvidencia = {
   LICENCAS_PERMITIDAS,
   GRUPOS_SINONIMOS,
+  ABREVIACOES_CONVERSA,
+  normalizarConversa,
+  pedeNumeroOuData,
+  trechoTrazDado,
   expandirConsulta,
   validarDocumentoManifesto,
   criarBuscaFontes,

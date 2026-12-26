@@ -1,0 +1,168 @@
+{
+  "manifesto": {
+    "descricao": "Desenvolvimento separado para os dois gargalos, sem usar os 60 casos medidos, sem avaliacao de 200 e sem congelados.",
+    "total": 32
+  },
+  "casos": [
+    {
+      "categoria": "numero_data_ausente_dev",
+      "pergunta": "quantas luas tem o planeta Júpiter?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente_dev",
+      "pergunta": "em que ano nasceu Marie Curie?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente_dev",
+      "pergunta": "qual é a profundidade máxima do oceano Atlântico?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente_dev",
+      "pergunta": "quantos rios deságuam no Pantanal?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente_dev",
+      "pergunta": "qual é a altura exata do Pico da Neblina?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente_dev",
+      "pergunta": "em que data foi assinada a Constituição de 1988?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente_dev",
+      "pergunta": "quantos municípios tem o estado de Minas Gerais?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente_dev",
+      "pergunta": "qual é a população atual de Salvador?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente_dev",
+      "pergunta": "quantos graus de temperatura faz no centro da Terra?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente_dev",
+      "pergunta": "em que ano o homem pisou na Lua pela primeira vez?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente_dev",
+      "pergunta": "qual é o comprimento exato do rio São Francisco?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente_dev",
+      "pergunta": "quantas espécies de aves existem no Cerrado?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_presente_dev",
+      "pergunta": "quantos planetas tem o Sistema Solar?",
+      "fonteEsperada": "wiki-sistema-solar"
+    },
+    {
+      "categoria": "numero_data_presente_dev",
+      "pergunta": "em que ano foi proclamada a República no Brasil?",
+      "fonteEsperada": "wiki-proclamacao-republica"
+    },
+    {
+      "categoria": "numero_data_presente_dev",
+      "pergunta": "quantos anos precisa ter para o Estatuto da Pessoa Idosa?",
+      "fonteEsperada": "oficial-estatuto-idosa"
+    },
+    {
+      "categoria": "numero_data_presente_dev",
+      "pergunta": "até quantos anos é criança pelo ECA?",
+      "fonteEsperada": "oficial-eca"
+    },
+    {
+      "categoria": "conversa_real_dev",
+      "pergunta": "eai bach, oq e gravidade msm?",
+      "fonteEsperada": "wiki-gravidade"
+    },
+    {
+      "categoria": "conversa_real_dev",
+      "pergunta": "meu prof pediu pra explicar oq e celula, ajuda ai",
+      "fonteEsperada": "wiki-celula"
+    },
+    {
+      "categoria": "conversa_real_dev",
+      "pergunta": "tava vendo tv e falaram de vacina, protege msm?",
+      "fonteEsperada": "wiki-vacina"
+    },
+    {
+      "categoria": "conversa_real_dev",
+      "pergunta": "preciso pra prova: oq e o pantanal?",
+      "fonteEsperada": "wiki-pantanal"
+    },
+    {
+      "categoria": "conversa_real_dev",
+      "pergunta": "meu pai quer saber oq e algoritmo no celular dele",
+      "fonteEsperada": "wiki-algoritmo"
+    },
+    {
+      "categoria": "conversa_real_dev",
+      "pergunta": "o pc da escola e computador programavel ne?",
+      "fonteEsperada": "wiki-computador"
+    },
+    {
+      "categoria": "conversa_real_dev",
+      "pergunta": "a gente separa lixo em casa, isso e reciclagem ne?",
+      "fonteEsperada": "wiki-reciclagem"
+    },
+    {
+      "categoria": "conversa_real_dev",
+      "pergunta": "minha filha tem 8 anos, q lei protege ela?",
+      "fonteEsperada": "oficial-eca"
+    },
+    {
+      "categoria": "conversa_real_dev",
+      "pergunta": "to estudando, a lei aurea acabou com escravidao ne?",
+      "fonteEsperada": "wiki-lei-aurea"
+    },
+    {
+      "categoria": "conversa_real_dev",
+      "pergunta": "falaram de painel solar aqui, vira eletricidade msm?",
+      "fonteEsperada": "wiki-energia-solar"
+    },
+    {
+      "categoria": "conversa_real_dev",
+      "pergunta": "oq e dna afinal, serve pra q?",
+      "fonteEsperada": "wiki-dna"
+    },
+    {
+      "categoria": "conversa_real_dev",
+      "pergunta": "me explica oq e fotossintese rapidinho",
+      "fonteEsperada": "wiki-fotossintese"
+    },
+    {
+      "categoria": "ambigua_dev",
+      "pergunta": "que lei protege dado pessoal, não quem compra?",
+      "fonteEsperada": "oficial-lgpd"
+    },
+    {
+      "categoria": "ambigua_dev",
+      "pergunta": "qual bioma alagado fica no Alto Paraguai?",
+      "fonteEsperada": "wiki-pantanal"
+    },
+    {
+      "categoria": "ambigua_dev",
+      "pergunta": "que máquina tem processador e memória?",
+      "fonteEsperada": "wiki-computador"
+    },
+    {
+      "categoria": "ambigua_dev",
+      "pergunta": "qual satélite gira em torno da Terra?",
+      "fonteEsperada": "wiki-lua"
+    }
+  ]
+}
