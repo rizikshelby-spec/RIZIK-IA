@@ -1,0 +1,258 @@
+{
+  "manifesto": {
+    "descricao": "Desenvolvimento separado de aceitacao por estrutura sem verbo, separando aceita, recusa e ambiguo, sem usar os 60 casos medidos, sem avaliacao de 200 e sem congelados.",
+    "total": 50
+  },
+  "casos": [
+    {
+      "categoria": "aceita",
+      "pergunta": "que cume vence todos em altura?",
+      "fonteEsperada": "wiki-everest"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "que tremor estremece o solo?",
+      "fonteEsperada": "wiki-terremoto"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "que fenômeno tapa a luz do Sol?",
+      "fonteEsperada": "wiki-eclipse"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "que técnica codifica mensagem?",
+      "fonteEsperada": "wiki-criptografia"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "que norma manda na relação de emprego?",
+      "fonteEsperada": "oficial-clt"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "que norma ampara mulher agredida?",
+      "fonteEsperada": "oficial-maria-penha"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "que oceano vence todos em tamanho?",
+      "fonteEsperada": "wiki-oceano-pacifico"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "que rio banha terras do Egito?",
+      "fonteEsperada": "wiki-rio-nilo"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "que deserto domina o norte africano?",
+      "fonteEsperada": "wiki-saara"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "que agente habita célula alheia?",
+      "fonteEsperada": "wiki-virus"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "que ser pequeno carece de núcleo?",
+      "fonteEsperada": "wiki-bacteria"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "que floresta beira o litoral?",
+      "fonteEsperada": "wiki-mata-atlantica"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "que vegetação clareia no sertão?",
+      "fonteEsperada": "wiki-caatinga"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "que campos forram o território gaúcho?",
+      "fonteEsperada": "wiki-pampa"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "que teoria costura tempo e espaço?",
+      "fonteEsperada": "wiki-relatividade"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "que campo monta máquina automática?",
+      "fonteEsperada": "wiki-robotica"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "que remédio derrota bactéria?",
+      "fonteEsperada": "wiki-antibiotico"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "que código manda na vida civil?",
+      "fonteEsperada": "oficial-codigo-civil"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "que norma manda no ensino nacional?",
+      "fonteEsperada": "oficial-ldb"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "que montanha cospe lava?",
+      "fonteEsperada": "wiki-vulcao"
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "quem descobriu a insulina?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "quem escreveu um poema famoso?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é o maior peixe marinho?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é a velocidade de um avião?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é o telefone da padaria?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "como fazer arroz soltinho?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é a capital do Peru?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "quantos habitantes tem Goiânia?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é a altura de um prédio comum?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "como trocar o chuveiro?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é a língua oficial da França?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "quem compôs uma ópera famosa?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é o rio mais longo da Europa?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "como funciona um ar condicionado?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é o preço do leite?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "quem ganhou o campeonato de futebol?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "quem inventou o avião a jato?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "quem pintou um mural famoso?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é a constante de Planck?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é a distância até Marte?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "ambiguo",
+      "pergunta": "floresta da costa, não da bacia",
+      "fonteEsperada": "wiki-mata-atlantica"
+    },
+    {
+      "categoria": "ambiguo",
+      "pergunta": "rio do Egito, não da Amazônia",
+      "fonteEsperada": "wiki-rio-nilo"
+    },
+    {
+      "categoria": "ambiguo",
+      "pergunta": "lei do trabalho, não do consumidor",
+      "fonteEsperada": "oficial-clt"
+    },
+    {
+      "categoria": "ambiguo",
+      "pergunta": "remédio contra bactéria, não vacina",
+      "fonteEsperada": "wiki-antibiotico"
+    },
+    {
+      "categoria": "ambiguo",
+      "pergunta": "bioma seco, não alagado",
+      "fonteEsperada": "wiki-caatinga"
+    },
+    {
+      "categoria": "ambiguo",
+      "pergunta": "código civil, não do consumidor",
+      "fonteEsperada": "oficial-codigo-civil"
+    },
+    {
+      "categoria": "ambiguo",
+      "pergunta": "ensino, não saúde",
+      "fonteEsperada": "oficial-ldb"
+    },
+    {
+      "categoria": "ambiguo",
+      "pergunta": "mulher em casa, não consumidor",
+      "fonteEsperada": "oficial-maria-penha"
+    },
+    {
+      "categoria": "ambiguo",
+      "pergunta": "quem propôs a relatividade?",
+      "fonteEsperada": "wiki-relatividade"
+    },
+    {
+      "categoria": "ambiguo",
+      "pergunta": "quem assinou a Lei Áurea?",
+      "fonteEsperada": "wiki-lei-aurea"
+    }
+  ]
+}
