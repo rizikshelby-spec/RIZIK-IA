@@ -249,6 +249,117 @@ class KaggleNotebookTests(unittest.TestCase):
         self.assertIn("training_complete = tokens_seen >= required_tokens", self.code)
         self.assertIn("checkpoint_", self.code)
 
+    def test_resume_checkpoint_discovery_selects_highest_compatible_and_rejects_missing_or_incompatible(self):
+        import ast
+        from tempfile import TemporaryDirectory
+
+        source = "".join(self.nb["cells"][5]["source"])
+        tree = ast.parse(source)
+        wanted = {"_resume_compatibility_reasons", "_load_compatible_resume_checkpoint", "_discover_compatible_resume_checkpoint"}
+        functions = [node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef) and node.name in wanted]
+        self.assertEqual({node.name for node in functions}, wanted)
+        namespace = {"Path": Path, "re": __import__("re"), "json": json}
+        exec(compile(ast.Module(body=functions, type_ignores=[]), "resume_helpers", "exec"), namespace)
+
+        compatibility = {
+            "architecture": {"vocab": 4096, "context": 512, "width": 256, "layers": 6, "heads": 8, "params": 5918720},
+            "tokenizer_sha256": "a" * 64,
+            "data_splits": {"train": {"sha256": "b" * 64, "tokens": 118374400}},
+        }
+        good = {"resume_compatibility": compatibility, "step": 14450, "model": {"weights": "trained"}, "optimizer": {"state": "saved"}}
+        lower = {**good, "step": 100}
+        incompatible = {**good, "resume_compatibility": {**compatibility, "tokenizer_sha256": "c" * 64}}
+
+        class FakeTorch:
+            def __init__(self, payloads): self.payloads = payloads
+            def load(self, path, **kwargs): return self.payloads[Path(path).name]
+
+        with TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            first = root / "a" / "checkpoint_111111111111.pt"
+            second = root / "b" / "checkpoint_222222222222.pt"
+            rejected = root / "c" / "checkpoint_333333333333.pt"
+            for path in (first, second, rejected):
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(b"fake checkpoint")
+            fake = FakeTorch({first.name: lower, second.name: good, rejected.name: incompatible})
+            (selected, rejected_rows) = namespace["_discover_compatible_resume_checkpoint"](root, compatibility, fake)
+            self.assertEqual(selected[0], 14450)
+            self.assertEqual(selected[1], second)
+            self.assertEqual(len(rejected_rows), 1)
+            loaded = namespace["_load_compatible_resume_checkpoint"](second, compatibility, fake)
+            self.assertEqual(loaded["step"], 14450)
+
+        with TemporaryDirectory() as temporary:
+            with self.assertRaisesRegex(RuntimeError, "nenhum checkpoint compatível"):
+                namespace["_discover_compatible_resume_checkpoint"](Path(temporary), compatibility, FakeTorch({}))
+
+        with TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            bad = root / "checkpoint_444444444444.pt"
+            bad.write_bytes(b"fake checkpoint")
+            with self.assertRaisesRegex(RuntimeError, "nenhum checkpoint compatível"):
+                namespace["_discover_compatible_resume_checkpoint"](root, compatibility, FakeTorch({bad.name: incompatible}))
+
+    def test_kaggle_resume_fails_closed_before_optimizer_if_checkpoint_is_missing(self):
+        cell = "".join(self.nb["cells"][5]["source"])
+        self.assertIn("elif RUNTIME == 'kaggle':", cell)
+        self.assertIn("RETOMADA BLOQUEADA: nenhum checkpoint compatível", cell)
+        self.assertIn("if RUNTIME == 'kaggle' and resume_payload is None:", cell)
+        self.assertLess(cell.index("if RUNTIME == 'kaggle' and resume_payload is None:"), cell.index("optimizer=torch.optim.AdamW"))
+        self.assertIn("CKPT=OUT/f'checkpoint_{RESUME_COMPAT_TAG}.pt'", cell)
+        self.assertNotIn("CKPT=OUT/f'checkpoint_{CONFIG_SHA[:12]}.pt'", cell)
+        self.assertNotIn("treino reiniciado de baseline", cell)
+
+    def test_resume_payload_is_loaded_into_model_and_optimizer(self):
+        import ast
+        source = "".join(self.nb["cells"][5]["source"])
+        tree = ast.parse(source)
+        restore = next(
+            node for node in ast.walk(tree)
+            if isinstance(node, ast.If) and isinstance(node.test, ast.Compare)
+            and ast.unparse(node.test).startswith("resume_payload is not None")
+        )
+
+        class Model:
+            def __init__(self): self.loaded = None
+            def load_state_dict(self, state): self.loaded = state
+
+        class Optimizer:
+            def __init__(self): self.loaded = None; self.param_groups = [{"lr": 0, "weight_decay": 0}]
+            def load_state_dict(self, state): self.loaded = state
+
+        class Scaler:
+            def __init__(self): self.loaded = None
+            def load_state_dict(self, state): self.loaded = state
+
+        payload = {
+            "model": {"weight": "trained"},
+            "optimizer": {"momentum": "restored"},
+            "scaler": {"scale": 128},
+            "config": {"amp_dtype": "float16", "micro_batch": 2, "grad_accum": 3},
+            "step": 14450,
+            "tokens_seen": 118374400,
+            "best_val": 4.0596,
+            "history": [{"step": 14450, "validation_loss": 4.0596}],
+        }
+        model, optimizer, scaler = Model(), Optimizer(), Scaler()
+        namespace = {
+            "resume_payload": payload, "model": model, "optimizer": optimizer, "scaler": scaler,
+            "LEARNING_RATE": 0.0001, "WEIGHT_DECAY": 0.01, "AMP_DTYPE": "float16",
+            "MICRO_BATCH": 2, "CONTEXT": 512, "GRAD_ACCUM": 3, "CONFIG_SHA": "new-config",
+            "resume_notes": [], "CKPT": Path("checkpoint.pt"), "torch": types.SimpleNamespace(),
+            "print": lambda *args, **kwargs: None,
+        }
+        exec(compile(ast.Module(body=[restore], type_ignores=[]), "restore_checkpoint", "exec"), namespace)
+        self.assertEqual(model.loaded, payload["model"])
+        self.assertEqual(optimizer.loaded, payload["optimizer"])
+        self.assertEqual(scaler.loaded, payload["scaler"])
+        self.assertEqual(namespace["start_step"], 14450)
+        self.assertEqual(namespace["tokens_seen"], 118374400)
+        self.assertEqual(namespace["best_val"], 4.0596)
+        self.assertEqual(namespace["history"], payload["history"])
+
     def test_eval_200_is_skipped_until_training_is_complete(self):
         self.assertIn("if DRY_RUN or not training_complete:", self.code)
         self.assertIn("EXPECTED_EVAL_SHA", self.code)
