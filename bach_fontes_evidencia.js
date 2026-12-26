@@ -120,7 +120,7 @@ export function normalizarConversa(pergunta) {
  * por extenso, senão a evidência é recusada mesmo sendo do tema. */
 export function pedeNumeroOuData(pergunta) {
   const texto = normalizarTexto(pergunta);
-  return /\b(quantos|quantas|quanto|quantidade|em que ano|em que data|que dia|quando nasceu|quando foi|qual e a distancia|qual e a area|qual e a massa|qual e a populacao|qual e o orcamento|qual e o diametro|qual e a altura|qual e a profundidade|qual e o comprimento|temperatura media exata|idade exata)\b/.test(texto);
+  return /\b(quantos|quantas|quanto|quantidade|em que ano|em que data|que dia|quando nasceu|quando foi|dia da semana|qual e a distancia|qual e a area|qual e a massa|qual e a populacao|qual e o orcamento|qual e o diametro|qual e a altura|qual e a profundidade|qual e o comprimento|temperatura media exata|idade exata)\b/.test(texto);
 }
 
 export function trechoTrazDado(trecho) {
@@ -175,6 +175,142 @@ export function radical(termo) {
     }
   }
   return t;
+}
+
+/* Dado pedido e dado do trecho estruturados, com comparação por
+ * entidade, atributo, valor, unidade e escopo. Conversão explícita e
+ * testável. Decisão em três saídas: aceita com citação, recusa por
+ * falta de correspondência ou recusa por ambiguidade. */
+export const CONVERSOES_UNIDADE = {
+  "km>metros": 1000, "metros>km": 0.001,
+  "hectares>km2": 0.01, "km2>hectares": 100,
+  "milhoes>unidade": 1000000, "mil>unidade": 1000,
+  "toneladas>kg": 1000, "kg>toneladas": 0.001,
+};
+export function converterValor(valor, de, para) {
+  if (de === para) return valor;
+  const fator = CONVERSOES_UNIDADE[`${de}>${para}`];
+  return fator === undefined ? null : valor * fator;
+}
+
+const ATRIBUTOS = [
+  ["dia_semana", /\bdia da semana\b/, "dia_semana"],
+  ["ano", /\b(em que ano|quando nasceu|quando foi|em que data)\b/, "ano"],
+  ["distancia", /\b(distancia|quilometros|comprimento|extensao)\b/, "km"],
+  ["area", /\b(area|quilometros quadrados)\b/, "km2"],
+  ["populacao", /\b(habitantes|populacao)\b/, "habitantes"],
+  ["altura", /\b(altura|profundidade|diametro|metros)\b/, "metros"],
+  ["massa", /\b(massa|quilos|toneladas)\b/, "kg"],
+  ["temperatura", /\b(temperatura|graus)\b/, "graus"],
+  ["orcamento", /\b(orcamento|reais|custo)\b/, "reais"],
+  ["especies", /\b(especies)\b/, "especies"],
+  ["artigos", /\b(artigos)\b/, "artigos"],
+  ["idade", /\b(quantos anos|idade)\b/, "anos"],
+  ["quantidade", /\b(quantos|quantas|quanto)\b/, "unidade"],
+];
+
+export function extrairPedidoDado(pergunta) {
+  const texto = normalizarTexto(pergunta);
+  const genericas = new Set(["quantos","quantas","quanto","qual","quais","exata","exato","atualmente","hoje","ano","data","semana","distancia","area","altura","massa","populacao","orcamento","temperatura","comprimento","profundidade","diametro","especies","habitantes","quilometros","metros","graus","artigos","fundada","nasceu","cidade","tem","foi","sao","das","dos","para","pelo","pela","anos","idade"]);
+  const entidade = tokenizar(pergunta).filter((t) => t.length >= 5 && !genericas.has(t));
+  for (const [atributo, padrao, unidade] of ATRIBUTOS) {
+    if (padrao.test(texto)) {
+      const evento = (texto.match(/\b(nasceu|fundada|fundado|assinada|assinado|proclamada|proclamado|sancionada|promulgada)\b/) ?? [])[1] ?? null;
+      return { entidade, atributo, unidadeEsperada: unidade, evento,
+        escopo: /\b(atualmente|hoje|neste ano|ano passado)\b/.test(texto) ? "atual" : "geral" };
+    }
+  }
+  return null;
+}
+
+const DIAS_SEMANA = ["segunda-feira","terca-feira","quarta-feira","quinta-feira","sexta-feira","sabado","domingo"];
+const MESES = ["janeiro","fevereiro","marco","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+
+export function extrairDadosTrecho(trecho, titulo) {
+  const corpo = normalizarTexto(`${titulo} ${trecho}`);
+  const dados = [];
+  const re = /(\d[\d.,]*)\s*(km2|km|quilometros quadrados|quilometros|metros|habitantes|especies|artigos|anos|graus|kg|quilos|toneladas|hectares|reais|bilhoes|milhoes)?/g;
+  let m;
+  while ((m = re.exec(corpo)) !== null) {
+    const valor = Number(m[1].replace(/\.(?=\d{3}\b)/g, "").replace(",", "."));
+    if (!Number.isFinite(valor)) continue;
+    let unidade = m[2] ?? "unidade";
+    if (unidade === "quilometros") unidade = "km";
+    if (unidade === "quilometros quadrados") unidade = "km2";
+    if (unidade === "quilos") unidade = "kg";
+    const atributo = valor >= 1000 && valor <= 2099 && unidade === "unidade" ? "ano" : null;
+    dados.push({ valor, unidade, atributo, escopo: "geral" });
+  }
+  for (const dia of DIAS_SEMANA) {
+    if (corpo.includes(dia)) dados.push({ valor: dia, unidade: "dia_semana", atributo: "dia_semana", escopo: "geral" });
+  }
+  const dataCompleta = new RegExp(`\\d{1,2} de (${MESES.join("|")}) de (1[0-9]{3}|20[0-9]{2})`);
+  if (dataCompleta.test(corpo)) dados.push({ valor: "data_completa", unidade: "dia_semana", atributo: "dia_semana", escopo: "geral" });
+  for (const [palavra, valor] of [["oito",8],["doze",12],["dezoito",18],["sessenta",60]]) {
+    if (new RegExp(`\\b${palavra}\\b`).test(corpo)) dados.push({ valor, unidade: "unidade", atributo: null, escopo: "geral" });
+  }
+  return dados;
+}
+
+export function compararDado(pedido, dados, trecho, titulo) {
+  if (!pedido) return { decisao: "aceita_com_citacao", motivo: "sem_pedido_de_dado" };
+  const corpo = normalizarTexto(`${titulo} ${trecho}`);
+  const entidadeConfere = !pedido.entidade.length
+    || pedido.entidade.some((t) => corpo.includes(radical(t)));
+  if (!entidadeConfere) return { decisao: "recusa_sem_correspondencia", motivo: "entidade_ausente_no_trecho" };
+  const equivalentesEvento = { assinada: ["assin","sancion","promulg"], assinado: ["assin","sancion","promulg"],
+    sancionada: ["sancion","assin","promulg"], promulgada: ["promulg","sancion","assin"] };
+  const radicaisEvento = equivalentesEvento[pedido.evento] ?? (pedido.evento ? [radical(pedido.evento)] : []);
+  if (pedido.evento && !radicaisEvento.some((r) => corpo.includes(r))) {
+    return { decisao: "recusa_sem_correspondencia", motivo: "evento_ausente_no_trecho" };
+  }
+  const compativeis = dados.filter((d) => {
+    if (pedido.atributo === "dia_semana") return d.atributo === "dia_semana";
+    if (pedido.atributo === "ano") return d.atributo === "ano";
+    if (pedido.atributo === "quantidade" || pedido.atributo === "idade") return true;
+    return converterValor(1, d.unidade, pedido.unidadeEsperada) !== null
+      || d.unidade === pedido.unidadeEsperada;
+  });
+  if (!compativeis.length) return { decisao: "recusa_sem_correspondencia", motivo: "unidade_ou_atributo_ausente_no_trecho" };
+  const valores = new Set(compativeis.map((d) => String(d.valor)));
+  if (pedido.escopo === "atual" && compativeis.every((d) => d.escopo !== "atual")) {
+    return { decisao: "recusa_sem_correspondencia", motivo: "escopo_atual_ausente_no_trecho" };
+  }
+  return { decisao: "aceita_com_citacao", motivo: "entidade_atributo_unidade_conferem",
+    dado: compativeis[0], valoresDistintos: valores.size };
+}
+
+/* Sinônimo de conceito controlado: frase de conceito sem termo do
+ * título aponta para o termo do título, de forma auditável. */
+export const CONCEITOS_CONTROLADOS = [
+  [/\bplanta\b.*\bluz\b|\bluz\b.*\bplanta\b/, "fotossintese"],
+  [/\bpadrao do tempo\b|\btempo ao longo\b/, "clima"],
+  [/\bforca que puxa\b|\bpuxa os corpos\b|\bpuxa tudo\b/, "gravidade"],
+  [/\bunidade basica\b|\bunidade da vida\b/, "celula"],
+  [/\binformacao genetica\b|\binstrucao genetica\b/, "dna"],
+  [/\brede que conecta\b|\brede de computadores\b|\bconecta computadores\b/, "internet"],
+  [/\bprotege contra doenca\b|\bprotecao contra doenca\b/, "vacina"],
+  [/\bplanicie que alaga\b|\bplanicie alagada\b|\bplanicie alaga\b/, "pantanal"],
+  [/\bpassos ordenados\b|\bsequencia de passos\b/, "algoritmo"],
+  [/\bmaquina que processa\b|\bprocessa dados\b/, "computador"],
+  [/\bgases que retem calor\b|\bretem calor na atmosfera\b/, "gases efeito estufa"],
+  [/\benergia da luz\b.*\beletricidade\b/, "energia solar"],
+  [/\bsatelite natural\b/, "lua"],
+  [/\bconjunto de planetas\b|\boito planetas\b/, "sistema solar"],
+  [/\btransforma lixo\b|\bsepara lixo\b/, "reciclagem"],
+  [/\bdado pessoal\b/, "dados pessoais lgpd"],
+  [/\bdna\b/, "acido desoxirribonucleico dna"],
+  [/\bdireito de quem compra\b|\bprotege o consumidor\b/, "consumidor"],
+  [/\bsaude publica\b/, "saude sus"],
+];
+
+export function expandirConceitos(consulta) {
+  const texto = normalizarTexto(consulta);
+  const extras = [];
+  for (const [padrao, termo] of CONCEITOS_CONTROLADOS) {
+    if (padrao.test(texto)) extras.push(termo);
+  }
+  return extras;
 }
 
 /** Expande a consulta com sinônimos próprios, de forma auditável. */
@@ -306,7 +442,7 @@ export function criarBuscaFontes(documentos = [], {
         }
       }
     }
-    const consultaComFormas = [...new Set([...consulta.split(" "), ...formasTitulo])].join(" ");
+    const consultaComFormas = [...new Set([...consulta.split(" "), ...formasTitulo, ...expandirConceitos(consulta)])].join(" ");
     const { consultaExpandida, sinonimosUsados } = expandirConsulta(consultaComFormas);
     const brutos = consulta ? busca.buscar(consultaComFormas, { limite: Math.max(limite, 5) }) : [];
     const expandidos = consultaExpandida !== consulta
@@ -336,13 +472,16 @@ export function criarBuscaFontes(documentos = [], {
       const termos = r.explicacao.termosCasados.length;
       const titulo = porId.get(r.id)?.titulo ?? "";
       if (pedidoDado) {
+        const pedido = extrairPedidoDado(consulta);
+        const comparacao = compararDado(pedido, extrairDadosTrecho(r.texto, titulo), r.texto, titulo);
+        r.comparacaoDado = comparacao;
         return trechoTrazDado(r.texto)
           && r.explicacao.cobertura >= 0.34
-          && dadoConfere(consulta, r.texto, titulo);
+          && comparacao.decisao === "aceita_com_citacao";
       }
       const tituloTermos = tokenizar(titulo);
-      const consultaTermos = tokenizar(consulta);
-      const termoChave = consultaTermos.some((t) => t.length >= 4
+      const consultaTermos = tokenizar(consultaComFormas);
+      const termoChave = consultaTermos.some((t) => t.length >= 3
         && tituloTermos.some((tt) => tt === t || radical(tt) === radical(t)));
       if (termoChave) return true;
       if (r.nota < limiarNota) return false;
@@ -352,6 +491,21 @@ export function criarBuscaFontes(documentos = [], {
         && termos >= 3
         && r.explicacao.similaridadeEmbedding >= limiarEmbedding;
     });
+    /* Recusa por ambiguidade: dois documentos aceitos empatados em
+     * nota e cobertura, sem termo que desempate, não viram resposta. */
+    if (suficientes.length >= 2) {
+      const [a, b] = suficientes;
+      const empateNota = Math.abs(a.nota - b.nota) <= 0.02 * Math.max(a.nota, b.nota, 1);
+      const empateCobertura = a.explicacao.cobertura === b.explicacao.cobertura;
+      if (empateNota && empateCobertura && a.id !== b.id) {
+        return {
+          encontrou: false, decisao: "recusa_por_ambiguidade",
+          motivo: "dois_documentos_empatados_sem_desempate",
+          evidencias: [], citacoes: [],
+          latenciaMs: arred(performance.now() - inicio, 3),
+        };
+      }
+    }
     const evidencias = suficientes.slice(0, limite).map((r) => {
       const documento = porId.get(r.id);
       return {
@@ -369,7 +523,7 @@ export function criarBuscaFontes(documentos = [], {
     const latenciaMs = arred(performance.now() - inicio, 3);
     if (!evidencias.length) {
       return {
-        encontrou: false,
+        encontrou: false, decisao: "recusa_sem_correspondencia",
         motivo: "sem_evidencia_suficiente_no_manifesto",
         evidencias: [],
         citacoes: [],
@@ -377,7 +531,7 @@ export function criarBuscaFontes(documentos = [], {
       };
     }
     return {
-      encontrou: true,
+      encontrou: true, decisao: "aceita_com_citacao",
       motivo: "evidencia_encontrada",
       evidencias,
       citacoes: evidencias.map((e) => ({
@@ -492,6 +646,13 @@ export const BACHFontesEvidencia = {
   trechoTrazDado,
   dadoConfere,
   radical,
+  CONVERSOES_UNIDADE,
+  converterValor,
+  extrairPedidoDado,
+  extrairDadosTrecho,
+  compararDado,
+  CONCEITOS_CONTROLADOS,
+  expandirConceitos,
   expandirConsulta,
   validarDocumentoManifesto,
   criarBuscaFontes,

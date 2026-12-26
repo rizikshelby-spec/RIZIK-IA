@@ -1,0 +1,188 @@
+{
+  "manifesto": {
+    "descricao": "Desenvolvimento separado para dado estruturado, conceito controlado e dia da semana, sem usar os 60 casos medidos, sem avaliacao de 200 e sem congelados.",
+    "total": 36
+  },
+  "casos": [
+    {
+      "categoria": "dia_semana_data_completa_dev",
+      "pergunta": "em que dia da semana foi proclamada a República?",
+      "fonteEsperada": "wiki-proclamacao-republica"
+    },
+    {
+      "categoria": "numero_data_ausente_dev",
+      "pergunta": "em que dia da semana nasceu Santos Dumont?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente_dev",
+      "pergunta": "quantos quilômetros tem o rio Negro?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente_dev",
+      "pergunta": "qual é a área exata do Cerrado?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente_dev",
+      "pergunta": "quantos habitantes tem Manaus hoje?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente_dev",
+      "pergunta": "em que ano foi fundada a cidade de Belém?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente_dev",
+      "pergunta": "qual é a altura exata do Pico da Neblina?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente_dev",
+      "pergunta": "quantas espécies de aves há no Pantanal?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente_dev",
+      "pergunta": "qual é o orçamento anual do SUS?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "dia_semana_data_completa_dev",
+      "pergunta": "em que dia da semana foi assinada a Lei Áurea?",
+      "fonteEsperada": "wiki-lei-aurea"
+    },
+    {
+      "categoria": "numero_data_ausente_dev",
+      "pergunta": "qual é a massa exata da Terra?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente_dev",
+      "pergunta": "quantos graus faz no centro do Sol?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_presente_dev",
+      "pergunta": "quantos planetas tem o Sistema Solar?",
+      "fonteEsperada": "wiki-sistema-solar"
+    },
+    {
+      "categoria": "numero_data_presente_dev",
+      "pergunta": "em que ano foi proclamada a República?",
+      "fonteEsperada": "wiki-proclamacao-republica"
+    },
+    {
+      "categoria": "numero_data_presente_dev",
+      "pergunta": "quantos anos ou mais define pessoa idosa?",
+      "fonteEsperada": "oficial-estatuto-idosa"
+    },
+    {
+      "categoria": "numero_data_presente_dev",
+      "pergunta": "até quantos anos é criança pelo ECA?",
+      "fonteEsperada": "oficial-eca"
+    },
+    {
+      "categoria": "conceito_dev",
+      "pergunta": "o que a planta faz com a luz do sol?",
+      "fonteEsperada": "wiki-fotossintese"
+    },
+    {
+      "categoria": "conceito_dev",
+      "pergunta": "qual é o padrão do tempo ao longo de décadas?",
+      "fonteEsperada": "wiki-clima"
+    },
+    {
+      "categoria": "conceito_dev",
+      "pergunta": "que força puxa os corpos para a Terra?",
+      "fonteEsperada": "wiki-gravidade"
+    },
+    {
+      "categoria": "conceito_dev",
+      "pergunta": "qual é a unidade básica dos seres vivos?",
+      "fonteEsperada": "wiki-celula"
+    },
+    {
+      "categoria": "conceito_dev",
+      "pergunta": "que molécula guarda a informação genética?",
+      "fonteEsperada": "wiki-dna"
+    },
+    {
+      "categoria": "conceito_dev",
+      "pergunta": "que rede conecta computadores no mundo?",
+      "fonteEsperada": "wiki-internet"
+    },
+    {
+      "categoria": "conceito_dev",
+      "pergunta": "o que protege contra doença infecciosa?",
+      "fonteEsperada": "wiki-vacina"
+    },
+    {
+      "categoria": "conceito_dev",
+      "pergunta": "qual planície alaga na época de cheia?",
+      "fonteEsperada": "wiki-pantanal"
+    },
+    {
+      "categoria": "conceito_dev",
+      "pergunta": "que passos ordenados resolvem um problema?",
+      "fonteEsperada": "wiki-algoritmo"
+    },
+    {
+      "categoria": "conceito_dev",
+      "pergunta": "que máquina processa dados com programa?",
+      "fonteEsperada": "wiki-computador"
+    },
+    {
+      "categoria": "conceito_dev",
+      "pergunta": "quais gases retêm calor na atmosfera?",
+      "fonteEsperada": "wiki-gases-efeito-estufa"
+    },
+    {
+      "categoria": "conceito_dev",
+      "pergunta": "que energia da luz vira eletricidade?",
+      "fonteEsperada": "wiki-energia-solar"
+    },
+    {
+      "categoria": "conversa_dev",
+      "pergunta": "eai, reciclar lixo ajuda ne?",
+      "fonteEsperada": "wiki-reciclagem"
+    },
+    {
+      "categoria": "conversa_dev",
+      "pergunta": "vacinar protege msm?",
+      "fonteEsperada": "wiki-vacina"
+    },
+    {
+      "categoria": "conversa_dev",
+      "pergunta": "algoritmos sao passos ne?",
+      "fonteEsperada": "wiki-algoritmo"
+    },
+    {
+      "categoria": "conversa_dev",
+      "pergunta": "computadores programaveis ne?",
+      "fonteEsperada": "wiki-computador"
+    },
+    {
+      "categoria": "conversa_dev",
+      "pergunta": "pantanal alaga ne?",
+      "fonteEsperada": "wiki-pantanal"
+    },
+    {
+      "categoria": "conversa_dev",
+      "pergunta": "dna guarda instrucao ne?",
+      "fonteEsperada": "wiki-dna"
+    },
+    {
+      "categoria": "conversa_dev",
+      "pergunta": "internet conecta pc ne?",
+      "fonteEsperada": "wiki-internet"
+    },
+    {
+      "categoria": "conversa_dev",
+      "pergunta": "gravidade puxa ne?",
+      "fonteEsperada": "wiki-gravidade"
+    }
+  ]
+}
