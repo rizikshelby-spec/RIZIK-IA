@@ -887,5 +887,39 @@ class KaggleNotebookTests(unittest.TestCase):
             self.assertIsNone(ambiguous)
             self.assertIn("ambíguo", reason)
 
+    def test_streaming_bpe_count_bounds_memory_and_saves_each_source(self):
+        # Executa os helpers reais com um arquivo sintético grande e tokenizer observável.
+        source = next(text for _, text in self.cells if "def _count_bpe_sources" in text)
+        tree = ast.parse(source)
+        wanted = {"_iter_text_chunks", "_count_bpe_sources"}
+        nodes = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name in wanted]
+        isolated = ast.Module(body=nodes, type_ignores=[])
+        ast.fix_missing_locations(isolated)
+        namespace = {"Path":Path,"json":json,"DRY_RUN":True,"ESTIMATED_TOKEN_FLOOR":118_374_400}
+        exec(compile(isolated, "streaming-bpe-count", "exec"), namespace)
+        class ObservedTokenizer:
+            def __init__(self): self.max_chars=0; self.total=0
+            def get_vocab_size(self): return 4096
+            def encode(self, chunk):
+                self.max_chars=max(self.max_chars,len(chunk))
+                self.total += len(chunk)
+                return types.SimpleNamespace(ids=[1] * max(1,(len(chunk)+3)//4))
+        with tempfile.TemporaryDirectory() as temporary:
+            root=Path(temporary)
+            large=root/"wikipedia-large.txt"
+            large.write_text(("Corpus grande para teste de fluxo e memória.\\n"*180000),encoding="utf-8")
+            self.assertGreater(large.stat().st_size,5_000_000)
+            tokenizer=ObservedTokenizer()
+            report=root/"contagem_tokens_por_fonte.json"
+            rows=[{"id":"wiki-train","split":"train","_path":large,"_sha256":"a"*64}]
+            result=namespace["_count_bpe_sources"](rows,tokenizer,2,report,"b"*64,"c"*64,chunk_chars=8192)
+            self.assertLessEqual(tokenizer.max_chars,8192)
+            self.assertEqual(tokenizer.total,large.stat().st_size)
+            self.assertEqual(result["by_source"]["wiki-train"]["tokens_bpe_including_eos"],tokenizer.total//4+1)
+            saved=json.loads(report.read_text(encoding="utf-8"))
+            self.assertTrue(saved["completed"])
+            self.assertEqual(saved["by_source"]["wiki-train"]["sha256"],"a"*64)
+            self.assertFalse(list(root.glob("*.tmp")))
+
 if __name__ == "__main__":
     unittest.main()
