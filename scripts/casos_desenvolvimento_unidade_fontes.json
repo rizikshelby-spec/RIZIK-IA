@@ -1,0 +1,168 @@
+{
+  "manifesto": {
+    "descricao": "Desenvolvimento separado para unidade, entidade e variacao de forma, sem usar os 60 casos medidos, sem avaliacao de 200 e sem congelados.",
+    "total": 32
+  },
+  "casos": [
+    {
+      "categoria": "numero_data_ausente_dev",
+      "pergunta": "quantos quilômetros tem o rio Tocantins?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente_dev",
+      "pergunta": "qual é a área exata do Cerrado brasileiro?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente_dev",
+      "pergunta": "em que ano foi fundada a cidade de Fortaleza?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente_dev",
+      "pergunta": "quantos habitantes tem Recife atualmente?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente_dev",
+      "pergunta": "qual é a altura exata do Monte Everest?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente_dev",
+      "pergunta": "quantas espécies de peixes há no Pantanal?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente_dev",
+      "pergunta": "qual é o orçamento anual do Ministério da Saúde?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente_dev",
+      "pergunta": "em que data nasceu Tiradentes?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente_dev",
+      "pergunta": "quantos metros de profundidade tem o oceano Pacífico?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente_dev",
+      "pergunta": "qual é a massa exata da Lua?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente_dev",
+      "pergunta": "quantos graus faz no deserto do Saara?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente_dev",
+      "pergunta": "em que ano foi assinado o Tratado de Tordesilhas?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_presente_dev",
+      "pergunta": "quantos planetas giram em torno do Sol?",
+      "fonteEsperada": "wiki-sistema-solar"
+    },
+    {
+      "categoria": "numero_data_presente_dev",
+      "pergunta": "em que ano a República foi proclamada?",
+      "fonteEsperada": "wiki-proclamacao-republica"
+    },
+    {
+      "categoria": "numero_data_presente_dev",
+      "pergunta": "quantos anos ou mais para ser pessoa idosa?",
+      "fonteEsperada": "oficial-estatuto-idosa"
+    },
+    {
+      "categoria": "numero_data_presente_dev",
+      "pergunta": "até quantos anos incompletos é criança?",
+      "fonteEsperada": "oficial-eca"
+    },
+    {
+      "categoria": "variacao_forma_dev",
+      "pergunta": "a gente recicla lixo aqui, isso ajuda ne?",
+      "fonteEsperada": "wiki-reciclagem"
+    },
+    {
+      "categoria": "variacao_forma_dev",
+      "pergunta": "plantas fazem fotossintetizar com luz ne?",
+      "fonteEsperada": "wiki-fotossintese"
+    },
+    {
+      "categoria": "variacao_forma_dev",
+      "pergunta": "vacinar protege contra doenca msm?",
+      "fonteEsperada": "wiki-vacina"
+    },
+    {
+      "categoria": "variacao_forma_dev",
+      "pergunta": "computar dados e funcao do computador ne?",
+      "fonteEsperada": "wiki-computador"
+    },
+    {
+      "categoria": "variacao_forma_dev",
+      "pergunta": "algoritmos sao passos pra resolver ne?",
+      "fonteEsperada": "wiki-algoritmo"
+    },
+    {
+      "categoria": "variacao_forma_dev",
+      "pergunta": "celulas sao unidade da vida ne?",
+      "fonteEsperada": "wiki-celula"
+    },
+    {
+      "categoria": "variacao_forma_dev",
+      "pergunta": "gravitar e cair pra terra ne, gravidade?",
+      "fonteEsperada": "wiki-gravidade"
+    },
+    {
+      "categoria": "variacao_forma_dev",
+      "pergunta": "eletricidade vem de carga eletrica ne?",
+      "fonteEsperada": "wiki-eletricidade"
+    },
+    {
+      "categoria": "variacao_forma_dev",
+      "pergunta": "evoluir e mudar ao longo de geracoes ne?",
+      "fonteEsperada": "wiki-evolucao"
+    },
+    {
+      "categoria": "variacao_forma_dev",
+      "pergunta": "clima e padrao do tempo por anos ne?",
+      "fonteEsperada": "wiki-clima"
+    },
+    {
+      "categoria": "variacao_forma_dev",
+      "pergunta": "internet conecta computadores ne?",
+      "fonteEsperada": "wiki-internet"
+    },
+    {
+      "categoria": "variacao_forma_dev",
+      "pergunta": "pantanal alaga todo ano ne?",
+      "fonteEsperada": "wiki-pantanal"
+    },
+    {
+      "categoria": "ambigua_dev",
+      "pergunta": "que lei protege dado pessoal, não compra?",
+      "fonteEsperada": "oficial-lgpd"
+    },
+    {
+      "categoria": "ambigua_dev",
+      "pergunta": "qual bioma alagado do Alto Paraguai, não savana?",
+      "fonteEsperada": "wiki-pantanal"
+    },
+    {
+      "categoria": "ambigua_dev",
+      "pergunta": "que máquina com processador, não passos?",
+      "fonteEsperada": "wiki-computador"
+    },
+    {
+      "categoria": "ambigua_dev",
+      "pergunta": "qual satélite da Terra, não planetas?",
+      "fonteEsperada": "wiki-lua"
+    }
+  ]
+}

@@ -128,6 +128,55 @@ export function trechoTrazDado(trecho) {
     || /\b(oito|doze|dezoito|sessenta|mil|milhao|milhoes)\b/.test(normalizarTexto(trecho));
 }
 
+/* Conferência do dado pedido por unidade e entidade: presença de
+ * dígito não basta. A pergunta pede um tipo de dado, o trecho precisa
+ * trazer unidade compatível junto de número, e a entidade nomeada na
+ * pergunta precisa estar no trecho ou no título. */
+const UNIDADES_PEDIDO = [
+  [/\b(quilometros|distancia|comprimento|extensao)\b/, /\d[\d.,]*\s*(km|quilometros)/],
+  [/\b(area|quilometros quadrados)\b/, /\d[\d.,]*\s*(km2|km²|quilometros quadrados|hectares)/],
+  [/\b(habitantes|populacao)\b/, /\d[\d.,]*\s*(habitantes|milhoes de habitantes)/],
+  [/\b(altura|profundidade|metros|diametro)\b/, /\d[\d.,]*\s*(metros|km|quilometros)/],
+  [/\b(orcamento|reais|custa|custo)\b/, /(r\$|\d[\d.,]*\s*(reais|bilhoes|milhoes))/],
+  [/\b(temperatura|graus)\b/, /\d[\d.,]*\s*(graus|°c)/],
+  [/\b(massa|quilos|toneladas)\b/, /\d[\d.,]*\s*(kg|quilos|toneladas)/],
+  [/\b(em que ano|em que data|que dia|quando nasceu|quando foi)\b/, /\b(1[0-9]{3}|20[0-9]{2})\b/],
+  [/\b(especies)\b/, /\d[\d.,]*\s*especies/],
+  [/\b(artigos)\b/, /\d[\d.,]*\s*artigos/],
+];
+
+export function dadoConfere(pergunta, trecho, titulo) {
+  const texto = normalizarTexto(pergunta);
+  const corpo = normalizarTexto(`${titulo} ${trecho}`);
+  for (const [pedido, unidade] of UNIDADES_PEDIDO) {
+    if (pedido.test(texto) && !unidade.test(corpo)) return false;
+  }
+  /* Entidade: termo longo da pergunta que não é palavra de pedido
+   * precisa aparecer no trecho ou título, por radical. */
+  const genericas = new Set(["quantos","quantas","quanto","qual","quais","exata","exato","atualmente","hoje","ano","data","distancia","area","altura","massa","populacao","orcamento","temperatura","comprimento","profundidade","diametro","especies","habitantes","quilometros","metros","graus","artigos","fundada","nasceu","cidade","tem","foi","sao","das","dos","para","pelo","pela"]);
+  const entidades = tokenizar(pergunta).filter((t) => t.length >= 5 && !genericas.has(t));
+  if (entidades.length && !entidades.some((t) => corpo.includes(radical(t)))) return false;
+  return true;
+}
+
+/* Radical leve próprio para variação de forma do português:
+ * reciclar e reciclagem, vacinar e vacina, célula e células. */
+export function radical(termo) {
+  let t = normalizarTexto(termo);
+  let mudou = true;
+  while (mudou) {
+    mudou = false;
+    for (const sufixo of ["acoes","acao","agem","mente","ando","endo","indo","ados","adas","ado","ada","ar","er","ir","ou","eu","iu","es","s","a","o","e"]) {
+      if (t.length - sufixo.length >= 4 && t.endsWith(sufixo)) {
+        t = t.slice(0, -sufixo.length);
+        mudou = true;
+        break;
+      }
+    }
+  }
+  return t;
+}
+
 /** Expande a consulta com sinônimos próprios, de forma auditável. */
 export function expandirConsulta(pergunta) {
   const termos = tokenizar(pergunta);
@@ -244,8 +293,22 @@ export function criarBuscaFontes(documentos = [], {
   function buscarEvidencia(pergunta, { limite = 3 } = {}) {
     const inicio = performance.now();
     const consulta = normalizarConversa(String(pergunta ?? "").trim());
-    const { consultaExpandida, sinonimosUsados } = expandirConsulta(consulta);
-    const brutos = consulta ? busca.buscar(consulta, { limite: Math.max(limite, 5) }) : [];
+    /* Variação de forma do termo-chave: se o radical de um termo da
+     * pergunta bate com o radical de um termo de título do manifesto,
+     * a forma do título entra na consulta, para a busca lexical
+     * encontrar o documento mesmo com outra forma da palavra. */
+    const radicaisConsulta = new Set(tokenizar(consulta).map(radical));
+    const formasTitulo = [];
+    for (const doc of aceitos) {
+      for (const termoTitulo of tokenizar(doc.titulo)) {
+        if (termoTitulo.length >= 4 && radicaisConsulta.has(radical(termoTitulo))) {
+          formasTitulo.push(termoTitulo);
+        }
+      }
+    }
+    const consultaComFormas = [...new Set([...consulta.split(" "), ...formasTitulo])].join(" ");
+    const { consultaExpandida, sinonimosUsados } = expandirConsulta(consultaComFormas);
+    const brutos = consulta ? busca.buscar(consultaComFormas, { limite: Math.max(limite, 5) }) : [];
     const expandidos = consultaExpandida !== consulta
       ? busca.buscar(consultaExpandida, { limite: Math.max(limite, 5) })
       : [];
@@ -271,12 +334,18 @@ export function criarBuscaFontes(documentos = [], {
     const pedidoDado = pedeNumeroOuData(consulta);
     const suficientes = resultados.filter((r) => {
       const termos = r.explicacao.termosCasados.length;
+      const titulo = porId.get(r.id)?.titulo ?? "";
+      if (pedidoDado) {
+        return trechoTrazDado(r.texto)
+          && r.explicacao.cobertura >= 0.34
+          && dadoConfere(consulta, r.texto, titulo);
+      }
+      const tituloTermos = tokenizar(titulo);
+      const consultaTermos = tokenizar(consulta);
+      const termoChave = consultaTermos.some((t) => t.length >= 4
+        && tituloTermos.some((tt) => tt === t || radical(tt) === radical(t)));
+      if (termoChave) return true;
       if (r.nota < limiarNota) return false;
-      if (pedidoDado && (!trechoTrazDado(r.texto) || r.explicacao.cobertura < 0.5)) return false;
-      const tituloTermos = tokenizar(porId.get(r.id)?.titulo ?? "");
-      const termoChave = r.explicacao.termosCasados
-        .some((t) => tituloTermos.includes(t) && t.length >= 4);
-      if (termoChave && r.explicacao.cobertura >= 0.25) return true;
       if (r.explicacao.cobertura >= 0.5 && termos >= 1) return true;
       if (r.explicacao.cobertura >= limiarCobertura && termos >= 5) return true;
       return r.explicacao.cobertura >= limiarCobertura
@@ -421,6 +490,8 @@ export const BACHFontesEvidencia = {
   normalizarConversa,
   pedeNumeroOuData,
   trechoTrazDado,
+  dadoConfere,
+  radical,
   expandirConsulta,
   validarDocumentoManifesto,
   criarBuscaFontes,
