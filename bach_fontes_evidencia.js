@@ -742,6 +742,12 @@ export function criarBuscaFontes(documentos = [], {
         termosTexto.some((tt) => tt === t || radical(tt) === radical(t))
         || GRUPOS_SINONIMOS.some((g) => g.includes(t) && g.some((sin) => textoNorm.includes(sin))));
       pontos += provados.length * 2;
+      /* Atributo raro: termo da estrutura provado neste documento e
+       * raro no manifesto inteiro desempata vizinho sem chute. */
+      for (const t of provados) {
+        const df = aceitos.filter((doc) => normalizarTexto(`${doc.titulo} ${doc.texto}`).includes(t)).length;
+        if (df <= 2) pontos += 3;
+      }
       pontos += r.explicacao.cobertura;
       pontos += Math.min(r.nota, 5) / 10;
       return pontos;
