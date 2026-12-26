@@ -1,0 +1,308 @@
+{
+  "manifesto": {
+    "descricao": "Conjunto novo apos rodada maior do corpus, rotulado antes de rodar, sem ajustar nos casos medidos, sem avaliacao de 200 e sem congelados.",
+    "total": 60
+  },
+  "casos": [
+    {
+      "categoria": "literal",
+      "pergunta": "o que é o oceano Pacífico?",
+      "fonteEsperada": "wiki-oceano-pacifico"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "o que é o monte Everest?",
+      "fonteEsperada": "wiki-everest"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "o que é o rio Nilo?",
+      "fonteEsperada": "wiki-rio-nilo"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "o que é o deserto do Saara?",
+      "fonteEsperada": "wiki-saara"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "o que é um vírus?",
+      "fonteEsperada": "wiki-virus"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "o que é uma bactéria?",
+      "fonteEsperada": "wiki-bacteria"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "o que é um terremoto?",
+      "fonteEsperada": "wiki-terremoto"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "o que é um vulcão?",
+      "fonteEsperada": "wiki-vulcao"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "o que é um eclipse?",
+      "fonteEsperada": "wiki-eclipse"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "o que é a Mata Atlântica?",
+      "fonteEsperada": "wiki-mata-atlantica"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "o que é a caatinga?",
+      "fonteEsperada": "wiki-caatinga"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "o que é o pampa?",
+      "fonteEsperada": "wiki-pampa"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "o que é a teoria da relatividade?",
+      "fonteEsperada": "wiki-relatividade"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "o que é criptografia?",
+      "fonteEsperada": "wiki-criptografia"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "o que é robótica?",
+      "fonteEsperada": "wiki-robotica"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "o que é um antibiótico?",
+      "fonteEsperada": "wiki-antibiotico"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "o que é a Consolidação das Leis do Trabalho?",
+      "fonteEsperada": "oficial-clt"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "o que é a Lei Maria da Penha?",
+      "fonteEsperada": "oficial-maria-penha"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "o que é o Código Civil?",
+      "fonteEsperada": "oficial-codigo-civil"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "o que é a Lei de Diretrizes e Bases da Educação?",
+      "fonteEsperada": "oficial-ldb"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "qual é o maior oceano do planeta?",
+      "fonteEsperada": "wiki-oceano-pacifico"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "qual é a montanha mais alta da Terra?",
+      "fonteEsperada": "wiki-everest"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "qual rio africano desagua no Mediterrâneo?",
+      "fonteEsperada": "wiki-rio-nilo"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "qual é o maior deserto quente do mundo?",
+      "fonteEsperada": "wiki-saara"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que agente infeccioso depende de célula para se multiplicar?",
+      "fonteEsperada": "wiki-virus"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que microrganismo procarionte não tem núcleo?",
+      "fonteEsperada": "wiki-bacteria"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "o que causa tremor de terra por placas tectônicas?",
+      "fonteEsperada": "wiki-terremoto"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que estrutura geológica expele magma e gases?",
+      "fonteEsperada": "wiki-vulcao"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "quando a Lua oculta o Sol, que evento é esse?",
+      "fonteEsperada": "wiki-eclipse"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "qual bioma de floresta tropical da costa do Brasil?",
+      "fonteEsperada": "wiki-mata-atlantica"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "qual bioma semiárido só existe no Brasil?",
+      "fonteEsperada": "wiki-caatinga"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "qual bioma de campos do sul gaúcho?",
+      "fonteEsperada": "wiki-pampa"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que teoria de Einstein unifica espaço e tempo?",
+      "fonteEsperada": "wiki-relatividade"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que técnica protege mensagem privada virando texto cifrado?",
+      "fonteEsperada": "wiki-criptografia"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que área trata de robôs e sistemas mecânicos automáticos?",
+      "fonteEsperada": "wiki-robotica"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que remédio combate infecção por bactérias?",
+      "fonteEsperada": "wiki-antibiotico"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que norma regula relações individuais e coletivas de trabalho?",
+      "fonteEsperada": "oficial-clt"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que lei protege a mulher da violência doméstica?",
+      "fonteEsperada": "oficial-maria-penha"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que código regula direitos e deveres na ordem civil?",
+      "fonteEsperada": "oficial-codigo-civil"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que lei estabelece diretrizes da educação nacional?",
+      "fonteEsperada": "oficial-ldb"
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é o telefone da farmácia?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "quem ganhou o jogo ontem?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é o preço do arroz hoje?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "como faço bolo de cenoura?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é a capital da Noruega?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "quantos habitantes tem Lisboa?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é a maior estrela conhecida?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "quem pintou a Mona Lisa?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é o rio mais longo da Europa?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "como trocar pneu de bicicleta?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é a moeda do Japão?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "quem escreveu Dom Casmurro?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é a altura da Torre Eiffel?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "como plantar tomate em vaso?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é o maior mamífero terrestre?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "em que ano caiu o muro de Berlim?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é a velocidade de um avião comercial?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "quem descobriu a penicilina?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é a língua oficial do Canadá?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "como funciona um motor a diesel?",
+      "fonteEsperada": null
+    }
+  ]
+}
