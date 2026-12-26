@@ -1,0 +1,308 @@
+{
+  "manifesto": {
+    "descricao": "Conjunto novo apos trava de dado e parafrase, rotulado antes de rodar, sem reaproveitar tema do desenvolvimento na sem cobertura, sem avaliacao de 200 e sem congelados.",
+    "total": 60
+  },
+  "casos": [
+    {
+      "categoria": "literal",
+      "pergunta": "explica o oceano Pacífico",
+      "fonteEsperada": "wiki-oceano-pacifico"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "explica o monte Everest",
+      "fonteEsperada": "wiki-everest"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "explica o rio Nilo",
+      "fonteEsperada": "wiki-rio-nilo"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "explica o deserto do Saara",
+      "fonteEsperada": "wiki-saara"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "explica vírus",
+      "fonteEsperada": "wiki-virus"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "explica bactéria",
+      "fonteEsperada": "wiki-bacteria"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "explica terremoto",
+      "fonteEsperada": "wiki-terremoto"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "explica vulcão",
+      "fonteEsperada": "wiki-vulcao"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "explica eclipse",
+      "fonteEsperada": "wiki-eclipse"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "explica a Mata Atlântica",
+      "fonteEsperada": "wiki-mata-atlantica"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "explica a caatinga",
+      "fonteEsperada": "wiki-caatinga"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "explica o pampa",
+      "fonteEsperada": "wiki-pampa"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "explica a teoria da relatividade",
+      "fonteEsperada": "wiki-relatividade"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "explica criptografia",
+      "fonteEsperada": "wiki-criptografia"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "explica robótica",
+      "fonteEsperada": "wiki-robotica"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "explica antibiótico",
+      "fonteEsperada": "wiki-antibiotico"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "explica a Consolidação das Leis do Trabalho",
+      "fonteEsperada": "oficial-clt"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "explica a Lei Maria da Penha",
+      "fonteEsperada": "oficial-maria-penha"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "explica o Código Civil",
+      "fonteEsperada": "oficial-codigo-civil"
+    },
+    {
+      "categoria": "literal",
+      "pergunta": "explica a Lei de Diretrizes e Bases da Educação",
+      "fonteEsperada": "oficial-ldb"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "qual oceano é maior que todos os outros?",
+      "fonteEsperada": "wiki-oceano-pacifico"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que pico é mais alto que todos?",
+      "fonteEsperada": "wiki-everest"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que rio passa pelo Egito?",
+      "fonteEsperada": "wiki-rio-nilo"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que deserto quente fica na África do norte?",
+      "fonteEsperada": "wiki-saara"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que agente só vive dentro de célula?",
+      "fonteEsperada": "wiki-virus"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que ser microscópico vive sem núcleo?",
+      "fonteEsperada": "wiki-bacteria"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que tremor sacode a terra?",
+      "fonteEsperada": "wiki-terremoto"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que montanha joga lava para fora?",
+      "fonteEsperada": "wiki-vulcao"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que fenômeno esconde o Sol atrás da Lua?",
+      "fonteEsperada": "wiki-eclipse"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que floresta fica no litoral do Brasil?",
+      "fonteEsperada": "wiki-mata-atlantica"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que mata do sertão fica branca na seca?",
+      "fonteEsperada": "wiki-caatinga"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que campos ficam no sul do Brasil?",
+      "fonteEsperada": "wiki-pampa"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que teoria fala do espaço-tempo?",
+      "fonteEsperada": "wiki-relatividade"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que técnica cifra mensagem secreta?",
+      "fonteEsperada": "wiki-criptografia"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que área cria robô automático?",
+      "fonteEsperada": "wiki-robotica"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que remédio mata bactéria?",
+      "fonteEsperada": "wiki-antibiotico"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que lei rege empregado e empregador?",
+      "fonteEsperada": "oficial-clt"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que lei protege mulher agredida em casa?",
+      "fonteEsperada": "oficial-maria-penha"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que código trata dos direitos civis?",
+      "fonteEsperada": "oficial-codigo-civil"
+    },
+    {
+      "categoria": "parafrase",
+      "pergunta": "que lei é base do ensino brasileiro?",
+      "fonteEsperada": "oficial-ldb"
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é o telefone da padaria?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "como consertar torneira pingando?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "quem escreveu a peça Romeu e Julieta?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é a moeda da Argentina?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "como plantar feijão?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é o maior animal do oceano?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "em que ano o homem pisou na Lua?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é a velocidade de um carro de corrida?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "quem pintou o Abaporu?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "como fazer arroz soltinho?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é a capital do Peru?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "quantos habitantes tem Fortaleza?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é a altura de um prédio de dez andares?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "como trocar óleo do carro?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é a língua oficial da Itália?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "quem descobriu a eletricidade?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é o rio mais longo da Oceania?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "como funciona um relógio de pulso?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "qual é o preço do tomate?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "sem_cobertura",
+      "pergunta": "quem ganhou o Oscar de melhor filme?",
+      "fonteEsperada": null
+    }
+  ]
+}

@@ -1,0 +1,308 @@
+{
+  "manifesto": {
+    "descricao": "Desenvolvimento separado maior, separando aceita, recusa e ambiguo, sem usar os 60 casos medidos, sem avaliacao de 200 e sem congelados.",
+    "total": 60
+  },
+  "casos": [
+    {
+      "categoria": "aceita",
+      "pergunta": "qual é o maior oceano do mundo?",
+      "fonteEsperada": "wiki-oceano-pacifico"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "qual é a maior montanha do planeta?",
+      "fonteEsperada": "wiki-everest"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "qual é o maior deserto quente?",
+      "fonteEsperada": "wiki-saara"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "qual é a altura do monte Everest?",
+      "fonteEsperada": "wiki-everest"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "que ser vivo microscópico não tem núcleo definido?",
+      "fonteEsperada": "wiki-bacteria"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "que partícula com genoma precisa de célula hospedeira?",
+      "fonteEsperada": "wiki-virus"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "que bioma de gramíneas fica no extremo sul?",
+      "fonteEsperada": "wiki-pampa"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "que ciência protege a comunicação com cifra?",
+      "fonteEsperada": "wiki-criptografia"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "que regra rege a relação entre empregado e empregador?",
+      "fonteEsperada": "oficial-clt"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "que fenômeno tampa o Sol com a Lua?",
+      "fonteEsperada": "wiki-eclipse"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "que abalo vem do movimento das placas?",
+      "fonteEsperada": "wiki-terremoto"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "que montanha cospe lava?",
+      "fonteEsperada": "wiki-vulcao"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "que mata acompanha o litoral brasileiro?",
+      "fonteEsperada": "wiki-mata-atlantica"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "que vegetação do sertão perde folha na seca?",
+      "fonteEsperada": "wiki-caatinga"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "que teoria de Einstein trata do espaço-tempo?",
+      "fonteEsperada": "wiki-relatividade"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "que área faz robô trabalhar sozinho?",
+      "fonteEsperada": "wiki-robotica"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "que remédio trata infecção bacteriana?",
+      "fonteEsperada": "wiki-antibiotico"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "que lei protege a mulher em casa?",
+      "fonteEsperada": "oficial-maria-penha"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "que código regula a vida civil?",
+      "fonteEsperada": "oficial-codigo-civil"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "que lei organiza o ensino no país?",
+      "fonteEsperada": "oficial-ldb"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "que rio africano chega ao Mediterrâneo?",
+      "fonteEsperada": "wiki-rio-nilo"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "me explica o oceano Pacífico",
+      "fonteEsperada": "wiki-oceano-pacifico"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "me explica o rio Nilo",
+      "fonteEsperada": "wiki-rio-nilo"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "me explica a caatinga",
+      "fonteEsperada": "wiki-caatinga"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "me explica o pampa",
+      "fonteEsperada": "wiki-pampa"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "me explica a robótica",
+      "fonteEsperada": "wiki-robotica"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "me explica a criptografia",
+      "fonteEsperada": "wiki-criptografia"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "me explica o terremoto",
+      "fonteEsperada": "wiki-terremoto"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "me explica o vulcão",
+      "fonteEsperada": "wiki-vulcao"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "me explica o eclipse",
+      "fonteEsperada": "wiki-eclipse"
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é o maior planeta do sistema solar?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é a velocidade da luz no vácuo?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é a altura da torre de Pisa?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é o comprimento do rio Paraná?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é a área do estado de Goiás?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é a população de Salvador?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é a temperatura do núcleo da Terra?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é o maior lago do Brasil?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é o menor país do mundo?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é a constante de Planck?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é a distância da Terra a Marte?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é o peso de um elefante adulto?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é o diâmetro da Lua?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é a profundidade do oceano Atlântico?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é o rio mais extenso da Europa?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é a língua oficial do Japão?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é a capital do Chile?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "quem venceu o campeonato brasileiro?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "como fazer feijoada?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é o preço do café?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "ambiguo",
+      "pergunta": "floresta tropical da costa ou da bacia, a da costa é qual?",
+      "fonteEsperada": "wiki-mata-atlantica"
+    },
+    {
+      "categoria": "ambiguo",
+      "pergunta": "rio da África que desagua no Mediterrâneo, não o da Amazônia",
+      "fonteEsperada": "wiki-rio-nilo"
+    },
+    {
+      "categoria": "ambiguo",
+      "pergunta": "bioma seco do sertão, não o alagado",
+      "fonteEsperada": "wiki-caatinga"
+    },
+    {
+      "categoria": "ambiguo",
+      "pergunta": "bioma alagado, não o seco do sertão",
+      "fonteEsperada": "wiki-pantanal"
+    },
+    {
+      "categoria": "ambiguo",
+      "pergunta": "remédio contra bactéria, não vacina",
+      "fonteEsperada": "wiki-antibiotico"
+    },
+    {
+      "categoria": "ambiguo",
+      "pergunta": "proteção contra doença por imunização, não remédio",
+      "fonteEsperada": "wiki-vacina"
+    },
+    {
+      "categoria": "ambiguo",
+      "pergunta": "lei do trabalho, não do consumidor",
+      "fonteEsperada": "oficial-clt"
+    },
+    {
+      "categoria": "ambiguo",
+      "pergunta": "lei do consumidor, não do trabalho",
+      "fonteEsperada": "oficial-cdc"
+    },
+    {
+      "categoria": "ambiguo",
+      "pergunta": "código da vida civil, não do consumidor",
+      "fonteEsperada": "oficial-codigo-civil"
+    },
+    {
+      "categoria": "ambiguo",
+      "pergunta": "educação nacional, não saúde pública",
+      "fonteEsperada": "oficial-ldb"
+    }
+  ]
+}

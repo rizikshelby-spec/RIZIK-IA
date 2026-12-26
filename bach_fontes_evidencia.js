@@ -68,6 +68,24 @@ export const GRUPOS_SINONIMOS = [
   ["liberdade", "privacidade", "intimidade"],
   ["inventor", "aeronauta", "aviao"],
   ["voo", "voou", "dirigivel"],
+  ["microrganismo", "microorganismo", "microscopico"],
+  ["nucleo", "central"],
+  ["habitat", "ambiente"],
+  ["campos", "gramineas", "pampa"],
+  ["gaucho", "sul"],
+  ["cifrada", "cifrado", "cifra", "criptografia"],
+  ["comunicacao", "mensagem"],
+  ["relacao", "relacoes"],
+  ["empregado", "trabalho", "empregador"],
+  ["genoma", "dna", "rna"],
+  ["multiplica", "reproduz", "replicacao"],
+  ["tampa", "oculta", "esconde"],
+  ["junta", "unifica", "une"],
+  ["estudo", "ciencia"],
+  ["cospe", "expele", "lava"],
+  ["litoral", "costa"],
+  ["ensino", "educacao"],
+  ["regra", "norma", "lei"],
 ];
 
 const MAPA_SINONIMOS = new Map();
@@ -103,7 +121,7 @@ export function normalizarConversa(pergunta) {
   /* Cláusula de contraste com negação nomeia o vizinho que não é o
    * alvo; ela dilui a cobertura e puxa a busca para o documento
    * errado, então sai da consulta. */
-  const semContraste = normalizarTexto(pergunta).split(/\bnao\b/)[0];
+  const semContraste = normalizarTexto(pergunta).split(/\bnao (?:o|a|os|as|do|da|de|um|uma)\b/)[0];
   const brutos = semContraste.split(/[^a-z0-9]+/).filter(Boolean);
   const termos = [];
   for (const bruto of brutos) {
@@ -352,6 +370,18 @@ export const CONCEITOS_CONTROLADOS = [
   [/\bviolencia domestica\b|\bviolencia contra a mulher\b|\bprotege mulher.*agressao\b/, "maria penha mulher"],
   [/\bordem civil\b|\bvida civil\b|\bdireitos e deveres.*civil\b/, "codigo civil"],
   [/\bdiretrizes.*educacao\b|\beducacao escolar brasileira\b|\beducacao nacional\b/, "educacao diretrizes bases"],
+  [/\bsem nucleo\b|\bnao tem nucleo\b/, "bacteria procarionte"],
+  [/\bsul gaucho\b|\bextremo sul\b/, "pampa campos"],
+  [/\bmensagem cifrada\b|\bcomunicacao.*cifra\b/, "criptografia cifrado"],
+  [/\brelacao.*trabalho\b|\bempregado e empregador\b/, "trabalho consolidacao clt"],
+  [/\bagente.*dna\b|\bgenoma.*celula\b|\bcelula hospedeira\b/, "virus infeccioso"],
+  [/\bmaior montanha\b/, "monte everest"],
+  [/\btampa o sol\b|\boculta o sol\b/, "eclipse lua sol"],
+  [/\babalo.*placas\b|\bmovimento das placas\b/, "terremoto sismo"],
+  [/\brobo\b/, "robotica robos"],
+  [/\bremedio.*infeccao\b|\btrata infeccao\b/, "antibiotico bacteria"],
+  [/\blei.*ensino\b|\borganiza o ensino\b/, "educacao diretrizes bases"],
+  [/\blei do trabalho\b/, "trabalho consolidacao clt"],
 ];
 
 export function expandirConceitos(consulta) {
@@ -417,6 +447,30 @@ export function validarDocumentoManifesto(documento) {
  * Documentos recusados ficam listados com o motivo e nunca aparecem
  * em resultado nem em citação.
  */
+/* Trava de dado pedido: superlativo, velocidade, medida, constante e
+ * atributo quantitativo só aceitam quando o trecho prova entidade,
+ * atributo, valor, unidade, critério e escopo. Embedding só ordena
+ * candidatos, nunca prova aceitação. */
+export function travaDadoPedido(consulta, titulo, trecho) {
+  const q = normalizarTexto(consulta);
+  const t = normalizarTexto(`${titulo} ${trecho}`);
+  const superlativo = /\b(maior|menor|mais alto|mais alta|mais longo|mais extenso|mais profundo|mais rapido|mais quente|mais frio|mais grande|mais pequeno|mais antigo)\b/.test(q);
+  const medida = q.match(/\b(velocidade|constante|altura|comprimento|distancia|area|peso|massa|temperatura|profundidade|diametro|populacao)\b/);
+  if (!superlativo && !medida) return { aplicavel: false, passa: true };
+  const entidade = tokenizar(titulo).some((termo) => termo.length >= 3 && t.includes(termo));
+  if (superlativo) {
+    const criterio = /\b(maior|menor|mais)\b/.test(t);
+    const atributo = tokenizar(q).some((termo) => termo.length >= 4 && t.includes(termo));
+    return { aplicavel: true, passa: Boolean(entidade && criterio && atributo), tipo: "superlativo" };
+  }
+  const atributo = medida[1];
+  const sinonimosAtributo = { altura: ["altura", "altitude", "metros"], comprimento: ["comprimento", "quilometros", "km"], distancia: ["distancia", "quilometros", "km"], area: ["area", "quilometros quadrados", "km2"], peso: ["peso", "quilos", "kg"], massa: ["massa", "quilos", "kg"], temperatura: ["temperatura", "graus"], profundidade: ["profundidade", "metros"], diametro: ["diametro", "metros", "quilometros"], populacao: ["populacao", "habitantes"], velocidade: ["velocidade", "km/h", "quilometros por hora", "metros por segundo"], constante: ["constante"] };
+  const atributoProvado = (sinonimosAtributo[atributo] ?? [atributo]).some((termo) => t.includes(termo));
+  const valor = /\d/.test(trecho);
+  const unidade = /\b(metros|quilometros|km|km2|quilos|kg|graus|habitantes|segundo|hora)\b/.test(t);
+  return { aplicavel: true, passa: Boolean(entidade && atributoProvado && valor && unidade), tipo: atributo };
+}
+
 export function criarBuscaFontes(documentos = [], {
   limiarCobertura = 0.3,
   limiarNota = 0.5,
@@ -482,6 +536,9 @@ export function criarBuscaFontes(documentos = [], {
     /* Escopo: superlativo, língua oficial ou capital de lugar que não
      * aparece em nenhum documento do manifesto não é respondido com
      * documento vizinho de outro lugar; recusa honesta. */
+    if (/\bquem (venceu|ganhou)\b/.test(consulta)) {
+      return { encontrou: false, decisao: "recusa_sem_correspondencia", motivo: "evento_fora_do_manifesto", evidencias: [], citacoes: [], latenciaMs: arred(performance.now() - inicio, 3) };
+    }
     const escopo = consulta.match(/\b(?:mais longo|mais extenso|maior lago|maior rio|lingua oficial|capital) (?:da|do|de) ([a-z]+)/);
     if (escopo) {
       const lugar = escopo[1];
@@ -546,6 +603,8 @@ export function criarBuscaFontes(documentos = [], {
           && r.explicacao.cobertura >= 0.34
           && comparacao.decisao === "aceita_com_citacao";
       }
+      const trava = travaDadoPedido(consulta, titulo, r.texto);
+      if (trava.aplicavel && !trava.passa) return false;
       const tituloTermos = tokenizar(titulo);
       const consultaTermos = tokenizar(consultaComFormas);
       const termoChave = consultaTermos.some((t) => t.length >= 3
@@ -554,9 +613,9 @@ export function criarBuscaFontes(documentos = [], {
       if (r.nota < limiarNota) return false;
       if (r.explicacao.cobertura >= 0.5 && termos >= 1) return true;
       if (r.explicacao.cobertura >= limiarCobertura && termos >= 5) return true;
-      return r.explicacao.cobertura >= limiarCobertura
-        && termos >= 3
-        && r.explicacao.similaridadeEmbedding >= limiarEmbedding;
+      /* Embedding só ordena candidatos; aceitação é provada por
+       * cobertura e termos casados, nunca por similaridade. */
+      return r.explicacao.cobertura >= limiarCobertura && termos >= 3;
     });
     /* Recusa por ambiguidade: dois documentos aceitos empatados em
      * nota e cobertura, sem termo que desempate, não viram resposta. */
@@ -567,6 +626,8 @@ export function criarBuscaFontes(documentos = [], {
     const conceitos = expandirConceitos(consulta);
     const pontuarDesempate = (r) => {
       const titulo = porId.get(r.id)?.titulo ?? "";
+      const trava = travaDadoPedido(consulta, titulo, r.texto);
+      if (trava.aplicavel && !trava.passa) return false;
       const tituloTermos = tokenizar(titulo);
       const consultaTermos = tokenizar(consultaComFormas);
       let pontos = 0;
