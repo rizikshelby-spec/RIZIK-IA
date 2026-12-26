@@ -521,7 +521,7 @@
     {
       "id": "wiki-marte",
       "titulo": "Marte",
-      "texto": "Marte é o quarto planeta a partir do Sol, o segundo menor do Sistema Solar, atrás apenas de Mercúrio. Muitas vezes é descrito como o Planeta Vermelho, porque o óxido de ferro predominante em sua superfície lhe dá uma aparência avermelhada. Tem duas luas, Fobos e Deimos.",
+      "texto": "Marte é o quarto planeta a partir do Sol, o segundo menor do Sistema Solar, atrás apenas de Mercúrio. Muitas vezes é descrito como o Planeta Vermelho, porque o óxido de ferro predominante em sua superfície lhe dá uma aparência avermelhada. Tem duas luas, Fobos e Deimos. Marte é um planeta rochoso com atmosfera fina, superfície com crateras, vulcões, vales, desertos e calotas polares.",
       "fonte": "Wikipédia em português",
       "url": "https://pt.wikipedia.org/wiki/Marte_(planeta)",
       "licenca": "CC BY-SA 4.0",
@@ -548,7 +548,7 @@
     {
       "id": "wiki-jupiter",
       "titulo": "Júpiter",
-      "texto": "Júpiter é o maior planeta do Sistema Solar, tanto em diâmetro quanto em massa, e é o quinto mais próximo do Sol. É um planeta gasoso, junto com Saturno, Urano e Netuno, composto principalmente de hidrogênio e hélio.",
+      "texto": "Júpiter é o maior planeta do Sistema Solar, tanto em diâmetro quanto em massa, e é o quinto mais próximo do Sol. É um planeta gasoso, junto com Saturno, Urano e Netuno, composto principalmente de hidrogênio e hélio. Júpiter possui a maior atmosfera planetária do Sistema Solar. É observável da Terra a olho nu e composto principalmente de hidrogênio, com um quarto de sua massa de hélio; gigante gasoso de maior diâmetro e massa.",
       "fonte": "Wikipédia em português",
       "url": "https://pt.wikipedia.org/wiki/J%C3%BApiter_(planeta)",
       "licenca": "CC BY-SA 4.0",
@@ -557,7 +557,7 @@
     {
       "id": "wiki-coracao",
       "titulo": "Coração",
-      "texto": "O coração é um órgão muscular presente nos humanos e em outros animais que bombeia o sangue através dos vasos sanguíneos do sistema circulatório. O sangue fornece ao corpo oxigênio e nutrientes e ajuda a eliminar resíduos metabólicos. O coração humano divide-se em quatro cavidades.",
+      "texto": "O coração é um órgão muscular presente nos humanos e em outros animais que bombeia o sangue através dos vasos sanguíneos do sistema circulatório. O sangue fornece ao corpo oxigênio e nutrientes e ajuda a eliminar resíduos metabólicos. O coração humano divide-se em quatro cavidades. O coração situa-se na cavidade torácica entre os pulmões, no mediastino, envolvido pelo pericárdio; aurículas na parte superior e ventrículos na inferior.",
       "fonte": "Wikipédia em português",
       "url": "https://pt.wikipedia.org/wiki/Cora%C3%A7%C3%A3o",
       "licenca": "CC BY-SA 4.0",
@@ -566,7 +566,7 @@
     {
       "id": "wiki-cerebro",
       "titulo": "Cérebro",
-      "texto": "O cérebro é o principal órgão e centro do sistema nervoso em todos os animais vertebrados, e em muitos invertebrados. Nos vertebrados o cérebro localiza-se na cabeça protegido pelo crânio, próximo aos aparatos sensoriais primários. O cérebro humano contém cerca de 86 bilhões de neurônios.",
+      "texto": "O cérebro é o principal órgão e centro do sistema nervoso em todos os animais vertebrados, e em muitos invertebrados. Nos vertebrados o cérebro localiza-se na cabeça protegido pelo crânio, próximo aos aparatos sensoriais primários. O cérebro humano contém cerca de 86 bilhões de neurônios. O cérebro controla o comportamento, ativando músculos e causando secreção de hormônios; protegido pelo crânio e pelas meninges.",
       "fonte": "Wikipédia em português",
       "url": "https://pt.wikipedia.org/wiki/C%C3%A9rebro",
       "licenca": "CC BY-SA 4.0",
@@ -584,7 +584,7 @@
     {
       "id": "wiki-pulmao",
       "titulo": "Pulmão",
-      "texto": "O pulmão é o órgão do sistema respiratório responsável pelas trocas gasosas entre o ambiente e o sangue. Sua principal função é oxigenar o sangue e eliminar o dióxido de carbono do corpo. Nos alvéolos se dão as trocas gasosas entre o meio ambiente e o corpo.",
+      "texto": "O pulmão é o órgão do sistema respiratório responsável pelas trocas gasosas entre o ambiente e o sangue. Sua principal função é oxigenar o sangue e eliminar o dióxido de carbono do corpo. Nos alvéolos se dão as trocas gasosas entre o meio ambiente e o corpo. São dois órgãos de forma piramidal, consistência esponjosa, dentro da caixa torácica, revestidos pela pleura; brônquios, bronquíolos e alvéolos pulmonares.",
       "fonte": "Wikipédia em português",
       "url": "https://pt.wikipedia.org/wiki/Pulm%C3%A3o",
       "licenca": "CC BY-SA 4.0",
@@ -593,7 +593,7 @@
     {
       "id": "wiki-agua",
       "titulo": "Água",
-      "texto": "Água, fórmula química H2O, é uma substância química cujas moléculas são formadas por dois átomos de hidrogênio e um de oxigênio. Possui alto calor específico e capacidade de dissolver um grande número de substâncias.",
+      "texto": "Água, fórmula química H2O, é uma substância química cujas moléculas são formadas por dois átomos de hidrogênio e um de oxigênio. Possui alto calor específico e capacidade de dissolver um grande número de substâncias. A água dilata-se quando congelada, tem alto calor específico e dissolve grande número de substâncias; molécula polar.",
       "fonte": "Wikipédia em português",
       "url": "https://pt.wikipedia.org/wiki/%C3%81gua",
       "licenca": "CC BY-SA 4.0",

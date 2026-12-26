@@ -1,0 +1,133 @@
+{
+  "manifesto": {
+    "descricao": "Desenvolvimento separado gigante gasoso e vizinhos, sem usar os 60 casos medidos.",
+    "total": 25
+  },
+  "casos": [
+    {
+      "categoria": "aceita",
+      "pergunta": "gigante gasoso de maior diâmetro",
+      "fonteEsperada": "wiki-jupiter"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "planeta rochoso avermelhado",
+      "fonteEsperada": "wiki-marte"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "órgão no mediastino",
+      "fonteEsperada": "wiki-coracao"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "órgão protegido pelas meninges",
+      "fonteEsperada": "wiki-cerebro"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "órgão revestido pela pleura",
+      "fonteEsperada": "wiki-pulmao"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "substância polar que dissolve",
+      "fonteEsperada": "wiki-agua"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "anéis de gelo de Saturno",
+      "fonteEsperada": "wiki-aneis-saturno"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "oceano entre América e África",
+      "fonteEsperada": "wiki-oceano-atlantico"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "rio Velho Chico",
+      "fonteEsperada": "wiki-rio-sao-francisco"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "código do crime",
+      "fonteEsperada": "oficial-codigo-penal"
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "quem descobriu a insulina?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é o maior peixe?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é a velocidade de um barco?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é o telefone da padaria?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "como fazer arroz?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é a capital do Peru?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "quantos habitantes tem Goiânia?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é a altura de um prédio?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "como trocar o chuveiro?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é a língua oficial da França?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "ambiguo",
+      "pergunta": "gigante gasoso com anéis, não o maior",
+      "fonteEsperada": "wiki-aneis-saturno"
+    },
+    {
+      "categoria": "ambiguo",
+      "pergunta": "planeta vermelho rochoso, não gasoso",
+      "fonteEsperada": "wiki-marte"
+    },
+    {
+      "categoria": "ambiguo",
+      "pergunta": "órgão do sangue no tórax",
+      "fonteEsperada": "wiki-coracao"
+    },
+    {
+      "categoria": "ambiguo",
+      "pergunta": "órgão do ar com alvéolos",
+      "fonteEsperada": "wiki-pulmao"
+    },
+    {
+      "categoria": "ambiguo",
+      "pergunta": "código penal, não civil",
+      "fonteEsperada": "oficial-codigo-penal"
+    }
+  ]
+}
