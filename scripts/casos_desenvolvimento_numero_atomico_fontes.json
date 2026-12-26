@@ -1,0 +1,78 @@
+{
+  "manifesto": {
+    "descricao": "Desenvolvimento separado numero atomico, sem usar casos medidos.",
+    "total": 14
+  },
+  "casos": [
+    {
+      "categoria": "aceita",
+      "pergunta": "qual elemento tem numero atomico 47",
+      "fonteEsperada": "wiki-prata"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "qual elemento tem numero atomico 29",
+      "fonteEsperada": "wiki-cobre"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "qual elemento tem numero atomico 13",
+      "fonteEsperada": "wiki-aluminio"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "qual elemento tem numero atomico 30",
+      "fonteEsperada": "wiki-zinco"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "qual elemento tem numero atomico 50",
+      "fonteEsperada": "wiki-estanho"
+    },
+    {
+      "categoria": "aceita",
+      "pergunta": "liquido que forma mares",
+      "fonteEsperada": "wiki-agua"
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual elemento tem numero atomico 99",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual elemento tem numero atomico 1",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "quem descobriu o raio x?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é o maior rio da Europa?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "como fazer feijão?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa",
+      "pergunta": "qual é a capital do Peru?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "ambiguo",
+      "pergunta": "metal leve de aeronave, não solda",
+      "fonteEsperada": "wiki-aluminio"
+    },
+    {
+      "categoria": "ambiguo",
+      "pergunta": "metal de cabos, não galvanização",
+      "fonteEsperada": "wiki-cobre"
+    }
+  ]
+}

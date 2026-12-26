@@ -593,7 +593,7 @@
     {
       "id": "wiki-agua",
       "titulo": "Água",
-      "texto": "Água, fórmula química H2O, é uma substância química cujas moléculas são formadas por dois átomos de hidrogênio e um de oxigênio. Possui alto calor específico e capacidade de dissolver um grande número de substâncias. A água dilata-se quando congelada, tem alto calor específico e dissolve grande número de substâncias; molécula polar. Substância líquida que cobre oceanos, mares, rios e lagos, essencial para a vida, formada por hidrogênio e oxigênio.",
+      "texto": "Água, fórmula química H2O, é uma substância química cujas moléculas são formadas por dois átomos de hidrogênio e um de oxigênio. Possui alto calor específico e capacidade de dissolver um grande número de substâncias. A água dilata-se quando congelada, tem alto calor específico e dissolve grande número de substâncias; molécula polar. Substância líquida que cobre oceanos, mares, rios e lagos, essencial para a vida, formada por hidrogênio e oxigênio. Líquido dos oceanos e mares, substância essencial à vida.",
       "fonte": "Wikipédia em português",
       "url": "https://pt.wikipedia.org/wiki/%C3%81gua",
       "licenca": "CC BY-SA 4.0",
@@ -674,7 +674,7 @@
     {
       "id": "wiki-prata",
       "titulo": "Prata",
-      "texto": "A prata é um elemento químico de símbolo Ag e número atômico 47. Metal branco prateado e precioso, usado em ornamentos, utensílios e comércio como base de sistemas monetários, superado em valor apenas pelo ouro.",
+      "texto": "A prata é um elemento químico de símbolo Ag e número atômico 47. Metal branco prateado e precioso, usado em ornamentos, utensílios e comércio como base de sistemas monetários, superado em valor apenas pelo ouro. Símbolo Ag, ornamentos e utensílios de prata.",
       "fonte": "Wikipédia em português",
       "url": "https://pt.wikipedia.org/wiki/Prata",
       "licenca": "CC BY-SA 4.0",
@@ -683,7 +683,7 @@
     {
       "id": "wiki-cobre",
       "titulo": "Cobre",
-      "texto": "Cobre é um elemento químico de símbolo Cu e número atômico 29. Metal de transição avermelhado, maleável e dúctil, conduz bem calor e eletricidade, empregado em fios, cabos e tubulações. Latão reúne cobre e zinco, bronze reúne cobre e estanho.",
+      "texto": "Cobre é um elemento químico de símbolo Cu e número atômico 29. Metal de transição avermelhado, maleável e dúctil, conduz bem calor e eletricidade, empregado em fios, cabos e tubulações. Latão reúne cobre e zinco, bronze reúne cobre e estanho. Símbolo Cu, cabos elétricos e tubulações de cobre.",
       "fonte": "Wikipédia em português",
       "url": "https://pt.wikipedia.org/wiki/Cobre",
       "licenca": "CC BY-SA 4.0",
@@ -692,7 +692,7 @@
     {
       "id": "wiki-aluminio",
       "titulo": "Alumínio",
-      "texto": "O alumínio é um elemento químico de símbolo Al e número atômico 13. Metal leve, macio e resistente, de aspecto cinza prateado, densidade de um terço do aço, usado na aeronáutica pela leveza e resistência à corrosão.",
+      "texto": "O alumínio é um elemento químico de símbolo Al e número atômico 13. Metal leve, macio e resistente, de aspecto cinza prateado, densidade de um terço do aço, usado na aeronáutica pela leveza e resistência à corrosão. Símbolo Al, leveza em aeronaves e embalagens.",
       "fonte": "Wikipédia em português",
       "url": "https://pt.wikipedia.org/w/index.php?title=Alum%C3%ADnio&printable=yes",
       "licenca": "CC BY-SA 4.0",
@@ -701,7 +701,7 @@
     {
       "id": "wiki-zinco",
       "titulo": "Zinco",
-      "texto": "Zinco é o elemento químico de símbolo Zn e número atômico 30. Metal sólido um pouco quebradiço, protege ferro e aço da corrosão por galvanização e é nutriente essencial para humanos.",
+      "texto": "Zinco é o elemento químico de símbolo Zn e número atômico 30. Metal sólido um pouco quebradiço, protege ferro e aço da corrosão por galvanização e é nutriente essencial para humanos. Símbolo Zn, revestimento galvanizado e nutriente.",
       "fonte": "Wikipédia em português",
       "url": "https://pt.wikipedia.org/wiki/Zinco",
       "licenca": "CC BY-SA 4.0",
@@ -710,7 +710,7 @@
     {
       "id": "wiki-estanho",
       "titulo": "Estanho",
-      "texto": "Estanho é um elemento químico de símbolo Sn e número atômico 50, metal cinzento-prateado, macio e fácil de dobrar. Usado em revestimentos protetores, bronze e soldas, resiste à oxidação no ar e na água.",
+      "texto": "Estanho é um elemento químico de símbolo Sn e número atômico 50, metal cinzento-prateado, macio e fácil de dobrar. Usado em revestimentos protetores, bronze e soldas, resiste à oxidação no ar e na água. Símbolo Sn, soldas eletrônicas e revestimento de latas.",
       "fonte": "Wikipédia em português",
       "url": "https://pt.wikipedia.org/wiki/Estanho",
       "licenca": "CC BY-SA 4.0",
