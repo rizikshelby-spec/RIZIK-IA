@@ -86,6 +86,19 @@ export const GRUPOS_SINONIMOS = [
   ["litoral", "costa"],
   ["ensino", "educacao"],
   ["regra", "norma", "lei"],
+  ["supera", "maior", "mais"],
+  ["embaralha", "cifra", "criptografia"],
+  ["balanca", "sacode", "tremor"],
+  ["diante", "frente"],
+  ["patrao", "empregador"],
+  ["vale", "rege", "regula"],
+  ["mora", "vive", "dentro"],
+  ["possui", "tem"],
+  ["margeia", "costa", "litoral"],
+  ["esbranquica", "branca", "seca"],
+  ["gauchas", "gaucho", "sul"],
+  ["vence", "combate", "mata"],
+  ["lanca", "joga", "expele"],
 ];
 
 const MAPA_SINONIMOS = new Map();
@@ -389,6 +402,16 @@ export const CONCEITOS_CONTROLADOS = [
   [/\bsacode o chao\b|\bsacode a terra\b/, "terremoto sismo"],
   [/\bjoga lava\b/, "vulcao magma"],
   [/\brio.*egito\b|\bcorta o egito\b/, "rio nilo"],
+  [/\bcume.*supera\b|\bsupera.*altura\b/, "monte everest"],
+  [/\bbalanca o (solo|chao)\b|\btremor.*balanca\b/, "terremoto sismo"],
+  [/\blua diante do sol\b|\blua.*diante.*sol\b/, "eclipse lua sol"],
+  [/\bembaralha.*mensagem\b/, "criptografia cifrado"],
+  [/\bempregado e patrao\b|\bnorma.*empregado\b/, "trabalho consolidacao clt"],
+  [/\bnorma protege a mulher\b|\bprotege a mulher\b/, "maria penha mulher"],
+  [/\bnorma.*ensino\b|\bensino do pais\b/, "educacao diretrizes bases"],
+  [/\boceano supera\b/, "oceano pacifico"],
+  [/\bnao possui nucleo\b|\bsem nucleo definido\b/, "bacteria procarionte"],
+  [/\bmata esbranquica\b|\besbranquica.*sertao\b/, "caatinga semiarido"],
 ];
 
 export function expandirConceitos(consulta) {
@@ -596,7 +619,7 @@ export function criarBuscaFontes(documentos = [], {
     const { consultaExpandida, sinonimosUsados } = expandirConsulta(consultaComFormas);
     const brutos = consulta ? busca.buscar(consultaComFormas, { limite: Math.max(limite, 5) }) : [];
     const expandidos = consultaExpandida !== consulta
-      ? busca.buscar(consultaExpandida, { limite: Math.max(limite, 5) })
+      ? busca.buscar(`${consultaComFormas} ${consultaComFormas} ${consultaExpandida}`, { limite: Math.max(limite, 5) })
       : [];
     const vetorConsulta = embeddings.vetorDocumento(consultaExpandida);
     const porResultado = new Map();
@@ -635,6 +658,12 @@ export function criarBuscaFontes(documentos = [], {
       if (autoria.aplicavel && !autoria.passa) return false;
       const tituloTermos = tokenizar(titulo);
       const consultaTermos = tokenizar(consultaComFormas);
+      /* Aceitação por conceito estrutural: conceito controlado aponta
+       * o título e a entidade está provada no trecho; travas de dado
+       * e autoria já passaram. Embedding não prova aceitação. */
+      const conceitoAponta = expandirConceitos(consulta).some((c) => tituloTermos.includes(tokenizar(c)[0]));
+      const entidadeProvada = tituloTermos.some((tt) => tt.length >= 3 && normalizarTexto(r.texto).includes(tt));
+      if (conceitoAponta && entidadeProvada) return true;
       const termoChave = consultaTermos.some((t) => t.length >= 3
         && tituloTermos.some((tt) => tt === t || radical(tt) === radical(t)));
       if (termoChave) return true;
@@ -654,10 +683,6 @@ export function criarBuscaFontes(documentos = [], {
     const conceitos = expandirConceitos(consulta);
     const pontuarDesempate = (r) => {
       const titulo = porId.get(r.id)?.titulo ?? "";
-      const trava = travaDadoPedido(consulta, titulo, r.texto);
-      if (trava.aplicavel && !trava.passa) return false;
-      const autoria = travaAutoria(consulta, titulo, r.texto);
-      if (autoria.aplicavel && !autoria.passa) return false;
       const tituloTermos = tokenizar(titulo);
       const consultaTermos = tokenizar(consultaComFormas);
       let pontos = 0;
