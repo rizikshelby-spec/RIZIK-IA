@@ -1,0 +1,188 @@
+{
+  "manifesto": {
+    "descricao": "Desenvolvimento separado para conceito ampliado e desempate, sem usar os 60 casos medidos, sem avaliacao de 200 e sem congelados.",
+    "total": 36
+  },
+  "casos": [
+    {
+      "categoria": "conceito_dev",
+      "pergunta": "qual savana brasileira tem árvores tortas?",
+      "fonteEsperada": "wiki-cerrado"
+    },
+    {
+      "categoria": "conceito_dev",
+      "pergunta": "qual floresta tropical da bacia do Amazonas?",
+      "fonteEsperada": "wiki-amazonia"
+    },
+    {
+      "categoria": "conceito_dev",
+      "pergunta": "que estatuto protege quem tem sessenta anos ou mais?",
+      "fonteEsperada": "oficial-estatuto-idosa"
+    },
+    {
+      "categoria": "conceito_dev",
+      "pergunta": "painel fotovoltaico gera energia?",
+      "fonteEsperada": "wiki-energia-solar"
+    },
+    {
+      "categoria": "conceito_dev",
+      "pergunta": "qual rio caudaloso deságua no Atlântico?",
+      "fonteEsperada": "wiki-rio-amazonas"
+    },
+    {
+      "categoria": "conceito_dev",
+      "pergunta": "que lei acabou com a escravidão?",
+      "fonteEsperada": "wiki-lei-aurea"
+    },
+    {
+      "categoria": "conceito_dev",
+      "pergunta": "que grito marcou a independência?",
+      "fonteEsperada": "wiki-independencia"
+    },
+    {
+      "categoria": "conceito_dev",
+      "pergunta": "qual capital planejada do Brasil?",
+      "fonteEsperada": "wiki-brasilia"
+    },
+    {
+      "categoria": "conceito_dev",
+      "pergunta": "que ciclo move a água na natureza?",
+      "fonteEsperada": "wiki-ciclo-agua"
+    },
+    {
+      "categoria": "conceito_dev",
+      "pergunta": "que força atrai corpos com massa?",
+      "fonteEsperada": "wiki-gravidade"
+    },
+    {
+      "categoria": "conceito_dev",
+      "pergunta": "qual satélite natural da Terra?",
+      "fonteEsperada": "wiki-lua"
+    },
+    {
+      "categoria": "conceito_dev",
+      "pergunta": "que rede mundial de computadores?",
+      "fonteEsperada": "wiki-internet"
+    },
+    {
+      "categoria": "conceito_dev",
+      "pergunta": "que máquina programável processa dados?",
+      "fonteEsperada": "wiki-computador"
+    },
+    {
+      "categoria": "conceito_dev",
+      "pergunta": "qual unidade estrutural dos seres vivos?",
+      "fonteEsperada": "wiki-celula"
+    },
+    {
+      "categoria": "conceito_dev",
+      "pergunta": "que substância guarda genes?",
+      "fonteEsperada": "wiki-dna"
+    },
+    {
+      "categoria": "conceito_dev",
+      "pergunta": "o que imuniza contra doença?",
+      "fonteEsperada": "wiki-vacina"
+    },
+    {
+      "categoria": "conceito_dev",
+      "pergunta": "qual bioma alagado do centro-oeste?",
+      "fonteEsperada": "wiki-pantanal"
+    },
+    {
+      "categoria": "conceito_dev",
+      "pergunta": "que sequência lógica resolve problema?",
+      "fonteEsperada": "wiki-algoritmo"
+    },
+    {
+      "categoria": "conceito_dev",
+      "pergunta": "quais gases aquecem o planeta?",
+      "fonteEsperada": "wiki-gases-efeito-estufa"
+    },
+    {
+      "categoria": "conceito_dev",
+      "pergunta": "qual padrão climático de longo prazo?",
+      "fonteEsperada": "wiki-clima"
+    },
+    {
+      "categoria": "recusa_dev",
+      "pergunta": "quantos habitantes tem Goiânia hoje?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa_dev",
+      "pergunta": "em que dia da semana nasceu Santos Dumont?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa_dev",
+      "pergunta": "qual é a área exata do Pantanal?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa_dev",
+      "pergunta": "quantos quilômetros tem o rio Madeira?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa_dev",
+      "pergunta": "em que ano foi fundada a cidade de Natal?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa_dev",
+      "pergunta": "qual é a massa exata da Lua?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa_dev",
+      "pergunta": "quantas espécies há no Cerrado?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa_dev",
+      "pergunta": "qual é o orçamento anual da saúde?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa_dev",
+      "pergunta": "em que dia da semana foi assinada a LGPD?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "recusa_dev",
+      "pergunta": "quantos metros tem a maior cachoeira?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "conversa_dev",
+      "pergunta": "eai, savana do cerrado ne?",
+      "fonteEsperada": "wiki-cerrado"
+    },
+    {
+      "categoria": "conversa_dev",
+      "pergunta": "floresta amazonica e enorme ne?",
+      "fonteEsperada": "wiki-amazonia"
+    },
+    {
+      "categoria": "conversa_dev",
+      "pergunta": "painel solar gera luz ne?",
+      "fonteEsperada": "wiki-energia-solar"
+    },
+    {
+      "categoria": "conversa_dev",
+      "pergunta": "reciclar ajuda ne?",
+      "fonteEsperada": "wiki-reciclagem"
+    },
+    {
+      "categoria": "conversa_dev",
+      "pergunta": "dna guarda gene ne?",
+      "fonteEsperada": "wiki-dna"
+    },
+    {
+      "categoria": "conversa_dev",
+      "pergunta": "vacina imuniza ne?",
+      "fonteEsperada": "wiki-vacina"
+    }
+  ]
+}

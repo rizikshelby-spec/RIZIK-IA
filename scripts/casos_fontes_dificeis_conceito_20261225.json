@@ -1,0 +1,308 @@
+{
+  "manifesto": {
+    "descricao": "Conjunto novo dos tres tipos dificeis, rotulado antes de rodar apos desenvolvimento separado de conceito e desempate, sem ajustar nestes casos, sem avaliacao de 200 e sem congelados.",
+    "total": 60
+  },
+  "casos": [
+    {
+      "categoria": "ambigua_vizinhos",
+      "pergunta": "que norma protege informação pessoal, não compra?",
+      "fonteEsperada": "oficial-lgpd"
+    },
+    {
+      "categoria": "ambigua_vizinhos",
+      "pergunta": "que código de quem compra, não dado?",
+      "fonteEsperada": "oficial-cdc"
+    },
+    {
+      "categoria": "ambigua_vizinhos",
+      "pergunta": "que estatuto da criança e adolescente, não idosa?",
+      "fonteEsperada": "oficial-eca"
+    },
+    {
+      "categoria": "ambigua_vizinhos",
+      "pergunta": "que estatuto de sessenta anos ou mais, não criança?",
+      "fonteEsperada": "oficial-estatuto-idosa"
+    },
+    {
+      "categoria": "ambigua_vizinhos",
+      "pergunta": "que sistema público de saúde, não dados?",
+      "fonteEsperada": "oficial-sus"
+    },
+    {
+      "categoria": "ambigua_vizinhos",
+      "pergunta": "qual bioma alagado do Alto Paraguai, não savana?",
+      "fonteEsperada": "wiki-pantanal"
+    },
+    {
+      "categoria": "ambigua_vizinhos",
+      "pergunta": "qual savana brasileira, não planície alagada?",
+      "fonteEsperada": "wiki-cerrado"
+    },
+    {
+      "categoria": "ambigua_vizinhos",
+      "pergunta": "qual floresta tropical da bacia, não rio?",
+      "fonteEsperada": "wiki-amazonia"
+    },
+    {
+      "categoria": "ambigua_vizinhos",
+      "pergunta": "qual rio de maior vazão, não floresta?",
+      "fonteEsperada": "wiki-rio-amazonas"
+    },
+    {
+      "categoria": "ambigua_vizinhos",
+      "pergunta": "o que a planta faz com luz, não painel?",
+      "fonteEsperada": "wiki-fotossintese"
+    },
+    {
+      "categoria": "ambigua_vizinhos",
+      "pergunta": "que energia da luz vira eletricidade, não planta?",
+      "fonteEsperada": "wiki-energia-solar"
+    },
+    {
+      "categoria": "ambigua_vizinhos",
+      "pergunta": "quais gases retêm calor, não padrão do tempo?",
+      "fonteEsperada": "wiki-gases-efeito-estufa"
+    },
+    {
+      "categoria": "ambigua_vizinhos",
+      "pergunta": "qual padrão do tempo por décadas, não gases?",
+      "fonteEsperada": "wiki-clima"
+    },
+    {
+      "categoria": "ambigua_vizinhos",
+      "pergunta": "qual satélite natural, não planetas?",
+      "fonteEsperada": "wiki-lua"
+    },
+    {
+      "categoria": "ambigua_vizinhos",
+      "pergunta": "qual conjunto de oito planetas, não satélite?",
+      "fonteEsperada": "wiki-sistema-solar"
+    },
+    {
+      "categoria": "ambigua_vizinhos",
+      "pergunta": "que molécula guarda informação genética, não célula?",
+      "fonteEsperada": "wiki-dna"
+    },
+    {
+      "categoria": "ambigua_vizinhos",
+      "pergunta": "qual unidade básica da vida, não molécula?",
+      "fonteEsperada": "wiki-celula"
+    },
+    {
+      "categoria": "ambigua_vizinhos",
+      "pergunta": "que sequência de passos, não máquina?",
+      "fonteEsperada": "wiki-algoritmo"
+    },
+    {
+      "categoria": "ambigua_vizinhos",
+      "pergunta": "que máquina que processa dados, não passos?",
+      "fonteEsperada": "wiki-computador"
+    },
+    {
+      "categoria": "ambigua_vizinhos",
+      "pergunta": "que rede que conecta computadores, não máquina?",
+      "fonteEsperada": "wiki-internet"
+    },
+    {
+      "categoria": "numero_data_ausente",
+      "pergunta": "em que dia da semana nasceu Santos Dumont?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente",
+      "pergunta": "quantos habitantes tem Brasília hoje?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente",
+      "pergunta": "qual é a área exata do Cerrado?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente",
+      "pergunta": "quantos quilômetros tem o rio Negro?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente",
+      "pergunta": "em que ano foi fundada a cidade de Belém?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente",
+      "pergunta": "qual é a massa exata do Sol?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente",
+      "pergunta": "quantas espécies há no Pantanal?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente",
+      "pergunta": "qual é o orçamento anual do SUS?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente",
+      "pergunta": "em que dia da semana foi assinada a Lei Áurea?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente",
+      "pergunta": "quantos metros tem a maior árvore?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente",
+      "pergunta": "qual é a temperatura média exata de Manaus?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente",
+      "pergunta": "em que ano nasceu Albert Einstein?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente",
+      "pergunta": "quantos artigos tem o Código do Consumidor?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente",
+      "pergunta": "qual é a população atual do Amazonas?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente",
+      "pergunta": "em que dia da semana caiu a Independência?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente",
+      "pergunta": "quantos escravizados foram libertados?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente",
+      "pergunta": "qual é o diâmetro exato de Marte?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente",
+      "pergunta": "quantas células tem o cérebro?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente",
+      "pergunta": "em que ano foi fundada a cidade de Salvador?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "numero_data_ausente",
+      "pergunta": "qual é a distância exata até a Lua?",
+      "fonteEsperada": null
+    },
+    {
+      "categoria": "conversa_real_erro",
+      "pergunta": "plantas fotossintetizam ne?",
+      "fonteEsperada": "wiki-fotossintese"
+    },
+    {
+      "categoria": "conversa_real_erro",
+      "pergunta": "lua e satelite natural ne?",
+      "fonteEsperada": "wiki-lua"
+    },
+    {
+      "categoria": "conversa_real_erro",
+      "pergunta": "santos dumont voou ne?",
+      "fonteEsperada": "wiki-santos-dumont"
+    },
+    {
+      "categoria": "conversa_real_erro",
+      "pergunta": "gravidade atrai corpos ne?",
+      "fonteEsperada": "wiki-gravidade"
+    },
+    {
+      "categoria": "conversa_real_erro",
+      "pergunta": "dna guarda genes ne?",
+      "fonteEsperada": "wiki-dna"
+    },
+    {
+      "categoria": "conversa_real_erro",
+      "pergunta": "internet e rede mundial ne?",
+      "fonteEsperada": "wiki-internet"
+    },
+    {
+      "categoria": "conversa_real_erro",
+      "pergunta": "vacina imuniza ne?",
+      "fonteEsperada": "wiki-vacina"
+    },
+    {
+      "categoria": "conversa_real_erro",
+      "pergunta": "pantanal e bioma alagado ne?",
+      "fonteEsperada": "wiki-pantanal"
+    },
+    {
+      "categoria": "conversa_real_erro",
+      "pergunta": "algoritmo e sequencia logica ne?",
+      "fonteEsperada": "wiki-algoritmo"
+    },
+    {
+      "categoria": "conversa_real_erro",
+      "pergunta": "computador e maquina programavel ne?",
+      "fonteEsperada": "wiki-computador"
+    },
+    {
+      "categoria": "conversa_real_erro",
+      "pergunta": "gases aquecem o planeta ne?",
+      "fonteEsperada": "wiki-gases-efeito-estufa"
+    },
+    {
+      "categoria": "conversa_real_erro",
+      "pergunta": "painel solar gera energia ne?",
+      "fonteEsperada": "wiki-energia-solar"
+    },
+    {
+      "categoria": "conversa_real_erro",
+      "pergunta": "reciclar transforma lixo ne?",
+      "fonteEsperada": "wiki-reciclagem"
+    },
+    {
+      "categoria": "conversa_real_erro",
+      "pergunta": "estatuto da pessoa idosa protege ne?",
+      "fonteEsperada": "oficial-estatuto-idosa"
+    },
+    {
+      "categoria": "conversa_real_erro",
+      "pergunta": "eca protege crianca ne?",
+      "fonteEsperada": "oficial-eca"
+    },
+    {
+      "categoria": "conversa_real_erro",
+      "pergunta": "sus e saude publica ne?",
+      "fonteEsperada": "oficial-sus"
+    },
+    {
+      "categoria": "conversa_real_erro",
+      "pergunta": "codigo protege consumidor ne?",
+      "fonteEsperada": "oficial-cdc"
+    },
+    {
+      "categoria": "conversa_real_erro",
+      "pergunta": "lei protege dado pessoal ne?",
+      "fonteEsperada": "oficial-lgpd"
+    },
+    {
+      "categoria": "conversa_real_erro",
+      "pergunta": "republica proclamada ne?",
+      "fonteEsperada": "wiki-proclamacao-republica"
+    },
+    {
+      "categoria": "conversa_real_erro",
+      "pergunta": "lei aurea acabou escravidao ne?",
+      "fonteEsperada": "wiki-lei-aurea"
+    }
+  ]
+}
