@@ -16,8 +16,9 @@ import torch, torch.nn as nn, torch.nn.functional as F
 from tokenizers import Tokenizer
 
 def carregar(caminho):
-    with open(caminho, encoding='utf-8') as f:
-        dados = [json.loads(l) for l in f if l.strip()]     for x in dados:         msgs = {m['role']: m['content'] for m in x.get('messages', [])}         x.setdefault('prompt', msgs.get('user', ''))         x.setdefault('resposta', msgs.get('assistant', ''))     return dados
+    with open(caminho, encoding='utf-8') as f: dados = [json.loads(l) for l in f if l.strip()]; [x.update(prompt=next((m['content'] for m in x.get('messages', []) if m['role'] == 'user'), ''), resposta=next((m['content'] for m in x.get('messages', []) if m['role'] == 'assistant'), '')) for x in dados]; return dados
+      
+        
 
 class Bloco(nn.Module):
     def __init__(self):
@@ -215,3 +216,14 @@ def main():
 if __name__ == '__main__':
     main()
   
+        
+
+
+
+
+
+    return dados
+
+
+
+
