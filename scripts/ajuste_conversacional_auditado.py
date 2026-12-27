@@ -17,7 +17,7 @@ from tokenizers import Tokenizer
 
 def carregar(caminho):
     with open(caminho, encoding='utf-8') as f:
-        return [json.loads(l) for l in f if l.strip()]
+        dados = [json.loads(l) for l in f if l.strip()]     for x in dados:         msgs = {m['role']: m['content'] for m in x.get('messages', [])}         x.setdefault('prompt', msgs.get('user', ''))         x.setdefault('resposta', msgs.get('assistant', ''))     return dados
 
 class Bloco(nn.Module):
     def __init__(self):
