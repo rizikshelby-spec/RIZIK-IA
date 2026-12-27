@@ -246,7 +246,7 @@ class KaggleNotebookTests(unittest.TestCase):
     def test_checkpoint_and_session_budget_are_present(self):
         self.assertIn("SESSION_BUDGET_SECONDS", self.code)
         self.assertIn("CHECKPOINT_EVERY = 50 if RUNTIME == 'kaggle' else 250", self.code)
-        self.assertIn("training_complete = tokens_seen >= required_tokens", self.code)
+        self.assertIn("training_complete = completed_step >= total_steps if PRETRAIN_MAX_STEPS else tokens_seen >= required_tokens", self.code)
         self.assertIn("checkpoint_", self.code)
 
     def test_resume_checkpoint_discovery_selects_highest_compatible_and_rejects_missing_or_incompatible(self):
@@ -401,7 +401,7 @@ class KaggleNotebookTests(unittest.TestCase):
     def test_t4_profile_is_default_and_legacy_profiles_remain_available(self):
         self.assertIn("'intermediate_985k'", self.code)
         self.assertIn("'width': 136", self.code)
-        self.assertIn("MODEL_PROFILE = 't4_5m9'", self.code)
+        self.assertIn("MODEL_PROFILE = os.environ.get('BACH_MODEL_PROFILE', 't4_5m9')", self.code)
         self.assertIn("'t4_5m9': {'vocab': 4096, 'context': 512, 'width': 256, 'layers': 6, 'heads': 8}", self.code)
         self.assertIn("'full_23m'", self.code)
         self.assertIn("TRAIN_CHARACTERS_ESTIMATE = 473_497_600", self.code)
@@ -409,6 +409,45 @@ class KaggleNotebookTests(unittest.TestCase):
         self.assertIn("ESTIMATED_TOKEN_FLOOR", self.code)
         self.assertIn("MIN_TOKENS_PER_PARAMETER = 20", self.code)
 
+
+    def test_compare_23m_profile_params_and_separated_output(self):
+        self.assertIn("'compare_23m': {'vocab': 4096, 'context': 512, 'width': 384, 'layers': 12, 'heads': 8}", self.code)
+        parameters = 4096*384 + 512*384 + 12*(12*384*384 + 13*384) + 2*384
+        self.assertEqual(parameters, 23_063_808)
+        self.assertIn("PROFILE_OUTPUT_DIRS = {'compare_23m': 'BACH_GPU_T4_23M_COMPARE'}", self.code)
+        self.assertIn("OUTPUT_DIR_NAME = PROFILE_OUTPUT_DIRS.get(MODEL_PROFILE, 'BACH_GPU_T4_6M')", self.code)
+        self.assertIn("OUT = Path(f'/content/drive/MyDrive/{OUTPUT_DIR_NAME}')", self.code)
+
+    def test_lr_schedule_warmup_peak_and_cosine_end(self):
+        import ast, math
+        source = "".join(self.nb["cells"][2]["source"])
+        tree = ast.parse(source)
+        function = next(node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef) and node.name == "lr_at_step")
+        namespace = {"math": math}
+        exec(compile(ast.Module(body=[function], type_ignores=[]), "lr_at_step", "exec"), namespace)
+        lr = namespace["lr_at_step"]
+        # Pré-treino do experimento: warmup 500, pico 2e-4, fim 2e-5 em 31958 passos.
+        self.assertAlmostEqual(lr(250, 31958, 2e-4, 2e-5, 500), 1e-4)
+        self.assertAlmostEqual(lr(500, 31958, 2e-4, 2e-5, 500), 2e-4)
+        self.assertAlmostEqual(lr(31958, 31958, 2e-4, 2e-5, 500), 2e-5)
+        self.assertLess(lr(16000, 31958, 2e-4, 2e-5, 500), 2e-4)
+        self.assertGreater(lr(16000, 31958, 2e-4, 2e-5, 500), 2e-5)
+        # Padrões atuais preservados: sem warmup e LR mínima = máxima, taxa constante.
+        self.assertAlmostEqual(lr(1, 14450, 3e-4, 3e-4, 0), 3e-4)
+        self.assertAlmostEqual(lr(14450, 14450, 3e-4, 3e-4, 0), 3e-4)
+        self.assertAlmostEqual(lr(500, 500, 5e-5, 5e-5, 0), 5e-5)
+
+    def test_compare_experiment_env_and_gradient_clipping(self):
+        for name in ("BACH_PRETRAIN_MAX_STEPS", "BACH_LR_MAX", "BACH_LR_MIN", "BACH_WARMUP_STEPS",
+                     "BACH_SFT_LR_MAX", "BACH_SFT_LR_MIN"):
+            self.assertIn(name, self.code)
+        self.assertIn("GRAD_CLIP_NORM = 1.0", self.code)
+        # Clipping 1.0 com unscale antes, no pré-treino e no SFT.
+        self.assertEqual(self.code.count("scaler.unscale_(optimizer)"), 2)
+        self.assertEqual(self.code.count("scaler.unscale_(optimizer)\n        torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)"), 1)
+        self.assertEqual(self.code.count("scaler.unscale_(optimizer)\n    torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)"), 1)
+        self.assertIn("SFT_WARMUP_STEPS = math.ceil(0.05 * SFT_MAX_STEPS) if SFT_SCHEDULED else 0", self.code)
+        self.assertIn("total_steps=PRETRAIN_MAX_STEPS if PRETRAIN_MAX_STEPS else", self.code)
 
     def test_pretraining_and_sft_sources_are_separated(self):
         self.assertIn('pretraining_records = [r for r in records if normalized_uses(r) & {"pretraining", "pre_treino"}]', self.code)
