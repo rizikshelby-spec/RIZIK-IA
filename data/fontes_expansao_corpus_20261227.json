@@ -1,0 +1,79 @@
+{
+  "versao": "expansao-20261227-v1",
+  "estado": "planejado_sem_treino",
+  "tokens_treino_atuais": 130910104,
+  "alvo_tokens_treino": 461276160,
+  "faltam_tokens": 330366056,
+  "regras": [
+    "somente BACH, sem modelo ou API de IA externa",
+    "licenca clara por origem",
+    "avaliacao 200 e casos congelados fora de treino e escolha",
+    "remocao de contaminacao somente por assinatura cega",
+    "registrar somente o que passar no portao com contagem BPE real"
+  ],
+  "fontes_planejadas": [
+    {
+      "id": "hplt-limpo-via-gigaverbo-edu-high",
+      "uso": "pre_treino",
+      "origem": "HPLT/HPLT2.0_cleaned",
+      "licenca_declarada": "CC0-1.0",
+      "meta_tokens_min": 180000000,
+      "meta_tokens_max": 220000000,
+      "estado": "amostrado",
+      "amostra": {
+        "documentos_brutos": 20000,
+        "mantidos": 4847,
+        "tokens_bach": 6879604
+      },
+      "excluir_origens": [
+        "FineWeb-2",
+        "mC4",
+        "Common Crawl"
+      ]
+    },
+    {
+      "id": "wikipedia-pt-completa-fora-recorte",
+      "uso": "pre_treino",
+      "origem": "Wikipedia em portugues",
+      "licenca_declarada": "CC BY-SA 4.0",
+      "atribuicao_obrigatoria": true,
+      "meta_tokens_min": 110000000,
+      "meta_tokens_max": 150000000,
+      "estado": "amostrado",
+      "amostra": {
+        "artigos": 5000,
+        "tokens_bach": 2960348,
+        "media_tokens_artigo": 592.07
+      }
+    },
+    {
+      "id": "gigaverbo-sft-general-expansao",
+      "uso": "sft",
+      "origem": "Polygl0t/gigaverbo-v3-sft general-no-reasoning",
+      "licenca_declarada": "Apache-2.0",
+      "meta_tokens_resposta_min": 3000000,
+      "meta_tokens_resposta_max": 5000000,
+      "estado": "amostrado",
+      "amostra": {
+        "registros_brutos": 20000,
+        "mantidos": 5560,
+        "tokens_resposta_bach": 553932
+      }
+    }
+  ],
+  "fontes_excluidas": [
+    "FineWeb-2",
+    "mC4",
+    "Common Crawl",
+    "OSCAR",
+    "CorEGe-PT"
+  ],
+  "portao": {
+    "licenca_clara_por_origem": true,
+    "hash_sha256_por_arquivo": true,
+    "deduplicacao_contra_corpus_atual": true,
+    "splits_separados_antes_treino": true,
+    "contagem_bpe_real": true,
+    "treino_autorizado_neste_pr": false
+  }
+}
