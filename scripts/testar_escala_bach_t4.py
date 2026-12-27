@@ -14,7 +14,7 @@ class TestEscalaT4BACH(unittest.TestCase):
 
     def test_profile_t4_is_default_and_larger_than_intermediate(self):
         self.assertIn("'t4_5m9': {'vocab': 4096, 'context': 512, 'width': 256, 'layers': 6, 'heads': 8}", self.config)
-        self.assertIn("MODEL_PROFILE = 't4_5m9'", self.config)
+        self.assertIn("MODEL_PROFILE = os.environ.get('BACH_MODEL_PROFILE', 't4_5m9')", self.config)
         self.assertIn("DRY_RUN = True", self.config)
 
     def test_parameter_formula_and_20x_budget(self):
@@ -23,8 +23,8 @@ class TestEscalaT4BACH(unittest.TestCase):
         self.assertEqual(params, 5_918_720)
         self.assertEqual(params * 20, 118_374_400)
         self.assertIn("ESTIMATED_PARAMETERS = VOCAB_SIZE*WIDTH + CONTEXT*WIDTH + LAYERS*(12*WIDTH*WIDTH + 13*WIDTH) + 2*WIDTH", self.config)
-        self.assertIn("required_tokens=PARAMS*MIN_TOKENS_PER_PARAMETER", self.code)
-        self.assertIn("if train_tokens<required_tokens:", self.code)
+        self.assertIn("token_floor=PARAMS*MIN_TOKENS_PER_PARAMETER", self.code)
+        self.assertIn("elif train_tokens<token_floor:", self.code)
 
     def test_new_output_path_and_resume_evidence_remain(self):
         self.assertIn("BACH_GPU_T4_6M", self.config)
