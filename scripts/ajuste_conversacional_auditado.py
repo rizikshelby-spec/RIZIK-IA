@@ -41,12 +41,12 @@ class Modelo(nn.Module):
         super().__init__()
         self.token = nn.Embedding(4096, 384); self.pos = nn.Embedding(512, 384)
         self.blocks = nn.ModuleList([Bloco() for _ in range(12)])
-        self.ln_f = nn.LayerNorm(384)
+        self.norm = nn.LayerNorm(384); self.head = nn.Linear(384, 4096, bias=False)
     def forward(self, ids):
         x = self.token(ids) + self.pos(torch.arange(ids.shape[1], device=ids.device))
         for b in self.blocks:
             x = b(x)
-        return F.linear(self.ln_f(x), self.token.weight)
+        return self.head(self.norm(x))
 
 def main():
     ap = argparse.ArgumentParser()
