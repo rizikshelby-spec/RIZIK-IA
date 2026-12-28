@@ -1,0 +1,20 @@
+{
+ "fonte": "bach-palavras-pt-20261228/dicionario_titulos_aliases.json",
+ "fonte_sha256": "948b8433d277d46d92f0e28b666be57aadac95c79d083d35291804d100943b42",
+ "fonte_bytes": 20899410,
+ "entradas_fonte": 445326,
+ "titulos_unicos": 416883,
+ "aliases_excecao": 28444,
+ "shards": 1402,
+ "bytes_total": 6681035,
+ "bytes_total_gzip9_por_shard": 3218064,
+ "maior_shard": {
+  "id": "ca",
+  "bytes": 262257,
+  "gzip9": 103935,
+  "titulos": 16287
+ },
+ "mediana_shard_bytes": 85,
+ "formato": "t=front-coded ordenado por norm(titulo); a=alias->indice|titulo",
+ "roteamento": "2 primeiros caracteres de norm(consulta)"
+}
