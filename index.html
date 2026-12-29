@@ -444,7 +444,7 @@ const BACHSombraFinal = mSombraFinal.BACHSombraFinal || { registrar: () => null,
 window.BACHSombraFinal = BACHSombraFinal;
 const BACHSombraPortasPalavras = mSombraPortasPalavras.BACHSombraPortasPalavras || { registrar: async () => null, desligar: () => false, ligar: () => true, resumo: () => ({ total: 0 }), exportar: () => "{}", limpar: () => true };
 window.BACHSombraPortasPalavras = BACHSombraPortasPalavras;
-const BACHRoteadorV17 = mRoteadorV17, mModelo.BACHRoteadorV17 || { responder: () => null };
+const BACHRoteadorV17 = mRoteadorV17.BACHRoteadorV17 || { responder: () => null };
 window.BACHRoteadorV17 = BACHRoteadorV17;
 const BACHModelo = mModelo.BACHModelo || { responder: async () => null };
 window.BACHModelo = BACHModelo;
