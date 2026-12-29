@@ -1,6 +1,6 @@
 // BACH modelo 60M no navegador (ONNX int8). Ela gera as respostas; sem texto pronto.
 export const BACHModelo = (() => {
-  let sessao = null, tok = null, carregando = null, rankCache = null;
+  let sessao = null, tok = null, carregando = null, rankCache = null; const historico=[];
   const norm = s => String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
   function rota(t0){
     const t = norm(t0);
@@ -54,7 +54,7 @@ export const BACHModelo = (() => {
   }
   async function responder(texto){
     const {ort,s} = await carregar();
-    const prompt = `Usuário: [${rota(texto)}] ${texto}\nBACH: `;
+    const prompt = historico.slice(-4).join('') + `Usuário: [${rota(texto)}] ${texto}\nBACH: `;
     let ids = codificar(prompt);
     const gerados=[];
     for(let passo=0;passo<40;passo++){
@@ -68,7 +68,7 @@ export const BACHModelo = (() => {
       if (decodificar(gerados).includes("\n")) break;
     }
     const textoGerado = decodificar(gerados).split("\n")[0].trim();
-    return textoGerado ? { texto: textoGerado, rota: rota(texto) } : null;
+    if(textoGerado){ historico.push(`Usuário: [${rota(texto)}] ${texto}\nBACH: ${textoGerado}\n`); } return textoGerado ? { texto: textoGerado, rota: rota(texto) } : null;
   }
   return { responder, carregar };
 })();
