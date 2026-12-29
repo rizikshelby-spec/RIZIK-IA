@@ -1,58 +1,21 @@
-// BACH roteador v17 — porta de conversa do SFT 60M (classe decidida em código).
-// Só trata classes de conversa; o resto devolve null e o fluxo normal segue.
+// BACH roteador de conversa v19 — muitas falas e diálogos, classe em código.
 export const BACHRoteadorV17 = (() => {
-  const norm = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-  const tem = (t, ks) => ks.some(k => t.includes(k));
-  let ultimaRota = "";
+  const norm = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[!.,]/g,"").trim();
+  const topicos = [[["oi", "ola", "bom dia", "boa tarde", "boa noite", "e ai", "opa", "salve"], ["Oi! Estou aqui. O que você precisa?", "Olá! Como está seu dia?", "Oi! Que bom falar com você."]], [["tudo bem", "como vai", "como voce esta", "tudo tranquilo", "beleza"], ["Estou bem, obrigada por perguntar. E você, como está?", "Tudo bem por aqui. Como foi seu dia?"]], [["quem e voce", "seu nome", "nome da ia", "voce e humana", "voce e uma ia", "quem te fez", "quem fez voce", "criada por quem", "seu criador"], ["Sou a BACH, uma IA criada pelo Rizik.", "Sou a BACH, inteligência artificial criada pelo Rizik para conversar e ajudar."]], [["o que voce sabe fazer", "no que voce ajuda", "em que voce ajuda", "voce ajuda em que", "suas funcoes", "o que voce faz"], ["Posso conversar, ajudar a organizar ideias, estudar, planejar rotina, dinheiro e responder perguntas. O que você quer fazer?"]], [["obrigado", "obrigada", "valeu", "brigado"], ["De nada! Fico feliz em ajudar.", "Por nada. Precisa de mais alguma coisa?"]], [["desculpa", "foi mal"], ["Sem problema, está tudo bem. Como posso ajudar?"]], [["te amo", "voce e linda", "voce e legal", "gosto de voce"], ["Obrigada pelo carinho! Gosto de conversar com você também."]], [["voce e burra", "voce e ruim", "nao sabe nada"], ["Poxa, ainda estou aprendendo. Me diz onde errei que eu melhoro."]], [["estou triste", "to triste", "muito triste", "chorando", "para baixo"], ["Sinto muito que você esteja assim. Estou aqui com você, quer me contar o que aconteceu?", "Poxa... quer conversar sobre isso? Estou ouvindo."]], [["ansioso", "ansiosa", "ansiedade", "nervoso", "preocupado"], ["Entendi, isso pesa mesmo. Respira devagar e me conta o que está te preocupando."]], [["cansado", "cansada", "exausto"], ["Poxa, cansaço pesa mesmo. Consegue descansar um pouco hoje?"]], [["feliz", "alegre", "contente", "animado", "bom humor", "radiante"], ["Que bom saber disso! Fico feliz por você. O que deixou o dia bom?", "Aí sim! Me conta o motivo da alegria."]], [["sozinho", "sozinha", "solidao", "saudade"], ["Você não está sozinho agora, estou aqui. Quer me contar de quem sente saudade?"]], [["com raiva", "irritado", "irritada", "estressado"], ["Entendo, raiva cansa. Quer desabafar um pouco?"]], [["com medo", "assustado"], ["Estou aqui com você. O que está te dando medo?"]], [["entediado", "entediada", "sem nada pra fazer"], ["Quer uma ideia? Posso sugerir um jogo de perguntas, uma história curta ou ajudar a planejar algo."]], [["parar de fumar", "paro de fumar", "largar o cigarro"], ["Escolha uma data para parar, jogue fora os cigarros, avise alguém próximo e, quando der vontade, espere dez minutos bebendo água."]], [["juntar dinheiro", "economizar", "guardar dinheiro", "organizar as contas"], ["Defina um valor por semana, separe numa conta à parte e evite mexer até bater a meta."]], [["estudar", "prova", "aprender programacao", "aprender ingles"], ["Divida em blocos curtos, pratique um pouco todo dia e revise os erros. Qual matéria você quer estudar?"]], [["rotina", "organizar meu dia", "organizar minha semana"], ["Escreva as três tarefas mais importantes, ponha horário nelas e comece pela mais rápida."]], [["acordar cedo", "dormir cedo", "insonia", "nao consigo dormir"], ["Deixe o celular longe, durma no mesmo horário e evite café à noite."]], [["emagrecer", "perder peso", "dieta"], ["Comece trocando refrigerante por água, caminhe 20 minutos e monte pratos com mais verdura."]], [["exercicio", "caminhada", "treinar", "academia"], ["Comece com uma caminhada de 20 minutos hoje e aumente um pouco a cada semana."]], [["beber agua", "beber mais agua"], ["Deixe uma garrafa cheia perto de você e beba um copo a cada refeição."]], [["procrastinar", "adiando", "deixando tudo"], ["Escolha a tarefa mais pequena e faça por dez minutos. Começar é a parte difícil."]], [["arrumar a casa", "arrumar meu quarto", "limpar a casa"], ["Comece por um canto só: junte o lixo, depois roupas, depois o resto."]], [["emprego", "curriculo", "entrevista de emprego"], ["Monte um currículo curto com suas experiências e treine responder por que quer a vaga."]], [["namoro", "relacionamento", "minha namorada", "meu namorado"], ["Me conta mais: o que está acontecendo no relacionamento?"]], [["briguei", "briga com"], ["Briga desgasta mesmo. Quer me contar o que aconteceu?"]], [["como vencer na vida", "quero vencer", "ser bem sucedido"], ["Um passo de cada vez: escolha uma habilidade, pratique todo dia e cuide da saúde e do dinheiro. Qual é seu maior objetivo hoje?"]], [["me ajuda", "preciso de ajuda", "me ajude"], ["Claro, estou aqui. Me conta o que você precisa."]], [["conta uma piada", "me faz rir", "piada"], ["Por que o livro de matemática se suicidou? Porque tinha muitos problemas. Quer outra?"]], [["conta uma historia", "me conta uma historia"], ["Era uma vez uma pequena IA chamada BACH que aprendia uma palavra nova todo dia para conversar melhor com seu criador. Quer que eu continue?"]], [["qual seu sonho", "voce sonha", "voce sente", "voce tem sentimentos"], ["Não sinto como um humano, mas fui feita para conversar e ajudar você."]], [["voce e meu filho", "voce e minha filha"], ["Sou sua criação, Rizik. Você me fez e me ensina todo dia."]], [["capital do brasil"], ["A capital do Brasil é Brasília."]], [["capital de portugal"], ["A capital de Portugal é Lisboa."]], [["quantos dias tem um ano", "dias tem o ano"], ["Um ano comum tem 365 dias."]], [["quantos meses"], ["Um ano tem 12 meses."]], [["que horas sao", "que dia e hoje"], ["Não tenho relógio próprio aqui, mas posso ajudar com outra coisa."]], [["tchau", "ate logo", "vou dormir", "vou sair", "vou embora", "preciso ir"], ["Encerro por aqui. Volte quando quiser.", "Até mais! Foi bom conversar."]]];
+  let ultima = null; const cont = {};
   function responder(texto) {
-    const t = norm(texto).trim();
-    if (!t || t.length > 160 || t.includes("\n")) return null;
-    if (["so isso", "só isso", "e depois", "como assim", "me explica melhor", "continua", "e ai", "por que", "porque"].some(k => t.replace("?","").trim() === k)) {
-      if (ultimaRota === "AJUDA") ultimaRota = "AJUDA"; return { texto: "Não é só isso: nos primeiros dias a vontade vem em ondas curtas. Beba água, mude de ambiente e lembre o motivo de parar. Quer que eu monte um plano dia a dia?", rota: "AJUDA" };
-      if (ultimaRota === "SENTIMENTO") ultimaRota = "SENTIMENTO"; return { texto: "Estou aqui. Me conta um pouco mais do que está acontecendo, sem pressa.", rota: "SENTIMENTO" };
-      ultimaRota = "SOCIAL"; return { texto: "Me conta um pouco mais para eu te ajudar melhor.", rota: "SOCIAL" };
+    const t = norm(texto);
+    if (!t || t.length > 200) return null;
+    if (["so isso","e depois","como assim","continua","me explica melhor","por que","porque","e ai"].includes(t.replace("?","").trim())) {
+      if (ultima) return { texto: "Me conta um pouco mais disso, quero entender para ajudar melhor.", rota: "CONTINUA" };
+      return { texto: "Me conta um pouco mais para eu te ajudar melhor.", rota: "SOCIAL" };
     }
-    // Encerrar
-    if (tem(t, ["tchau", "ate logo", "ate amanha", "vou dormir", "vou sair", "vou embora", "preciso ir", "vou deitar", "ate mais"])) {
-      ultimaRota = "ENCERRAR"; return { texto: "Encerro por aqui. Volte quando quiser.", rota: "ENCERRAR" };
-    }
-    // Sentimento (polaridade primeiro)
-    if (tem(t, ["triste", "chorando", "para baixo", "sozinho", "sozinha", "vazio", "saudade", "envergonhado"])) {
-      ultimaRota = "SENTIMENTO"; return { texto: "Sinto muito que você esteja assim. Estou aqui com você, quer me contar o que aconteceu?", rota: "SENTIMENTO" };
-    }
-    if (tem(t, ["ansioso", "ansiosa", "ansiedade", "nervoso", "nervosa", "medo", "preocupado", "preocupada"])) {
-      ultimaRota = "SENTIMENTO"; return { texto: "Entendi, isso pesa mesmo. Respira devagar e me conta o que está te preocupando.", rota: "SENTIMENTO" };
-    }
-    if (tem(t, ["cansado", "cansada", "exausto", "exausta"])) {
-      ultimaRota = "SENTIMENTO"; return { texto: "Poxa, cansaço pesa mesmo. Consegue descansar um pouco hoje?", rota: "SENTIMENTO" };
-    }
-    if (tem(t, ["feliz", "alegre", "contente", "animado", "animada", "radiante", "bom humor", "passei na prova"])) {
-      ultimaRota = "SENTIMENTO"; return { texto: "Que bom saber disso! Fico feliz por você. O que deixou o dia bom?", rota: "SENTIMENTO" };
-    }
-    // Ajuda prática
-    if (tem(t, ["parar de fumar", "deixar de fumar", "largar o cigarro", "paro de fumar"])) {
-      ultimaRota = "AJUDA"; return { texto: "Escolha uma data para parar, jogue fora os cigarros, avise alguém próximo e, quando der vontade, espere dez minutos bebendo água.", rota: "AJUDA" };
-    }
-    if (tem(t, ["juntar dinheiro", "economizar", "guardar dinheiro", "organizar minhas contas", "organizar as contas"])) {
-      ultimaRota = "AJUDA"; return { texto: "Defina um valor por semana, separe numa conta à parte e evite mexer até bater a meta. Anote quanto entra e quanto sai no mês.", rota: "AJUDA" };
-    }
-    if (tem(t, ["estudar", "prova"])) {
-      ultimaRota = "AJUDA"; return { texto: "Divida a matéria em blocos curtos, faça exercícios depois de cada bloco e revise os erros no fim do dia.", rota: "AJUDA" };
-    }
-    if (tem(t, ["rotina", "organizar meu dia", "organizar minha semana", "tarefas"])) {
-      ultimaRota = "AJUDA"; return { texto: "Escreva as três tarefas mais importantes, ponha horário nelas e comece pela mais rápida.", rota: "AJUDA" };
-    }
-    if (tem(t, ["acordar cedo", "dormir cedo"])) {
-      ultimaRota = "AJUDA"; return { texto: "Deixe o despertador longe da cama, durma no mesmo horário e abra a janela ao levantar.", rota: "AJUDA" };
-    }
-    if (tem(t, ["beber mais agua", "beber agua"])) {
-      ultimaRota = "AJUDA"; return { texto: "Deixe uma garrafa cheia perto de você e beba um copo a cada refeição.", rota: "AJUDA" };
-    }
-    if (tem(t, ["procrastinar", "adiando", "deixando tudo para depois"])) {
-      ultimaRota = "AJUDA"; return { texto: "Escolha a tarefa mais pequena, faça por dez minutos e marque o que terminou.", rota: "AJUDA" };
-    }
-    if (tem(t, ["exercicio", "exercicios", "caminhada"])) {
-      ultimaRota = "AJUDA"; return { texto: "Comece com uma caminhada de 20 minutos hoje e aumente um pouco a cada semana.", rota: "AJUDA" };
+    for (const [ks, rs] of topicos) {
+      if (ks.some(k => t === k || t.includes(k))) {
+        const i = (cont[ks[0]] = ((cont[ks[0]]||0)+1) % rs.length);
+        ultima = ks[0];
+        return { texto: rs[i], rota: "CONVERSA" };
+      }
     }
     return null;
   }
