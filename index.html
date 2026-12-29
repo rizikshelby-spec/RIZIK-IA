@@ -393,7 +393,7 @@ const [
   // Portas gerais + palavras PT em sombra: só registra metadados, sem mudar resposta.
   loadMod("bach_sombra_portas_palavras.js", "./bach_sombra_portas_palavras.js?v=1", true),
   loadMod("bach_roteador_v17.js", "./bach_roteador_v17.js?v=4", true),
-  loadMod("bach_modelo.js", "./bach_modelo.js?v=2", true),
+  loadMod("bach_modelo.js", "./bach_modelo.js?v=3", true),
 ]);
 
 const RizikBrain = mBrain.RizikBrain || { think: () => ({ handled: false }), learn: () => {}, remember: () => {}, recall: () => null, logTopic: () => {}, getRecentTopics: () => [], getProfile: () => ({}), getStats: () => ({ examples: 0, synonyms: 0, facts: 0, notes: 0 }), searchMemory: () => [], updateTone: () => ({ mood: "neutro", score: 0 }), getMood: () => ({ mood: "neutro", score: 0, humorAllowed: false }), getSessionState: () => ({}), updateSessionState: () => ({}), resetSessionState: () => {} };
@@ -2502,7 +2502,7 @@ async function rotear(texto, profundidadeRoteamento = 0) {
       const r17 = await BACHModelo.responder(texto);
       if (r17 && r17.texto) { falar(r17.texto, "bot", "🧠 BACH 60M"); return; }
     }
-  } catch {}
+  } catch (e) { window.__bachModeloErro = String(e && e.message || e); console.error("BACHModelo", e); }
   let tn = sn(texto);
   let proprioTentado = false;
   const ehComandoCurto = texto.length <= 80 && !/\n/.test(texto) && !Saber.isCode(texto);
