@@ -1,6 +1,6 @@
 // BACH modelo 60M no navegador (ONNX int8). Ela gera as respostas; sem texto pronto.
 export const BACHModelo = (() => {
-  let sessao = null, tok = null, carregando = null;
+  let sessao = null, tok = null, carregando = null, rankCache = null;
   const norm = s => String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
   function rota(t0){
     const t = norm(t0);
@@ -19,7 +19,7 @@ export const BACHModelo = (() => {
   const charParaByte = {}; for (const [b,c] of Object.entries(byteParaChar)) charParaByte[c]=Number(b);
   function codificar(texto){
     const vocab = tok.model.vocab, merges = tok.model.merges;
-    const rank = {}; merges.forEach((m,i)=>{ const p=Array.isArray(m)?m:m.split(" "); rank[p[0]+"\u0001"+p[1]]=i; });
+    if(!rankCache){ rankCache={}; merges.forEach((m,i)=>{ const p=Array.isArray(m)?m:m.split(" "); rankCache[p[0]+"\u0001"+p[1]]=i; }); } const rank=rankCache;
     const bytes = new TextEncoder().encode(texto);
     let palavra = [...bytes].map(b=>byteParaChar[b]);
     // pré-tokenização simples por espaços mantidos no bytelevel (Ġ)
@@ -46,7 +46,7 @@ export const BACHModelo = (() => {
       const partes=[];
       for(let i=0;i<32;i++){ const t=await (await fetch(`./modelo/bach60m_int8.b64.${i}`)).text(); const bin=atob(t.trim()); const u=new Uint8Array(bin.length); for(let j=0;j<bin.length;j++)u[j]=bin.charCodeAt(j); partes.push(u); }
       const total=partes.reduce((a,p)=>a+p.length,0); const modelo=new Uint8Array(total); let off=0; for(const p of partes){modelo.set(p,off);off+=p.length;}
-      sessao = { ort, s: await ort.InferenceSession.create(modelo,{executionProviders:["wasm"]}) };
+      sessao = { ort, s: await ort.InferenceSession.create(modelo,{executionProviders:["webgpu","wasm"]}) };
       return sessao;
     })();
     return carregando;
@@ -56,7 +56,7 @@ export const BACHModelo = (() => {
     const prompt = `Usuário: [${rota(texto)}] ${texto}\nBACH: `;
     let ids = codificar(prompt);
     const gerados=[];
-    for(let passo=0;passo<60;passo++){
+    for(let passo=0;passo<40;passo++){
       const entrada = new ort.Tensor("int64", BigInt64Array.from(ids.map(BigInt)), [1,ids.length]);
       const saida = await s.run({input_ids: entrada});
       const logits = saida.logits.data; const vocab=8192; const base=(ids.length-1)*vocab;
