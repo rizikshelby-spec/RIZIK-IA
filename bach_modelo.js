@@ -10,7 +10,8 @@ export const BACHModelo = (() => {
     if (tem(["quem e voce","seu nome","quem te fez","quem fez voce","voce e humana","criada por quem"])) return "IDENTIDADE";
     if (tem(["triste","alegre","feliz","ansioso","cansado","contente","bom humor","chorando","sozinho","saudade","medo"])) return "SENTIMENTO";
     if (tem(["como ","quero ","preciso ","me ajuda","ajuda"])) return "AJUDA";
-    if (tem(["capital","quantos","quantas"])) return "FACTUAL_CURTO";
+    if (tem(["piada","engracado","quero rir"])) return "SOCIAL";
+    if (tem(["capital","quantos","quantas","quanto e","o que e","fotossintese","celula","planeta","coracao","sinonimo"])) return "FACTUAL";
     if (tem(["oi","ola","bom dia","boa tarde","boa noite","e ai"])) return "SOCIAL";
     return "ABSTENCAO";
   }
