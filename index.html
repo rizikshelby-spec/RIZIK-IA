@@ -218,6 +218,7 @@ textarea#entrada{flex:1;min-width:0;min-height:38px;padding:8px 8px;border:0;bor
 #citbar button,#anexos button{padding:3px 9px;font-size:12px;background:rgba(255,255,255,.12)}
 .chip{display:flex;gap:6px;align-items:center;background:rgba(255,255,255,.1);border-radius:10px;padding:4px 6px 4px 10px;max-width:100%;overflow-wrap:anywhere}
 .cit{border-left:3px solid var(--accent2);background:rgba(0,0,0,.28);border-radius:8px;padding:5px 9px;margin-bottom:8px;font-size:12px;color:#e9dfff;white-space:pre-wrap;overflow-wrap:anywhere}
+#bachLoadBar{height:6px;background:rgba(255,255,255,.12);border-radius:99px;overflow:hidden;margin-top:6px;width:min(320px,70vw)}#bachLoadFill{height:100%;width:5%;background:linear-gradient(90deg,#f5c542,#ff8c42);border-radius:99px;transition:width .4s ease}
 </style>
 <link rel="stylesheet" href="./interface_viva.css?v=5">
 <link rel="stylesheet" href="./interface_hub.css?v=1">
@@ -232,6 +233,7 @@ textarea#entrada{flex:1;min-width:0;min-height:38px;padding:8px 8px;border:0;bor
         <span id="verBadge" title="Sobre e novidades">v7.10</span>
         <span id="estiloBadge" title="Alternar estilo da BACH">✨ Equilibrado</span>
       </div>
+      <div id="bachLoadBar"><div id="bachLoadFill"></div></div>
       <div id="status"><span id="statusTexto" role="status" aria-live="polite">Carregando...</span><span id="statusTempo" aria-live="off"></span></div>
     </div>
   </div>
@@ -3612,6 +3614,9 @@ if (falhas.length) {
 } else if (!history.length) {
   renderBoasVindas();
 }
+</script>
+<script>
+(function(){var f=document.getElementById('bachLoadFill');if(!f)return;var p=5;var iv=setInterval(function(){var s=document.getElementById('statusTexto');var txt=s?s.textContent:'';if(/Online|Criador/.test(txt)){f.style.width='100%';setTimeout(function(){var b=document.getElementById('bachLoadBar');if(b)b.style.display='none';},600);clearInterval(iv);return;}p=Math.min(92,p+Math.random()*7);f.style.width=p+'%';},500);})();
 </script>
 </body>
 </html>
