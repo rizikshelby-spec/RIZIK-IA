@@ -67,7 +67,7 @@ export const BACHModelo = (() => {
       if (decodificar(gerados).includes("\n")) break;
     }
     const textoGerado = decodificar(gerados).split("\n")[0].trim();
-    window.__bachModeloDebug = rota(texto)+" ids="+ids.length+" gerados="+gerados.join(",")+" texto="+textoGerado; try{document.getElementById("statusTexto").textContent="Modelo: "+window.__bachModeloDebug.slice(0,140);}catch{} return textoGerado ? { texto: textoGerado, rota: rota(texto) } : null;
+    return textoGerado ? { texto: textoGerado, rota: rota(texto) } : null;
   }
   return { responder, carregar };
 })();
