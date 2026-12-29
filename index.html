@@ -325,7 +325,7 @@ async function loadMod(nome, path, opcional = false) {
       const base = new URL(path, document.baseURI);
       if (tentativa) base.searchParams.set("bach_retry", String(tentativa) + "-" + Date.now());
       moduleUrl = base.href;
-      const m = await import(moduleUrl);
+      const m = await Promise.race([import(moduleUrl), new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout modulo")),8000))]);
       modStatus.push({ nome, ok: true, url: moduleUrl, tentativa: tentativa + 1 });
       return m;
     } catch (e) {
