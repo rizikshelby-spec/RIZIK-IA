@@ -2502,7 +2502,7 @@ async function rotear(texto, profundidadeRoteamento = 0) {
       const r17 = await BACHModelo.responder(texto);
       if (r17 && r17.texto) { falar(r17.texto, "bot", "🧠 BACH 60M"); return; }
     }
-  } catch (e) { window.__bachModeloErro = String(e && e.message || e); console.error("BACHModelo", e); }
+  } catch (e) { window.__bachModeloErro = String(e && e.message || e); console.error("BACHModelo", e); try{document.getElementById("statusTexto").textContent="Modelo erro: "+window.__bachModeloErro.slice(0,120);}catch{} }
   let tn = sn(texto);
   let proprioTentado = false;
   const ehComandoCurto = texto.length <= 80 && !/\n/.test(texto) && !Saber.isCode(texto);
