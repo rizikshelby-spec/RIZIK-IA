@@ -44,7 +44,7 @@ export const BACHModelo = (() => {
       const ort = await import("https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.wasm.min.mjs");
       ort.env.wasm.numThreads = 1; ort.env.wasm.wasmPaths = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/";
       let b64="";
-      for(let i=0;i<32;i++){ const url=`./modelo/bach60m_int8.b64.${i}`; let resp=null; try{ const c=await caches.open("bach-modelo-v1"); resp=await c.match(url); if(!resp){ resp=await fetch(url); c.put(url, resp.clone()); } }catch{ resp=await fetch(url); } b64 += (await resp.text()).trim(); }
+      for(let i=0;i<32;i++){ const url=`./modelo/bach60m_int8.b64.${i}`; let resp=null; try{ const c=await caches.open("bach-modelo-v20"); resp=await c.match(url); if(!resp){ resp=await fetch(url); c.put(url, resp.clone()); } }catch{ resp=await fetch(url); } b64 += (await resp.text()).trim(); }
       const bin=atob(b64); const modelo=new Uint8Array(bin.length); for(let j=0;j<bin.length;j++)modelo[j]=bin.charCodeAt(j);
       sessao = { ort, s: await ort.InferenceSession.create(modelo,{executionProviders:["wasm"]}) };
       return sessao;
