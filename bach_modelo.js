@@ -42,7 +42,7 @@ export const BACHModelo = (() => {
     carregando = (async()=>{
       tok = await (await fetch("./modelo/tokenizer_8192.json")).json();
       const ort = await import("https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.web.min.mjs");
-      ort.env.wasm.wasmPaths = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/";
+      ort.env.wasm.numThreads = 1; ort.env.wasm.wasmPaths = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/";
       const partes=[];
       for(let i=0;i<32;i++){ const t=await (await fetch(`./modelo/bach60m_int8.b64.${i}`)).text(); const bin=atob(t.trim()); const u=new Uint8Array(bin.length); for(let j=0;j<bin.length;j++)u[j]=bin.charCodeAt(j); partes.push(u); }
       const total=partes.reduce((a,p)=>a+p.length,0); const modelo=new Uint8Array(total); let off=0; for(const p of partes){modelo.set(p,off);off+=p.length;}
