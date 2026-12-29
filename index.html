@@ -342,7 +342,7 @@ const [
   mBrain, mSaber, mProg, mArq, mMente, mFatos,
   mConv, mDic, mHist, mBase, mReg, mLLM,
   mAuto, mRev, mEd, mErros, mVoz, mExec, mNeural, mNLU, mFusao, mUniv,
-  mDST, mRes, mInstr, mReparo, mRac, mEvol, mMidia, mAgente, mCogn, mMem, mPerc, mSources, mCatalogos, mEspecialistas, mTasks, mCapacidades, mSombraFinal, mSombraPortasPalavras, mRoteadorV17
+  mDST, mRes, mInstr, mReparo, mRac, mEvol, mMidia, mAgente, mCogn, mMem, mPerc, mSources, mCatalogos, mEspecialistas, mTasks, mCapacidades, mSombraFinal, mSombraPortasPalavras, mRoteadorV17, mModelo
 ] = await Promise.all([
   loadMod("brain.js", "./brain.js?v=79"),
   loadMod("saber.js", "./saber.js?v=90"),
@@ -391,6 +391,7 @@ const [
   // Portas gerais + palavras PT em sombra: só registra metadados, sem mudar resposta.
   loadMod("bach_sombra_portas_palavras.js", "./bach_sombra_portas_palavras.js?v=1", true),
   loadMod("bach_roteador_v17.js", "./bach_roteador_v17.js?v=4", true),
+  loadMod("bach_modelo.js", "./bach_modelo.js?v=1", true),
 ]);
 
 const RizikBrain = mBrain.RizikBrain || { think: () => ({ handled: false }), learn: () => {}, remember: () => {}, recall: () => null, logTopic: () => {}, getRecentTopics: () => [], getProfile: () => ({}), getStats: () => ({ examples: 0, synonyms: 0, facts: 0, notes: 0 }), searchMemory: () => [], updateTone: () => ({ mood: "neutro", score: 0 }), getMood: () => ({ mood: "neutro", score: 0, humorAllowed: false }), getSessionState: () => ({}), updateSessionState: () => ({}), resetSessionState: () => {} };
@@ -441,8 +442,10 @@ const BACHSombraFinal = mSombraFinal.BACHSombraFinal || { registrar: () => null,
 window.BACHSombraFinal = BACHSombraFinal;
 const BACHSombraPortasPalavras = mSombraPortasPalavras.BACHSombraPortasPalavras || { registrar: async () => null, desligar: () => false, ligar: () => true, resumo: () => ({ total: 0 }), exportar: () => "{}", limpar: () => true };
 window.BACHSombraPortasPalavras = BACHSombraPortasPalavras;
-const BACHRoteadorV17 = mRoteadorV17.BACHRoteadorV17 || { responder: () => null };
+const BACHRoteadorV17 = mRoteadorV17, mModelo.BACHRoteadorV17 || { responder: () => null };
 window.BACHRoteadorV17 = BACHRoteadorV17;
+const BACHModelo = mModelo.BACHModelo || { responder: async () => null };
+window.BACHModelo = BACHModelo;
 const AgenteCognitivo = mAgente.AgenteCognitivo || { plan: q => ({ query: q }), assess: r => ({ confidence: r?.conf || "baixa", needsCaution: true }), trace: () => {}, stats: () => ({ runs: 0 }) };
 const AutoCorretor = mAuto.AutoCorretor || { ehReclamacao: () => false, tratarExclamacao: () => null, processarSeguimentoDeCorrecao: () => null, registrarFalhaPublica: () => {}, analisarEPreparar: () => null, formatarChat: h => JSON.stringify(h), auditarChat: () => "Módulo autocorretor.js não carregado." };
 const Revisor = mRev.Revisor || { detectarPedidoDireto: () => null, avaliarSite: async () => "revisor.js não carregado.", revisarCodigoFiel: () => null, revisarPortugues: () => null };
@@ -2494,8 +2497,8 @@ async function rotear(texto, profundidadeRoteamento = 0) {
   // Roteador v17 (SFT 60M): sentimento/ajuda/encerrar respondem na hora, sem verbete.
   try {
     if (!profundidadeRoteamento) {
-      const r17 = BACHRoteadorV17.responder(texto);
-      if (r17 && r17.texto) { falar(r17.texto, "bot", "⚡ conversa v17"); return; }
+      const r17 = await BACHModelo.responder(texto);
+      if (r17 && r17.texto) { falar(r17.texto, "bot", "🧠 BACH 60M"); return; }
     }
   } catch {}
   let tn = sn(texto);
