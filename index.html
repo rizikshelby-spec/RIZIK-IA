@@ -3332,7 +3332,7 @@ async function rotear(texto, profundidadeRoteamento = 0) {
     console.warn("Recuperação local indisponível; mantendo abstenção segura:", erroRecuperacao);
   }
 
-  const desc = "O modelo da BACH não carregou agora. Tenta de novo em alguns segundos.";
+  const desc = "O modelo da BACH não carregou agora: " + (window.__bachModeloErro || "sem detalhe");
   if (!Prog.ehTeclaOuNumeroSolto?.(texto)) {
     RizikBrain.setPendingError?.(texto, desc); NLUNeural.marcarFalha(texto);
     registrarErroPublico("nao-entendeu", texto, desc, "nenhum módulo reconheceu");
