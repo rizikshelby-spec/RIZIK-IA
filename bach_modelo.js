@@ -50,6 +50,7 @@ export const BACHModelo = (() => {
       sessao = { ort, s: await ort.InferenceSession.create(modelo,{executionProviders:["wasm"]}) };
       return sessao;
     })();
+    carregando.catch(()=>{ carregando=null; });
     return carregando;
   }
   async function responder(texto){
