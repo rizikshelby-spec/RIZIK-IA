@@ -283,7 +283,6 @@ textarea#entrada{flex:1;min-width:0;min-height:38px;padding:8px 8px;border:0;bor
     <div class="hub-intro"><span>SEU ESPAÇO DE TRABALHO</span><h2>O que vamos fazer?</h2><p>Escolha um caminho. A conversa continua exatamente de onde parou.</p></div>
     <div class="hub-primary">
       <button class="hub-create" data-d="nova"><span>＋</span><b>Começar uma nova conversa</b><small>Abra uma ideia do zero</small></button>
-      <button class="hub-explore" data-d="explorar"><span>⌕</span><b>Explorar conhecimento</b><small>Pesquisar, descobrir e investigar</small></button>
     </div>
     <div class="hub-section"><div class="hub-label">SEU CONTEÚDO <span>01</span></div>
       <button class="hub-link" data-d="historico"><i>◷</i><span><b>Conversas</b><small>Retome uma conversa anterior</small></span><em>›</em></button>
@@ -393,7 +392,7 @@ const [
   // Portas gerais + palavras PT em sombra: só registra metadados, sem mudar resposta.
   Promise.resolve({}),
   Promise.resolve({}),
-  loadMod("bach_modelo.js", "./bach_modelo.js?v=20", true),
+  loadMod("bach_modelo.js", "./bach_modelo.js?v=21", true),
 ]);
 
 const RizikBrain = mBrain.RizikBrain || { think: () => ({ handled: false }), learn: () => {}, remember: () => {}, recall: () => null, logTopic: () => {}, getRecentTopics: () => [], getProfile: () => ({}), getStats: () => ({ examples: 0, synonyms: 0, facts: 0, notes: 0 }), searchMemory: () => [], updateTone: () => ({ mood: "neutro", score: 0 }), getMood: () => ({ mood: "neutro", score: 0, humorAllowed: false }), getSessionState: () => ({}), updateSessionState: () => ({}), resetSessionState: () => {} };
@@ -3333,7 +3332,7 @@ async function rotear(texto, profundidadeRoteamento = 0) {
     console.warn("Recuperação local indisponível; mantendo abstenção segura:", erroRecuperacao);
   }
 
-  const desc = "Não encontrei evidência suficiente na memória, na biblioteca local nem nas ferramentas determinísticas para responder com segurança. Não vou inventar uma resposta. A BACH continua podendo resolver cálculos, executar ferramentas locais, pesquisar e analisar arquivos quando houver dados suficientes.";
+  const desc = "O modelo da BACH não carregou agora. Tenta de novo em alguns segundos.";
   if (!Prog.ehTeclaOuNumeroSolto?.(texto)) {
     RizikBrain.setPendingError?.(texto, desc); NLUNeural.marcarFalha(texto);
     registrarErroPublico("nao-entendeu", texto, desc, "nenhum módulo reconheceu");
