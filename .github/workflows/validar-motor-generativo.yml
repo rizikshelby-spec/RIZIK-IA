@@ -70,11 +70,14 @@ on:
       - "avaliar_bach.py"
       - "avaliacao/**"
       - "scripts/testar_benchmark_bach.py"
+      - "scripts/testar_runtime_core.mjs"
+      - "scripts/comparar_pytorch_onnx_bach_core.py"
       - "requirements-motor.txt"
       - ".github/workflows/validar-motor-generativo.yml"
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
   testar:
     runs-on: ubuntu-latest
@@ -188,3 +191,78 @@ jobs:
         run: |
           python -m py_compile avaliacao/audio/avaliar_asr.py avaliacao/visao/avaliar_visao.py scripts/testar_percepcao.py
           python -m unittest scripts.testar_percepcao -v
+
+      - name: Recuperar checkpoint original exato (15 documentos)
+        uses: actions/download-artifact@v4
+        with:
+          name: bachgpt-base-model
+          path: recovered-core
+          run-id: 49145442121
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Recuperar relatórios originais de Chromium e WebKit
+        uses: actions/download-artifact@v4
+        with:
+          name: bach-core-browser-inference
+          path: browser-reports
+          run-id: 50526865565
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Conferir identidade dos artefatos recuperados
+        run: |
+          python - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          root=Path("recovered-core")
+          expected={
+            "bach_core.onnx":"41dc73fb9f5f8bde76af0b75e0cb2edbc3d834cb0c81e8a86fc2c95fa5870bda",
+            "bach_core.pt":"94806a3e933a6ce1d863eab3cd34948f49a8d7046f2e570256e5be4a0b807499",
+            "tokenizer.json":"d0c90059cc77bbf4177bad0d711e2105d7fc23da3471f4921997fa189051262e",
+          }
+          for name,digest in expected.items():
+            actual=hashlib.sha256((root/name).read_bytes()).hexdigest()
+            assert actual==digest,(name,actual,digest)
+          manifest=json.loads((root/"manifest.json").read_text(encoding="utf-8"))
+          assert manifest["documents"]==15 and manifest["train_documents"]==11
+          assert manifest["validation_documents"]==2 and manifest["test_documents"]==2
+          assert manifest["corpus_sha256"]=="12d2fcf9bb9b33bdf54fd2d575d12ee410140f68d867e976bda0af09017390b1"
+          print("Checkpoint, ONNX, tokenizer e manifesto: identidade exata confirmada.")
+          PY
+
+      - name: Comparar logits e geração PyTorch com Chromium
+        run: |
+          python scripts/comparar_pytorch_onnx_bach_core.py \
+            --checkpoint recovered-core/bach_core.pt \
+            --onnx recovered-core/bach_core.onnx \
+            --tokenizer recovered-core/tokenizer.json \
+            --manifest recovered-core/manifest.json \
+            --browser-report browser-reports/runtime-core-chromium.json \
+            --out avaliacao/resultados/pytorch-onnx-chromium.json
+
+      - name: Comparar logits e geração PyTorch com WebKit
+        run: |
+          python scripts/comparar_pytorch_onnx_bach_core.py \
+            --checkpoint recovered-core/bach_core.pt \
+            --onnx recovered-core/bach_core.onnx \
+            --tokenizer recovered-core/tokenizer.json \
+            --manifest recovered-core/manifest.json \
+            --browser-report browser-reports/runtime-core-webkit.json \
+            --out avaliacao/resultados/pytorch-onnx-webkit.json
+      - name: Instalar navegadores Playwright para inferência real
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium webkit
+      - name: Executar inferência real do ONNX no WebKit e Chromium
+        run: node scripts/testar_runtime_core.mjs
+      - name: Guardar respostas reais e métricas do BACH CORE
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bach-core-browser-inference
+          path: |
+            avaliacao/resultados/runtime-core-*.json
+            avaliacao/resultados/pytorch-onnx-parity.json
+            avaliacao/resultados/pytorch-onnx-chromium.json
+            avaliacao/resultados/pytorch-onnx-webkit.json
+          if-no-files-found: warn
+          retention-days: 30
